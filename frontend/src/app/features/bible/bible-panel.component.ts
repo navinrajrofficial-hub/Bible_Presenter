@@ -427,10 +427,69 @@ export class BiblePanelComponent {
       const ref = `${book.name} ${ch}:${vNum}`;
       const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
-      const html = `<div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;background:linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%);color:#ffffff;font-family:'Noto Serif Tamil',serif;padding:3vh 4vw;text-align:center;position:relative;">
-        <div class="verse-ref" style="position:absolute;top:2vh;right:3vw;font-size:2.2vh;color:#cbd5e1;font-style:italic;font-weight:900;">— ${ref}</div>
-        <div class="verse-text" style="font-size:clamp(36px,5.8vw,80px);font-weight:900;line-height:1.25;white-space:pre-wrap;word-break:break-word;max-width:92vw;-webkit-text-stroke:0.04em currentColor;">${escaped}</div>
-      </div>`;
+      const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;}
+  .slide-root{
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    width:100%;height:100%;
+    background:linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%);
+    color:#fff;font-family:'Noto Serif Tamil',serif;
+    padding:3vh 4vw;text-align:center;position:relative;
+  }
+  .verse-ref{
+    position:absolute;top:2vh;right:3vw;
+    font-size:2.2vh;color:#cbd5e1;font-style:italic;font-weight:900;
+  }
+  .verse-text{
+    font-weight:900;line-height:1.35;white-space:pre-wrap;word-break:break-word;
+    max-width:90%;width:90%;-webkit-text-stroke:0.04em currentColor;
+    font-size:16px;
+  }
+</style></head><body>
+<div class="slide-root">
+  <div class="verse-ref">— ${ref}</div>
+  <div class="verse-text" id="vt">${escaped}</div>
+</div>
+<script>
+(function(){
+  var retries=0;
+  function autoFit(){
+    var el=document.getElementById('vt');
+    if(!el)return;
+    var root=document.querySelector('.slide-root');
+    if(!root)return;
+    var rH=root.clientHeight, rW=root.clientWidth;
+    if((rH<10||rW<10)&&retries<30){retries++;setTimeout(autoFit,100);return;}
+    var maxH=rH*0.78;
+    var maxW=rW*0.88;
+    if(maxH<10)maxH=window.innerHeight*0.78;
+    if(maxW<10)maxW=window.innerWidth*0.88;
+    el.style.fontSize='16px';
+    var lo=16,hi=160,best=16;
+    while(lo<=hi){
+      var mid=Math.floor((lo+hi)/2);
+      el.style.fontSize=mid+'px';
+      var sh=el.scrollHeight,sw=el.scrollWidth;
+      if(sh<=maxH&&sw<=maxW){best=mid;lo=mid+1;}
+      else{hi=mid-1;}
+    }
+    el.style.fontSize=best+'px';
+  }
+  if(document.readyState==='complete'){
+    requestAnimationFrame(function(){requestAnimationFrame(autoFit);});
+  }else{
+    window.addEventListener('load',function(){
+      requestAnimationFrame(function(){requestAnimationFrame(autoFit);});
+    });
+  }
+  window.addEventListener('resize',function(){retries=0;autoFit();});
+})();
+</script>
+</body></html>`;
+
+
 
       return {
         id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,

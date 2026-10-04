@@ -425,9 +425,41 @@ export class PresentationOverlayComponent {
           if (this.presentation.rainbowActive()) {
             this.applyRainbowToIframe(true);
           }
+
+          // Auto-fit verse text for Bible slides (covers old slides without built-in auto-fit)
+          const doAutoFit = (attempt: number) => {
+            const verseEl = doc.querySelector('.verse-text') as HTMLElement;
+            if (!verseEl) return;
+            const root = (doc.querySelector('.slide-root') || verseEl.parentElement) as HTMLElement;
+            if (!root) return;
+
+            const rH = root.clientHeight || frame.clientHeight;
+            const rW = root.clientWidth || frame.clientWidth;
+            if ((rH < 10 || rW < 10) && attempt < 20) {
+              setTimeout(() => doAutoFit(attempt + 1), 150);
+              return;
+            }
+
+            const maxH = rH * 0.78;
+            const maxW = rW * 0.88;
+            verseEl.style.fontSize = '16px';
+            let lo = 16, hi = 160, best = 16;
+            while (lo <= hi) {
+              const mid = Math.floor((lo + hi) / 2);
+              verseEl.style.fontSize = mid + 'px';
+              if (verseEl.scrollHeight <= maxH && verseEl.scrollWidth <= maxW) {
+                best = mid; lo = mid + 1;
+              } else { hi = mid - 1; }
+            }
+            verseEl.style.fontSize = best + 'px';
+          };
+
+          // Delay to let iframe layout settle
+          setTimeout(() => doAutoFit(0), 200);
         }
       } catch (_) {}
     };
+
   }
 
   private applyRainbowToIframe(active: boolean): void {

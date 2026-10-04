@@ -520,13 +520,10 @@ function createVasanamHtml(verseText, verseRef, bgColor, textColor, fontSize, st
   const flippedClass = startFlipped ? ' flipped' : '';
   
   // Generate page HTML
-  let pagesHTML = '';
-  for (let i = 0; i < pages.length; i++) {
-    pagesHTML += `<div class="vpage" id="vpage${i}" style="display:${i === 0 ? 'flex' : 'none'};">
-      <div class="verse-text" id="vtext${i}">${pages[i]}</div>
-      ${verseRef ? `<div class="verse-ref" id="vref${i}">— ${verseRef}</div>` : ''}
+  let pagesHTML = `<div class="vpage" id="vpage" style="display:flex;">
+      <div class="verse-text" id="vtext">${pages[0]}</div>
+      ${verseRef ? '<div class="verse-ref" id="vref">— ' + verseRef + '</div>' : ''}
     </div>`;
-  }
   
   // Navigation controls (only if multiple pages)
   const navHTML = multiPage ? `<div class="nav-controls">
@@ -603,7 +600,7 @@ body{
   -webkit-text-fill-color:transparent;
   background-clip:text;
   animation:rainbowShift 3s linear infinite;
-  -webkit-text-stroke:0;
+
 }
 .verse-ref.rainbow-active{
   background:linear-gradient(90deg,#7ee8ff 0%,#ffdd57 18%,#72f5a8 36%,#a259ff 54%,#7ee8ff 72%,#ffdd57 90%,#72f5a8 100%);
@@ -632,27 +629,27 @@ body{
 <script>
 var MAX_FONT = 130;
 var currentPage = 0;
-var totalPages = ${pages.length};
+var pagesData = ${JSON.stringify(pages)};
+var totalPages = pagesData.length;
 
 function navigatePage(dir) {
   event.stopPropagation();
   var newPage = currentPage + dir;
   if (newPage < 0 || newPage >= totalPages) return;
-  
-  document.getElementById('vpage' + currentPage).style.display = 'none';
   currentPage = newPage;
-  document.getElementById('vpage' + currentPage).style.display = 'flex';
+  
+  var vt = document.getElementById('vtext');
+  if (vt) vt.textContent = pagesData[currentPage];
   
   var indicator = document.getElementById('pageIndicator');
   if (indicator) indicator.textContent = (currentPage + 1) + '/' + totalPages;
-  
   autoFit();
 }
 
 function autoFit() {
   var wrap = document.getElementById('vwrap');
-  var vt   = document.getElementById('vtext' + currentPage);
-  var vr   = document.getElementById('vref' + currentPage);
+  var vt   = document.getElementById('vtext');
+  var vr   = document.getElementById('vref');
   if (!wrap || !vt) return;
   var availW = wrap.clientWidth || window.innerWidth;
   var availH = wrap.clientHeight || window.innerHeight;
@@ -689,10 +686,8 @@ document.addEventListener("visibilitychange", function() {
         var card = document.getElementById('flip-card');
         if (card) card.classList.remove('flipped');
         currentPage = 0;
-        for (var i = 0; i < totalPages; i++) {
-          var pg = document.getElementById('vpage' + i);
-          if (pg) pg.style.display = i === 0 ? 'flex' : 'none';
-        }
+        var vt = document.getElementById('vtext');
+        if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
         var indicator = document.getElementById('pageIndicator');
         if (indicator) indicator.textContent = '1/' + totalPages;
     }
@@ -705,18 +700,13 @@ if (typeof IntersectionObserver !== 'undefined') {
          var card = document.getElementById('flip-card');
          if (card) card.classList.remove('flipped');
          currentPage = 0;
-         for (var i = 0; i < totalPages; i++) {
-           var pg = document.getElementById('vpage' + i);
-           if (pg) pg.style.display = i === 0 ? 'flex' : 'none';
-         }
+         var vt = document.getElementById('vtext');
+         if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
          var indicator = document.getElementById('pageIndicator');
          if (indicator) indicator.textContent = '1/' + totalPages;
-         for (var j = 0; j < totalPages; j++) {
-           var vtReset = document.getElementById('vtext' + j);
-           var vrReset = document.getElementById('vref' + j);
-           if (vtReset) vtReset.classList.remove('rainbow-active');
-           if (vrReset) vrReset.classList.remove('rainbow-active');
-         }
+         if (vt) vt.classList.remove('rainbow-active');
+         var vr = document.getElementById('vref');
+         if (vr) vr.classList.remove('rainbow-active');
       }
     });
   });
@@ -730,12 +720,10 @@ document.addEventListener('keydown', function(e) {
       e.preventDefault();
   }
   if (e.key === 'g' || e.key === 'G') {
-      for (var i = 0; i < totalPages; i++) {
-        var vt = document.getElementById('vtext' + i);
-        var vr = document.getElementById('vref' + i);
-        if (vt) vt.classList.toggle('rainbow-active');
-        if (vr) vr.classList.toggle('rainbow-active');
-      }
+      var vt = document.getElementById('vtext');
+      var vr = document.getElementById('vref');
+      if (vt) vt.classList.toggle('rainbow-active');
+      if (vr) vr.classList.toggle('rainbow-active');
       e.preventDefault();
   }
 });
@@ -829,13 +817,10 @@ function createAnimeVasanamHtml(verseText, verseRef, startFlipped = false) {
   const flippedClass = startFlipped ? ' flipped' : '';
   
   // Generate page HTML
-  let pagesHTML = '';
-  for (let i = 0; i < pages.length; i++) {
-    pagesHTML += `<div class="vpage" id="vpage${i}" style="display:${i === 0 ? 'flex' : 'none'};">
-      <div class="verse-text" id="vtext${i}">${pages[i]}</div>
-      ${verseRef ? `<div class="verse-ref" id="vref${i}">— ${verseRef}</div>` : ''}
+  let pagesHTML = `<div class="vpage" id="vpage" style="display:flex;">
+      <div class="verse-text" id="vtext">${pages[0]}</div>
+      ${verseRef ? '<div class="verse-ref" id="vref">— ' + verseRef + '</div>' : ''}
     </div>`;
-  }
   
   // Navigation controls (only if multiple pages)
   const navHTML = multiPage ? `<div class="nav-controls">
@@ -885,27 +870,27 @@ body{background:linear-gradient(180deg,#020510 0%,#0a1628 40%,#162a50 70%,#1b3a5
 <script>
 var MAX_FONT = 130;
 var currentPage = 0;
-var totalPages = ${pages.length};
+var pagesData = ${JSON.stringify(pages)};
+var totalPages = pagesData.length;
 
 function navigatePage(dir) {
   event.stopPropagation();
   var newPage = currentPage + dir;
   if (newPage < 0 || newPage >= totalPages) return;
-  
-  document.getElementById('vpage' + currentPage).style.display = 'none';
   currentPage = newPage;
-  document.getElementById('vpage' + currentPage).style.display = 'flex';
+  
+  var vt = document.getElementById('vtext');
+  if (vt) vt.textContent = pagesData[currentPage];
   
   var indicator = document.getElementById('pageIndicator');
   if (indicator) indicator.textContent = (currentPage + 1) + '/' + totalPages;
-  
   autoFit();
 }
 
 function autoFit() {
   var wrap = document.getElementById('vwrap');
-  var vt   = document.getElementById('vtext' + currentPage);
-  var vr   = document.getElementById('vref' + currentPage);
+  var vt   = document.getElementById('vtext');
+  var vr   = document.getElementById('vref');
   if (!wrap || !vt) return;
   var availW = wrap.clientWidth || window.innerWidth;
   var availH = wrap.clientHeight || window.innerHeight;
@@ -942,10 +927,8 @@ document.addEventListener("visibilitychange", function() {
         var card = document.getElementById('flip-card');
         if (card) card.classList.remove('flipped');
         currentPage = 0;
-        for (var i = 0; i < totalPages; i++) {
-          var pg = document.getElementById('vpage' + i);
-          if (pg) pg.style.display = i === 0 ? 'flex' : 'none';
-        }
+        var vt = document.getElementById('vtext');
+        if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
         var indicator = document.getElementById('pageIndicator');
         if (indicator) indicator.textContent = '1/' + totalPages;
     }
@@ -958,18 +941,13 @@ if (typeof IntersectionObserver !== 'undefined') {
          var card = document.getElementById('flip-card');
          if (card) card.classList.remove('flipped');
          currentPage = 0;
-         for (var i = 0; i < totalPages; i++) {
-           var pg = document.getElementById('vpage' + i);
-           if (pg) pg.style.display = i === 0 ? 'flex' : 'none';
-         }
+         var vt = document.getElementById('vtext');
+         if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
          var indicator = document.getElementById('pageIndicator');
          if (indicator) indicator.textContent = '1/' + totalPages;
-         for (var j = 0; j < totalPages; j++) {
-           var vtReset = document.getElementById('vtext' + j);
-           var vrReset = document.getElementById('vref' + j);
-           if (vtReset) vtReset.classList.remove('rainbow-active');
-           if (vrReset) vrReset.classList.remove('rainbow-active');
-         }
+         if (vt) vt.classList.remove('rainbow-active');
+         var vr = document.getElementById('vref');
+         if (vr) vr.classList.remove('rainbow-active');
       }
     });
   });
@@ -983,12 +961,10 @@ document.addEventListener('keydown', function(e) {
       e.preventDefault();
   }
   if (e.key === 'g' || e.key === 'G') {
-      for (var i = 0; i < totalPages; i++) {
-        var vt = document.getElementById('vtext' + i);
-        var vr = document.getElementById('vref' + i);
-        if (vt) vt.classList.toggle('rainbow-active');
-        if (vr) vr.classList.toggle('rainbow-active');
-      }
+      var vt = document.getElementById('vtext');
+      var vr = document.getElementById('vref');
+      if (vt) vt.classList.toggle('rainbow-active');
+      if (vr) vr.classList.toggle('rainbow-active');
       e.preventDefault();
   }
 });
@@ -3818,7 +3794,7 @@ body{background:${bg};font-family:'Noto Serif Tamil',serif;color:${col};}
   -webkit-text-fill-color:transparent;
   background-clip:text;
   animation:rainbowShift 3s linear infinite;
-  -webkit-text-stroke:0;
+
 }
 .ref{font-size:1.9vh;opacity:0.78;text-align:right;letter-spacing:0.03em;}
 .ref.rainbow-active{
