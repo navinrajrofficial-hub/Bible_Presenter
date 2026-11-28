@@ -1,10 +1,18 @@
-fix the 2nd page verse issue today asap?
-find and replace option as well?
+
+
+Oct 25:
+Add end print button in the last slide of the song.
+Try to implement comet to automate the slides.
+
+
+================================================================
+
+fix the 2nd page verse issue today asap? Done
+find and replace option as well? 
 
 fix the lyrics for innum nan azhiyala => Done
 தெய்வீகக் கூடாரமே mistake first stance. => Done
 innum na en peril nanbikai song check berkmans song => pending
-
 
 
 இராஜாதி இராஜாவைக் - add jesus before 
@@ -13,9 +21,7 @@ rainbow text text small size issue => pending
 
 while clicking the song, the search texbox should be visible => Done
 bible verse second page issue? pending.
-
-
-
+ 
 திராட்சைச் செடியே இயேசு ராஜா
 உம்மோடு இணைந்திருக்கும் கிளை நாங்கள்
 உமக்காய் 
