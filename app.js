@@ -6403,21 +6403,19 @@ function handlePresentHotkeys(e) {
     showHotkeyDetector('F - Fireworks');
     showFireworksGraphics();
   }
-  // L key for floating church name
-  if (!e.repeat && e.key.toLowerCase() === 'l') {
-    // L key for floating church name (local mode only)
-    if (!IS_ONLINE_HOSTED && !e.repeat && e.key.toLowerCase() === 'l') {
-      showHotkeyDetector('L - Floating Church');
-      toggleFloatingChurchName();
-    }
-    // G key for rainbow text effect
-    if (!e.repeat && e.key.toLowerCase() === 'g') {
-      e.preventDefault();
-      e.stopPropagation();
-      showHotkeyDetector('G - Rainbow');
-      toggleRainbowEffect();
-    }
+  // L key for floating church name (local mode only)
+  if (!IS_ONLINE_HOSTED && !e.repeat && e.key.toLowerCase() === 'l') {
+    showHotkeyDetector('L - Floating Church');
+    toggleFloatingChurchName();
   }
+  // G key for rainbow text effect
+  if (!e.repeat && e.key.toLowerCase() === 'g') {
+    e.preventDefault();
+    e.stopPropagation();
+    showHotkeyDetector('G - Rainbow');
+    toggleRainbowEffect();
+  }
+}
 
   let _lastHotkeyWasF = false;
 
