@@ -5,7 +5,6 @@ const AI_CONFIG = {
   // Your Google AI Studio API Key
   // Example: 'AIzaSyA...'
   apiKey: "",
-  //AIzaSyBe2_fm_Pt5RaPTPacowMkha5DWamiL0xw
   
   // Model name. Use a v1 model that is available on free tier.
   model: "gemini-2.0-flash",

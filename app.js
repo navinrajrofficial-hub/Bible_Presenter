@@ -227,6 +227,7 @@ document.addEventListener('keydown', function (e) {
     ['sp-quick-modal', () => typeof spCloseQuickSlideModal === 'function' && spCloseQuickSlideModal()],
     ['shortcuts-modal', () => typeof closeShortcutsModal === 'function' && closeShortcutsModal()],
     ['settings-modal', () => typeof closeSettingsModal === 'function' && closeSettingsModal()],
+    ['auth-modal', () => typeof closeAuthModal === 'function' && closeAuthModal()],
     ['extract-verses-modal', () => typeof closeExtractVersesModal === 'function' && closeExtractVersesModal()],
     ['remote-modal', () => typeof closeRemoteModal === 'function' && closeRemoteModal()]
   ];
@@ -4407,32 +4408,49 @@ function spSetFsEditorMode(mode) {
   const saveCurrentBtn = document.querySelector('.sp-fs-db-btn.save');
   if (saveCurrentBtn) saveCurrentBtn.style.display = _spFsEditorMode === 'new' ? 'none' : '';
 
+  const canUserWrite = IS_ONLINE_HOSTED && !!_authCurrentUser;
+  const canDbWrite = !IS_ONLINE_HOSTED || canUserWrite;
   const presentControls = document.getElementById('sp-fs-present-controls');
   const addSongBtn = document.getElementById('sp-fs-add-song-btn');
   const updateSongBtn = document.getElementById('sp-fs-update-song-btn');
+  if (updateSongBtn) {
+    updateSongBtn.textContent = canUserWrite ? '💾 Save My Song Edit' : '💾 Update Song in Database';
+  }
+  if (addSongBtn) {
+    addSongBtn.textContent = canUserWrite ? '💾 Save to My Songs' : '💾 Save Song to Database';
+  }
   if (presentControls && addSongBtn) {
     if (_spFsEditorMode === 'new') {
       presentControls.style.display = 'none';
       if (updateSongBtn) updateSongBtn.style.display = 'none';
-      addSongBtn.style.display = IS_ONLINE_HOSTED ? 'none' : 'block';
+      addSongBtn.style.display = canDbWrite ? 'block' : 'none';
     } else {
       presentControls.style.display = 'flex';
-      if (updateSongBtn) updateSongBtn.style.display = IS_ONLINE_HOSTED ? 'none' : 'block';
+      if (updateSongBtn) updateSongBtn.style.display = canDbWrite ? 'block' : 'none';
       addSongBtn.style.display = 'none';
     }
   }
 }
 
 async function spSaveNewSong() {
-  if (IS_ONLINE_HOSTED) {
-    showToast('Master song database is read-only online. Use Add to Main Slides or Quick Slide.', 'info');
-    return;
-  }
   const songData = _spReadFsEditorSongInput();
   if (!songData) return; // validation failed
 
   const highestId = Math.max(0, ...Object.keys(songContent).map(Number));
   const newId = highestId + 1;
+
+  if (IS_ONLINE_HOSTED) {
+    if (!_authCurrentUser) {
+      showToast('Login first to save your own songs.', 'info');
+      return;
+    }
+    _authSaveUserSong(_authCurrentUser, newId, songData);
+    songContent[newId] = songData;
+    showToast(`✓ Song saved to @${_authCurrentUser}!`, 'success');
+    _spRefreshSongListAndSelect(newId);
+    spSetFsEditorMode('edit');
+    return;
+  }
 
   try {
     const payload = JSON.stringify({
@@ -4468,13 +4486,29 @@ async function spSaveNewSong() {
 }
 
 async function spUpdateExistingSong() {
-  if (IS_ONLINE_HOSTED) {
-    showToast('Master song database is read-only online. Edit slides in your presentation.', 'info');
-    return;
-  }
   if (_spSongId === null || !songContent[_spSongId]) return;
   const songData = _spReadFsEditorSongInput();
   if (!songData) return;
+
+  if (IS_ONLINE_HOSTED) {
+    if (!_authCurrentUser) {
+      showToast('Login first to save your own song edits.', 'info');
+      return;
+    }
+    if (!confirm(`Save your personal edit for "${songData.title}" to @${_authCurrentUser}?`)) {
+      return;
+    }
+    if (!Object.prototype.hasOwnProperty.call(_masterSongBackup, String(_spSongId))) {
+      _masterSongBackup[String(_spSongId)] = Object.assign({}, songContent[_spSongId]);
+    }
+    _authSaveUserSong(_authCurrentUser, _spSongId, songData);
+    songContent[_spSongId] = Object.assign({}, songContent[_spSongId], songData);
+    showToast(`✓ Song edit saved to @${_authCurrentUser}!`, 'success');
+    _spRefreshSongListAndSelect(_spSongId);
+    const pf = document.getElementById('present-iframe');
+    if (pf) pf.srcdoc = _spBuildPageHtml();
+    return;
+  }
 
   if (!confirm(`Are you sure you want to permanently update the song "${songData.title}" in the database?`)) {
     return;
@@ -4708,7 +4742,12 @@ async function spTryLoadHistoryFromServer() {
 }
 
 async function spTrySaveHistoryToServer() {
-  if (IS_ONLINE_HOSTED) return;
+  if (IS_ONLINE_HOSTED) {
+    if (_authCurrentUser) {
+      _authSaveUserHistory(_authCurrentUser);
+    }
+    return;
+  }
   try {
     await fetch('http://localhost:7777/history', {
       method: 'POST',
@@ -6366,242 +6405,244 @@ function handlePresentHotkeys(e) {
   }
   // L key for floating church name
   if (!e.repeat && e.key.toLowerCase() === 'l') {
-    showHotkeyDetector('L - Floating Church');
-    toggleFloatingChurchName();
-  }
-  // G key for rainbow text effect
-  if (!e.repeat && e.key.toLowerCase() === 'g') {
-    e.preventDefault();
-    e.stopPropagation();
-    showHotkeyDetector('G - Rainbow');
-    toggleRainbowEffect();
-  }
-}
-
-let _lastHotkeyWasF = false;
-
-document.addEventListener('keydown', handlePresentHotkeys, true);
-
-(function bindPresentIframeHotkeys() {
-  const presentFrame = document.getElementById('present-iframe');
-  if (!presentFrame || presentFrame._hotkeyBridgeAdded) return;
-
-  presentFrame.addEventListener('load', () => {
-    try {
-      const doc = presentFrame.contentDocument;
-      if (!doc || doc._presentHotkeysBound) return;
-      doc.addEventListener('keydown', handlePresentHotkeys, true);
-      doc._presentHotkeysBound = true;
-    } catch (err) {
-      // Ignore cross-context access issues and keep main document hotkeys active.
+    // L key for floating church name (local mode only)
+    if (!IS_ONLINE_HOSTED && !e.repeat && e.key.toLowerCase() === 'l') {
+      showHotkeyDetector('L - Floating Church');
+      toggleFloatingChurchName();
     }
-  });
-
-  presentFrame._hotkeyBridgeAdded = true;
-})();
-
-let _remotePollTimer = null;
-let _remotePollBusy = false;
-const _remoteBaseUrl = 'http://' + (location.hostname || '127.0.0.1') + ':8788';
-let _remoteStateTimer = null;
-let _remoteStateBusy = false;
-let _remoteStateDirty = true;
-let _remoteStateLastSent = 0;
-
-function handleRemoteCommand(cmd, arg) {
-  const clean = String(cmd || '').toLowerCase();
-  const overlay = document.getElementById('present-overlay');
-  const isPresenting = overlay && overlay.classList.contains('active');
-  const needsPresent = (clean === 'next' || clean === 'prev' || clean === 'back' || clean === 'goto');
-
-  if (clean === 'start') { startPresent(); return; }
-  if (clean === 'exit') { exitPresent(); return; }
-  if (clean === 'open_bible') { openCurrentSlideInBible(); return; }
-  if (clean === 'clap') { showClapGraphics(); return; }
-  if (clean === 'amen') { showAmenGraphics(); return; }
-  if (clean === 'fireworks') { showFireworksGraphics(); return; }
-  if (needsPresent && !isPresenting) { startPresent(); }
-  if (clean === 'next') { presentNavImmediate(1); return; }
-  if (clean === 'prev') { presentNavImmediate(-1); return; }
-  if (clean === 'back') { presentGoBack(); return; }
-  if (clean === 'goto') { goToSlide(String(arg || '')); return; }
-  if (clean === 'import_new_song') {
-    if (arg && arg.title && Array.isArray(arg.queue)) {
-      const songName = arg.title || 'Imported Song';
-      const songSlideBg = 'linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%)';
-      const tempSlides = arg.queue.map((item, i) => {
-        const refName = (item.name ? (songName + ' - ' + item.name) : songName);
-        const html = createSongLyricSlideHtml(item.text, refName, songSlideBg, '#f8fafc');
-        return {
-          id: Date.now() + Math.random(),
-          type: 'html',
-          name: songName + ' - ' + (i + 1),
-          html,
-          bookmarked: i === 0 // Bookmark first slide
-        };
-      });
-      slides.push(...tempSlides);
-      currentIdx = slides.length - tempSlides.length;
-      renderAll(); renderPreview(); renderEditor();
-      scheduleSave();
-      showToast('✓ ' + tempSlides.length + ' slides imported from ' + songName, 'success', 3000);
-      if (!isPresenting) startPresent(); // Auto start presentation for imported song
-    }
-    return;
-  }
-}
-
-async function pollRemoteOnce() {
-  if (IS_ONLINE_HOSTED || _remotePollBusy) return;
-  _remotePollBusy = true;
-  try {
-    const res = await fetch(_remoteBaseUrl + '/poll', { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data && Array.isArray(data.cmds)) {
-      data.cmds.forEach(item => {
-        if (item && item.cmd) handleRemoteCommand(item.cmd, item.arg);
-      });
-    } else if (data && data.cmd) {
-      handleRemoteCommand(data.cmd, data.arg);
-    }
-  } catch (_) {
-    // Ignore if remote server is not running.
-  } finally {
-    _remotePollBusy = false;
-  }
-}
-
-function startRemotePolling() {
-  if (IS_ONLINE_HOSTED) return;
-  if (_remotePollTimer) return;
-  _remotePollTimer = setInterval(pollRemoteOnce, 150);
-  pollRemoteOnce();
-}
-
-startRemotePolling();
-
-setInterval(() => {
-  if (slides.length) markRemoteStateDirty();
-}, 1500);
-
-function buildRemoteState() {
-  const htmlToText = (html) => {
-    const raw = String(html || '');
-    const noScript = raw.replace(/<script[\s\S]*?<\/script>/gi, ' ');
-    const noStyle = noScript.replace(/<style[\s\S]*?<\/style>/gi, ' ');
-    const noTags = noStyle.replace(/<[^>]+>/g, ' ');
-    return noTags
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/\s+/g, ' ')
-      .trim();
-  };
-  const makeSummary = (slide, index) => {
-    if (!slide) return null;
-    const baseName = slide.name || '';
-    const label = baseName || (slide.title || ('Slide ' + index));
-    let snippet = '';
-    if (slide.type === 'simple') {
-      const body = String(slide.body || '').replace(/\s+/g, ' ').trim();
-      snippet = body.slice(0, 120);
-    }
-    return {
-      index,
-      name: label,
-      snippet
-    };
-  };
-
-  const activeIndex = Number.isInteger(presentIdx) ? (presentIdx + 1) : (currentIdx + 1);
-  const prevSlide = makeSummary(slides[activeIndex - 2], activeIndex - 1);
-  const currSlide = makeSummary(slides[activeIndex - 1], activeIndex);
-  const nextSlide = makeSummary(slides[activeIndex], activeIndex + 1);
-
-  const list = [];
-  for (let i = 0; i < slides.length; i++) {
-    const s = slides[i];
-    if (s && s.bookmarked) {
-      list.push({
-        index: i + 1,
-        name: s.name || ('Slide ' + (i + 1))
-      });
+    // G key for rainbow text effect
+    if (!e.repeat && e.key.toLowerCase() === 'g') {
+      e.preventDefault();
+      e.stopPropagation();
+      showHotkeyDetector('G - Rainbow');
+      toggleRainbowEffect();
     }
   }
-  const slidesList = slides.map((s, i) => {
-    const name = (s && s.name) ? s.name : '';
-    const title = (s && s.type === 'simple' && s.title) ? s.title : '';
-    const label = name || title || ('Slide ' + (i + 1));
-    let snippet = '';
-    if (s && s.type === 'simple') {
-      const body = String(s.body || '').replace(/\s+/g, ' ').trim();
-      snippet = body.slice(0, 120);
-    } else if (s && s.type === 'html') {
-      const text = htmlToText(s.html || '');
-      snippet = text.slice(0, 120);
-    }
-    return { index: i + 1, name: label, snippet };
-  });
-  return {
-    bookmarks: list,
-    slides: slidesList,
-    current: activeIndex,
-    total: slides.length,
-    prev: prevSlide,
-    now: currSlide,
-    next: nextSlide,
-    updatedAt: Date.now()
-  };
-}
 
-async function pushRemoteState() {
-  if (IS_ONLINE_HOSTED || _remoteStateBusy) return;
-  const now = Date.now();
-  if (!_remoteStateDirty && now - _remoteStateLastSent < 800) return;
-  _remoteStateBusy = true;
-  _remoteStateDirty = false;
-  try {
-    const payload = buildRemoteState();
-    await fetch(_remoteBaseUrl + '/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+  let _lastHotkeyWasF = false;
+
+  document.addEventListener('keydown', handlePresentHotkeys, true);
+
+  (function bindPresentIframeHotkeys() {
+    const presentFrame = document.getElementById('present-iframe');
+    if (!presentFrame || presentFrame._hotkeyBridgeAdded) return;
+
+    presentFrame.addEventListener('load', () => {
+      try {
+        const doc = presentFrame.contentDocument;
+        if (!doc || doc._presentHotkeysBound) return;
+        doc.addEventListener('keydown', handlePresentHotkeys, true);
+        doc._presentHotkeysBound = true;
+      } catch (err) {
+        // Ignore cross-context access issues and keep main document hotkeys active.
+      }
     });
-    _remoteStateLastSent = Date.now();
-  } catch (_) {
-    // Ignore if remote server is not running.
-  } finally {
-    _remoteStateBusy = false;
+
+    presentFrame._hotkeyBridgeAdded = true;
+  })();
+
+  let _remotePollTimer = null;
+  let _remotePollBusy = false;
+  const _remoteBaseUrl = 'http://' + (location.hostname || '127.0.0.1') + ':8788';
+  let _remoteStateTimer = null;
+  let _remoteStateBusy = false;
+  let _remoteStateDirty = true;
+  let _remoteStateLastSent = 0;
+
+  function handleRemoteCommand(cmd, arg) {
+    const clean = String(cmd || '').toLowerCase();
+    const overlay = document.getElementById('present-overlay');
+    const isPresenting = overlay && overlay.classList.contains('active');
+    const needsPresent = (clean === 'next' || clean === 'prev' || clean === 'back' || clean === 'goto');
+
+    if (clean === 'start') { startPresent(); return; }
+    if (clean === 'exit') { exitPresent(); return; }
+    if (clean === 'open_bible') { openCurrentSlideInBible(); return; }
+    if (clean === 'clap') { showClapGraphics(); return; }
+    if (clean === 'amen') { showAmenGraphics(); return; }
+    if (clean === 'fireworks') { showFireworksGraphics(); return; }
+    if (needsPresent && !isPresenting) { startPresent(); }
+    if (clean === 'next') { presentNavImmediate(1); return; }
+    if (clean === 'prev') { presentNavImmediate(-1); return; }
+    if (clean === 'back') { presentGoBack(); return; }
+    if (clean === 'goto') { goToSlide(String(arg || '')); return; }
+    if (clean === 'import_new_song') {
+      if (arg && arg.title && Array.isArray(arg.queue)) {
+        const songName = arg.title || 'Imported Song';
+        const songSlideBg = 'linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%)';
+        const tempSlides = arg.queue.map((item, i) => {
+          const refName = (item.name ? (songName + ' - ' + item.name) : songName);
+          const html = createSongLyricSlideHtml(item.text, refName, songSlideBg, '#f8fafc');
+          return {
+            id: Date.now() + Math.random(),
+            type: 'html',
+            name: songName + ' - ' + (i + 1),
+            html,
+            bookmarked: i === 0 // Bookmark first slide
+          };
+        });
+        slides.push(...tempSlides);
+        currentIdx = slides.length - tempSlides.length;
+        renderAll(); renderPreview(); renderEditor();
+        scheduleSave();
+        showToast('✓ ' + tempSlides.length + ' slides imported from ' + songName, 'success', 3000);
+        if (!isPresenting) startPresent(); // Auto start presentation for imported song
+      }
+      return;
+    }
   }
-}
 
-function markRemoteStateDirty() {
-  if (IS_ONLINE_HOSTED) return;
-  _remoteStateDirty = true;
-  if (!_remoteStateTimer) {
-    _remoteStateTimer = setInterval(pushRemoteState, 700);
+  async function pollRemoteOnce() {
+    if (IS_ONLINE_HOSTED || _remotePollBusy) return;
+    _remotePollBusy = true;
+    try {
+      const res = await fetch(_remoteBaseUrl + '/poll', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.cmds)) {
+        data.cmds.forEach(item => {
+          if (item && item.cmd) handleRemoteCommand(item.cmd, item.arg);
+        });
+      } else if (data && data.cmd) {
+        handleRemoteCommand(data.cmd, data.arg);
+      }
+    } catch (_) {
+      // Ignore if remote server is not running.
+    } finally {
+      _remotePollBusy = false;
+    }
   }
-  pushRemoteState();
-}
 
-// ══════════════════════════════════════════════════
-//  MOTIVATIONAL AMEN GRAPHICS (HOLY FIRE EFFECT)
-// ══════════════════════════════════════════════════
-let _amenGraphicTimeout = null;
+  function startRemotePolling() {
+    if (IS_ONLINE_HOSTED) return;
+    if (_remotePollTimer) return;
+    _remotePollTimer = setInterval(pollRemoteOnce, 150);
+    pollRemoteOnce();
+  }
 
-function showAmenGraphics() {
-  const container = document.getElementById('amen-graphic');
-  if (!container) return;
+  startRemotePolling();
 
-  if (_amenGraphicTimeout) clearTimeout(_amenGraphicTimeout);
-  container.style.display = 'block';
+  setInterval(() => {
+    if (slides.length) markRemoteStateDirty();
+  }, 1500);
 
-  // Constructing a cinematic, hollywood-style effect for Hallelujah / Amen
-  const html = `<!DOCTYPE html>
+  function buildRemoteState() {
+    const htmlToText = (html) => {
+      const raw = String(html || '');
+      const noScript = raw.replace(/<script[\s\S]*?<\/script>/gi, ' ');
+      const noStyle = noScript.replace(/<style[\s\S]*?<\/style>/gi, ' ');
+      const noTags = noStyle.replace(/<[^>]+>/g, ' ');
+      return noTags
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+    const makeSummary = (slide, index) => {
+      if (!slide) return null;
+      const baseName = slide.name || '';
+      const label = baseName || (slide.title || ('Slide ' + index));
+      let snippet = '';
+      if (slide.type === 'simple') {
+        const body = String(slide.body || '').replace(/\s+/g, ' ').trim();
+        snippet = body.slice(0, 120);
+      }
+      return {
+        index,
+        name: label,
+        snippet
+      };
+    };
+
+    const activeIndex = Number.isInteger(presentIdx) ? (presentIdx + 1) : (currentIdx + 1);
+    const prevSlide = makeSummary(slides[activeIndex - 2], activeIndex - 1);
+    const currSlide = makeSummary(slides[activeIndex - 1], activeIndex);
+    const nextSlide = makeSummary(slides[activeIndex], activeIndex + 1);
+
+    const list = [];
+    for (let i = 0; i < slides.length; i++) {
+      const s = slides[i];
+      if (s && s.bookmarked) {
+        list.push({
+          index: i + 1,
+          name: s.name || ('Slide ' + (i + 1))
+        });
+      }
+    }
+    const slidesList = slides.map((s, i) => {
+      const name = (s && s.name) ? s.name : '';
+      const title = (s && s.type === 'simple' && s.title) ? s.title : '';
+      const label = name || title || ('Slide ' + (i + 1));
+      let snippet = '';
+      if (s && s.type === 'simple') {
+        const body = String(s.body || '').replace(/\s+/g, ' ').trim();
+        snippet = body.slice(0, 120);
+      } else if (s && s.type === 'html') {
+        const text = htmlToText(s.html || '');
+        snippet = text.slice(0, 120);
+      }
+      return { index: i + 1, name: label, snippet };
+    });
+    return {
+      bookmarks: list,
+      slides: slidesList,
+      current: activeIndex,
+      total: slides.length,
+      prev: prevSlide,
+      now: currSlide,
+      next: nextSlide,
+      updatedAt: Date.now()
+    };
+  }
+
+  async function pushRemoteState() {
+    if (IS_ONLINE_HOSTED || _remoteStateBusy) return;
+    const now = Date.now();
+    if (!_remoteStateDirty && now - _remoteStateLastSent < 800) return;
+    _remoteStateBusy = true;
+    _remoteStateDirty = false;
+    try {
+      const payload = buildRemoteState();
+      await fetch(_remoteBaseUrl + '/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      _remoteStateLastSent = Date.now();
+    } catch (_) {
+      // Ignore if remote server is not running.
+    } finally {
+      _remoteStateBusy = false;
+    }
+  }
+
+  function markRemoteStateDirty() {
+    if (IS_ONLINE_HOSTED) return;
+    _remoteStateDirty = true;
+    if (!_remoteStateTimer) {
+      _remoteStateTimer = setInterval(pushRemoteState, 700);
+    }
+    pushRemoteState();
+  }
+
+  // ══════════════════════════════════════════════════
+  //  MOTIVATIONAL AMEN GRAPHICS (HOLY FIRE EFFECT)
+  // ══════════════════════════════════════════════════
+  let _amenGraphicTimeout = null;
+
+  function showAmenGraphics() {
+    const container = document.getElementById('amen-graphic');
+    if (!container) return;
+
+    if (_amenGraphicTimeout) clearTimeout(_amenGraphicTimeout);
+    container.style.display = 'block';
+
+    // Constructing a cinematic, hollywood-style effect for Hallelujah / Amen
+    const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -6729,30 +6770,30 @@ function showAmenGraphics() {
 </body>
 </html>`;
 
-  container.innerHTML = '<iframe style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" srcdoc="' + html.replace(/"/g, '&quot;') + '" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>';
+    container.innerHTML = '<iframe style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" srcdoc="' + html.replace(/"/g, '&quot;') + '" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>';
 
-  _amenGraphicTimeout = setTimeout(() => {
-    container.style.display = 'none';
-    container.innerHTML = '';
-  }, 6500);
-}
+    _amenGraphicTimeout = setTimeout(() => {
+      container.style.display = 'none';
+      container.innerHTML = '';
+    }, 6500);
+  }
 
-// ══════════════════════════════════════════════════
-//  MOTIVATIONAL FIREWORKS GRAPHICS
-// ══════════════════════════════════════════════════
-let _fireworkGraphicTimeout = null;
+  // ══════════════════════════════════════════════════
+  //  MOTIVATIONAL FIREWORKS GRAPHICS
+  // ══════════════════════════════════════════════════
+  let _fireworkGraphicTimeout = null;
 
-function showFireworksGraphics() {
-  const container = document.getElementById('fireworks-graphic');
-  if (!container) return;
+  function showFireworksGraphics() {
+    const container = document.getElementById('fireworks-graphic');
+    if (!container) return;
 
-  if (_fireworkGraphicTimeout) clearTimeout(_fireworkGraphicTimeout);
-  container.style.display = 'block';
-  container.style.backdropFilter = 'blur(4px) saturate(1.15)';
-  container.style.webkitBackdropFilter = 'blur(4px) saturate(1.15)';
-  container.style.background = 'rgba(255,255,255,0.04)';
+    if (_fireworkGraphicTimeout) clearTimeout(_fireworkGraphicTimeout);
+    container.style.display = 'block';
+    container.style.backdropFilter = 'blur(4px) saturate(1.15)';
+    container.style.webkitBackdropFilter = 'blur(4px) saturate(1.15)';
+    container.style.background = 'rgba(255,255,255,0.04)';
 
-  const html = `<!DOCTYPE html>
+    const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -7178,34 +7219,34 @@ function showFireworksGraphics() {
 </body>
 </html>`;
 
-  container.innerHTML = '<iframe style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" srcdoc="' + html.replace(/"/g, '&quot;') + '" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>';
+    container.innerHTML = '<iframe style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" srcdoc="' + html.replace(/"/g, '&quot;') + '" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>';
 
-  _fireworkGraphicTimeout = setTimeout(() => {
-    container.style.display = 'none';
-    container.innerHTML = '';
-    container.style.backdropFilter = '';
-    container.style.webkitBackdropFilter = '';
-    container.style.background = '';
-  }, 7600);
-}
+    _fireworkGraphicTimeout = setTimeout(() => {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      container.style.backdropFilter = '';
+      container.style.webkitBackdropFilter = '';
+      container.style.background = '';
+    }, 7600);
+  }
 
-// ══════════════════════════════════════════════════
-//  MOTIVATIONAL CLAP GRAPHICS
-// ══════════════════════════════════════════════════
-let _clapGraphicTimeout = null;
-let _clapGraphicInterval = null;
+  // ══════════════════════════════════════════════════
+  //  MOTIVATIONAL CLAP GRAPHICS
+  // ══════════════════════════════════════════════════
+  let _clapGraphicTimeout = null;
+  let _clapGraphicInterval = null;
 
-function showClapGraphics() {
-  const container = document.getElementById('clap-graphic');
-  if (!container) return;
-  const clapGifUrl = new URL('Html Untouched/dynamicclap.gif', window.location.href).href;
-  const clapStickerUrl = new URL('Html Untouched/clapgif_white_eyes.gif', window.location.href).href;
+  function showClapGraphics() {
+    const container = document.getElementById('clap-graphic');
+    if (!container) return;
+    const clapGifUrl = new URL('Html Untouched/dynamicclap.gif', window.location.href).href;
+    const clapStickerUrl = new URL('Html Untouched/clapgif_white_eyes.gif', window.location.href).href;
 
-  if (_clapGraphicTimeout) clearTimeout(_clapGraphicTimeout);
-  if (_clapGraphicInterval) clearInterval(_clapGraphicInterval);
+    if (_clapGraphicTimeout) clearTimeout(_clapGraphicTimeout);
+    if (_clapGraphicInterval) clearInterval(_clapGraphicInterval);
 
-  container.style.display = 'block';
-  const html = `<!DOCTYPE html>
+    container.style.display = 'block';
+    const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <base href="${window.location.href}">
@@ -7393,739 +7434,1099 @@ draw();
 </body>
 </html>`;
 
-  container.innerHTML = `<iframe id="clap-graphic-frame" style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+    container.innerHTML = `<iframe id="clap-graphic-frame" style="width:100%;height:100%;border:none;display:block;background:transparent;position:absolute;inset:0;" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
     <img id="clap-sticker-overlay" src="${clapStickerUrl}" alt="clap sticker" style="position:absolute;left:50%;top:27%;transform:translate(-50%, -50%);width:min(340px,42vw);aspect-ratio:1/1;object-fit:contain;pointer-events:none;z-index:4;filter:drop-shadow(0 8px 26px rgba(0,0,0,0.45)); animation: clapPulse 0.95s infinite alternate;" />`;
-  const frame = document.getElementById('clap-graphic-frame');
-  if (frame) frame.srcdoc = html;
+    const frame = document.getElementById('clap-graphic-frame');
+    if (frame) frame.srcdoc = html;
 
-  // Add animation style if not exists
-  if (!document.getElementById('clap-pulse-style')) {
-    const style = document.createElement('style');
-    style.id = 'clap-pulse-style';
-    style.innerHTML = `@keyframes clapPulse { 0% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(1.1); } }`;
-    document.head.appendChild(style);
-  }
-
-  _clapGraphicTimeout = setTimeout(() => {
-    container.style.display = 'none';
-    container.innerHTML = '';
-  }, 5000);
-}
-
-function synthesizeClap() {
-  try {
-    if (!window._audioCtx) window._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (window._audioCtx.state === 'suspended') window._audioCtx.resume();
-    const time = window._audioCtx.currentTime;
-
-    const bufferSize = window._audioCtx.sampleRate * 0.15; // 150ms buffer
-    const buffer = window._audioCtx.createBuffer(1, bufferSize, window._audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1; // white noise
+    // Add animation style if not exists
+    if (!document.getElementById('clap-pulse-style')) {
+      const style = document.createElement('style');
+      style.id = 'clap-pulse-style';
+      style.innerHTML = `@keyframes clapPulse { 0% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(1.1); } }`;
+      document.head.appendChild(style);
     }
 
-    const noise = window._audioCtx.createBufferSource();
-    noise.buffer = buffer;
-
-    // Bandpass to make it sound like a clap instead of pure static
-    const filter = window._audioCtx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1000;
-    filter.Q.value = 1.2;
-
-    // Fast attack, exponential decay
-    const envelope = window._audioCtx.createGain();
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.exponentialRampToValueAtTime(1, time + 0.01);
-    envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
-
-    noise.connect(filter);
-    filter.connect(envelope);
-    envelope.connect(window._audioCtx.destination);
-
-    noise.start(time);
-  } catch (e) {
-    console.log('Clap audio synthesis failed:', e);
-  }
-}
-
-// ══════════════════════════════════════════════════
-//  SHORTCUTS MODAL
-// ══════════════════════════════════════════════════
-function openShortcutsModal() {
-  document.getElementById('shortcuts-modal').style.display = 'flex';
-}
-
-function closeShortcutsModal() {
-  document.getElementById('shortcuts-modal').style.display = 'none';
-}
-
-// ══════════════════════════════════════════════════
-//  FLOATING CHURCH NAME (DVD Screensaver style)
-// ══════════════════════════════════════════════════
-let _floatingChurchActive = false;
-let _floatingChurchAnimFrame = null;
-let _floatingChurchX = 0;
-let _floatingChurchY = 0;
-let _floatingChurchVX = 1.5;  // velocity X - will be randomized on start
-let _floatingChurchVY = 1.2;  // velocity Y - will be randomized on start
-
-function toggleFloatingChurchName() {
-  console.log('Toggle called, current state:', _floatingChurchActive);
-  _floatingChurchActive = !_floatingChurchActive;
-  const el = document.getElementById('floating-church-name');
-  const backdrop = document.getElementById('floating-church-backdrop');
-
-  if (!el || !backdrop) {
-    console.error('Floating church elements not found');
-    return;
+    _clapGraphicTimeout = setTimeout(() => {
+      container.style.display = 'none';
+      container.innerHTML = '';
+    }, 5000);
   }
 
-  if (_floatingChurchActive) {
-    console.log('Activating floating church name');
-    // Show backdrop and text
-    backdrop.style.display = 'block';
-    el.style.display = 'block';
+  function synthesizeClap() {
+    try {
+      if (!window._audioCtx) window._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (window._audioCtx.state === 'suspended') window._audioCtx.resume();
+      const time = window._audioCtx.currentTime;
 
-    // Wait for layout to calculate size
-    setTimeout(() => {
-      // Random starting position
-      const rect = el.getBoundingClientRect();
-      const maxW = window.innerWidth - rect.width;
-      const maxH = window.innerHeight - rect.height;
-      _floatingChurchX = Math.random() * Math.max(100, maxW);
-      _floatingChurchY = Math.random() * Math.max(100, maxH);
+      const bufferSize = window._audioCtx.sampleRate * 0.15; // 150ms buffer
+      const buffer = window._audioCtx.createBuffer(1, bufferSize, window._audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1; // white noise
+      }
 
-      // CRITICAL: Set BOTH velocities to non-zero values
-      const speedX = 1.2 + Math.random() * 0.8; // 1.2 to 2.0
-      const speedY = 1.0 + Math.random() * 0.6; // 1.0 to 1.6
-      _floatingChurchVX = Math.random() > 0.5 ? speedX : -speedX;
-      _floatingChurchVY = Math.random() > 0.5 ? speedY : -speedY;
+      const noise = window._audioCtx.createBufferSource();
+      noise.buffer = buffer;
 
-      console.log('DVD Screensaver Started:', {
-        startPos: { x: _floatingChurchX.toFixed(1), y: _floatingChurchY.toFixed(1) },
-        velocity: { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) },
-        bounds: { maxW: maxW.toFixed(0), maxH: maxH.toFixed(0) }
+      // Bandpass to make it sound like a clap instead of pure static
+      const filter = window._audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1000;
+      filter.Q.value = 1.2;
+
+      // Fast attack, exponential decay
+      const envelope = window._audioCtx.createGain();
+      envelope.gain.setValueAtTime(0, time);
+      envelope.gain.exponentialRampToValueAtTime(1, time + 0.01);
+      envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+      noise.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(window._audioCtx.destination);
+
+      noise.start(time);
+    } catch (e) {
+      console.log('Clap audio synthesis failed:', e);
+    }
+  }
+
+  // ══════════════════════════════════════════════════
+  //  SHORTCUTS MODAL
+  // ══════════════════════════════════════════════════
+  function openShortcutsModal() {
+    document.getElementById('shortcuts-modal').style.display = 'flex';
+  }
+
+  function closeShortcutsModal() {
+    document.getElementById('shortcuts-modal').style.display = 'none';
+  }
+
+  // ══════════════════════════════════════════════════
+  //  FLOATING CHURCH NAME (DVD Screensaver style)
+  // ══════════════════════════════════════════════════
+  let _floatingChurchActive = false;
+  let _floatingChurchAnimFrame = null;
+  let _floatingChurchX = 0;
+  let _floatingChurchY = 0;
+  let _floatingChurchVX = 1.5;  // velocity X - will be randomized on start
+  let _floatingChurchVY = 1.2;  // velocity Y - will be randomized on start
+
+  function toggleFloatingChurchName() {
+    if (IS_ONLINE_HOSTED) return;
+    console.log('Toggle called, current state:', _floatingChurchActive);
+    _floatingChurchActive = !_floatingChurchActive;
+    const el = document.getElementById('floating-church-name');
+    const backdrop = document.getElementById('floating-church-backdrop');
+
+    if (!el || !backdrop) {
+      console.error('Floating church elements not found');
+      return;
+    }
+
+    if (_floatingChurchActive) {
+      console.log('Activating floating church name');
+      // Show backdrop and text
+      backdrop.style.display = 'block';
+      el.style.display = 'block';
+
+      // Wait for layout to calculate size
+      setTimeout(() => {
+        // Random starting position
+        const rect = el.getBoundingClientRect();
+        const maxW = window.innerWidth - rect.width;
+        const maxH = window.innerHeight - rect.height;
+        _floatingChurchX = Math.random() * Math.max(100, maxW);
+        _floatingChurchY = Math.random() * Math.max(100, maxH);
+
+        // CRITICAL: Set BOTH velocities to non-zero values
+        const speedX = 1.2 + Math.random() * 0.8; // 1.2 to 2.0
+        const speedY = 1.0 + Math.random() * 0.6; // 1.0 to 1.6
+        _floatingChurchVX = Math.random() > 0.5 ? speedX : -speedX;
+        _floatingChurchVY = Math.random() > 0.5 ? speedY : -speedY;
+
+        console.log('DVD Screensaver Started:', {
+          startPos: { x: _floatingChurchX.toFixed(1), y: _floatingChurchY.toFixed(1) },
+          velocity: { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) },
+          bounds: { maxW: maxW.toFixed(0), maxH: maxH.toFixed(0) }
+        });
+
+        animateFloatingChurch();
+      }, 50);
+    } else {
+      console.log('Deactivating floating church name');
+      // Hide backdrop and text
+      backdrop.style.display = 'none';
+      el.style.display = 'none';
+      if (_floatingChurchAnimFrame) {
+        cancelAnimationFrame(_floatingChurchAnimFrame);
+        _floatingChurchAnimFrame = null;
+      }
+    }
+  }
+
+  function animateFloatingChurch() {
+    if (!_floatingChurchActive) return;
+
+    const el = document.getElementById('floating-church-name');
+    if (!el) return;
+
+    // Get actual rendered dimensions every frame
+    const rect = el.getBoundingClientRect();
+    const maxW = window.innerWidth - rect.width;
+    const maxH = window.innerHeight - rect.height;
+
+    // CRITICAL: Update BOTH X and Y position every frame
+    _floatingChurchX += _floatingChurchVX;
+    _floatingChurchY += _floatingChurchVY;
+
+    // DVD Screensaver bounce logic
+    let bounced = false;
+
+    // Hit LEFT wall
+    if (_floatingChurchX < 0) {
+      _floatingChurchX = 0;
+      _floatingChurchVX = Math.abs(_floatingChurchVX); // Bounce right
+      bounced = true;
+    }
+    // Hit RIGHT wall
+    if (_floatingChurchX > maxW) {
+      _floatingChurchX = maxW;
+      _floatingChurchVX = -Math.abs(_floatingChurchVX); // Bounce left
+      bounced = true;
+    }
+    // Hit TOP wall
+    if (_floatingChurchY < 0) {
+      _floatingChurchY = 0;
+      _floatingChurchVY = Math.abs(_floatingChurchVY); // Bounce down
+      bounced = true;
+    }
+    // Hit BOTTOM wall
+    if (_floatingChurchY > maxH) {
+      _floatingChurchY = maxH;
+      _floatingChurchVY = -Math.abs(_floatingChurchVY); // Bounce up
+      bounced = true;
+    }
+
+    if (bounced) {
+      console.log('BOUNCE! New velocity:', { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) });
+    }
+
+    // Apply position to DOM
+    el.style.left = Math.round(_floatingChurchX) + 'px';
+    el.style.top = Math.round(_floatingChurchY) + 'px';
+
+    _floatingChurchAnimFrame = requestAnimationFrame(animateFloatingChurch);
+  }
+
+  // ══════════════════════════════════════════════════
+  //  INIT — restore from localStorage or load defaults
+  // ══════════════════════════════════════════════════
+  (function init() {
+    const restored = loadFromStorage();
+
+    if (!restored) {
+      currentIdx = 0;
+    }
+
+    renderAll();
+    renderPreview();
+    renderEditor();
+
+    if (restored) {
+      showToast('↩ Session restored from last save', 'success', 3000);
+    }
+  })();
+
+  // ══════════════════════════════════════════════════
+  //  SONG FULLSCREEN PANEL & COLUMN RESIZERS
+  //  Optimized: rAF-throttled drag, transitions killed
+  //  during resize, localStorage persistence, touch support
+  // ══════════════════════════════════════════════════
+  (function initSpResizer() {
+    const resizer = document.getElementById('sp-fs-resizer');
+    const colResizer = document.getElementById('sp-fs-col-resizer');
+    const container = document.getElementById('sp-fs-container');
+    const STORAGE_KEY = 'presenter_sp_fs_sizes';
+
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
+    }
+
+    // Restore saved sizes
+    if (saved.panelWidth) {
+      document.documentElement.style.setProperty('--sp-panel-width', saved.panelWidth);
+    }
+    if (saved.colSplit) {
+      document.documentElement.style.setProperty('--sp-fs-col-split', saved.colSplit);
+    }
+
+    function setDragState(active, handleEl, cursor) {
+      if (active) {
+        document.body.style.cursor = cursor;
+        document.body.classList.add('sp-fs-resizing');
+        handleEl.classList.add('resizing');
+      } else {
+        document.body.style.cursor = '';
+        document.body.classList.remove('sp-fs-resizing');
+        handleEl.classList.remove('resizing');
+      }
+    }
+
+    // ── 1. Outer left-edge panel resizer ──
+    if (resizer) {
+      function startPanelDrag(clientX, isTouch) {
+        let _raf = 0;
+        let newW = window.innerWidth - clientX;
+        const minW = 340;
+        const maxW = window.innerWidth * 0.9;
+
+        setDragState(true, resizer, 'ew-resize');
+
+        function frame() {
+          _raf = 0;
+          document.documentElement.style.setProperty('--sp-panel-width', newW + 'px');
+        }
+
+        function onMove(ev) {
+          const x = isTouch ? ev.touches[0].clientX : ev.clientX;
+          newW = Math.max(minW, Math.min(maxW, window.innerWidth - x));
+          if (!_raf) _raf = requestAnimationFrame(frame);
+        }
+
+        function onEnd() {
+          document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+          document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+          if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+          const finalVal = Math.max(minW, Math.min(maxW, newW)) + 'px';
+          document.documentElement.style.setProperty('--sp-panel-width', finalVal);
+          setDragState(false, resizer, '');
+          saved.panelWidth = finalVal;
+          persist();
+        }
+
+        document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
+        document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+      }
+
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        startPanelDrag(e.clientX, false);
       });
 
-      animateFloatingChurch();
-    }, 50);
-  } else {
-    console.log('Deactivating floating church name');
-    // Hide backdrop and text
-    backdrop.style.display = 'none';
-    el.style.display = 'none';
-    if (_floatingChurchAnimFrame) {
-      cancelAnimationFrame(_floatingChurchAnimFrame);
-      _floatingChurchAnimFrame = null;
-    }
-  }
-}
+      resizer.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        startPanelDrag(e.touches[0].clientX, true);
+      }, { passive: false });
 
-function animateFloatingChurch() {
-  if (!_floatingChurchActive) return;
-
-  const el = document.getElementById('floating-church-name');
-  if (!el) return;
-
-  // Get actual rendered dimensions every frame
-  const rect = el.getBoundingClientRect();
-  const maxW = window.innerWidth - rect.width;
-  const maxH = window.innerHeight - rect.height;
-
-  // CRITICAL: Update BOTH X and Y position every frame
-  _floatingChurchX += _floatingChurchVX;
-  _floatingChurchY += _floatingChurchVY;
-
-  // DVD Screensaver bounce logic
-  let bounced = false;
-
-  // Hit LEFT wall
-  if (_floatingChurchX < 0) {
-    _floatingChurchX = 0;
-    _floatingChurchVX = Math.abs(_floatingChurchVX); // Bounce right
-    bounced = true;
-  }
-  // Hit RIGHT wall
-  if (_floatingChurchX > maxW) {
-    _floatingChurchX = maxW;
-    _floatingChurchVX = -Math.abs(_floatingChurchVX); // Bounce left
-    bounced = true;
-  }
-  // Hit TOP wall
-  if (_floatingChurchY < 0) {
-    _floatingChurchY = 0;
-    _floatingChurchVY = Math.abs(_floatingChurchVY); // Bounce down
-    bounced = true;
-  }
-  // Hit BOTTOM wall
-  if (_floatingChurchY > maxH) {
-    _floatingChurchY = maxH;
-    _floatingChurchVY = -Math.abs(_floatingChurchVY); // Bounce up
-    bounced = true;
-  }
-
-  if (bounced) {
-    console.log('BOUNCE! New velocity:', { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) });
-  }
-
-  // Apply position to DOM
-  el.style.left = Math.round(_floatingChurchX) + 'px';
-  el.style.top = Math.round(_floatingChurchY) + 'px';
-
-  _floatingChurchAnimFrame = requestAnimationFrame(animateFloatingChurch);
-}
-
-// ══════════════════════════════════════════════════
-//  INIT — restore from localStorage or load defaults
-// ══════════════════════════════════════════════════
-(function init() {
-  const restored = loadFromStorage();
-
-  if (!restored) {
-    currentIdx = 0;
-  }
-
-  renderAll();
-  renderPreview();
-  renderEditor();
-
-  if (restored) {
-    showToast('↩ Session restored from last save', 'success', 3000);
-  }
-})();
-
-// ══════════════════════════════════════════════════
-//  SONG FULLSCREEN PANEL & COLUMN RESIZERS
-//  Optimized: rAF-throttled drag, transitions killed
-//  during resize, localStorage persistence, touch support
-// ══════════════════════════════════════════════════
-(function initSpResizer() {
-  const resizer = document.getElementById('sp-fs-resizer');
-  const colResizer = document.getElementById('sp-fs-col-resizer');
-  const container = document.getElementById('sp-fs-container');
-  const STORAGE_KEY = 'presenter_sp_fs_sizes';
-
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
-
-  function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
-  }
-
-  // Restore saved sizes
-  if (saved.panelWidth) {
-    document.documentElement.style.setProperty('--sp-panel-width', saved.panelWidth);
-  }
-  if (saved.colSplit) {
-    document.documentElement.style.setProperty('--sp-fs-col-split', saved.colSplit);
-  }
-
-  function setDragState(active, handleEl, cursor) {
-    if (active) {
-      document.body.style.cursor = cursor;
-      document.body.classList.add('sp-fs-resizing');
-      handleEl.classList.add('resizing');
-    } else {
-      document.body.style.cursor = '';
-      document.body.classList.remove('sp-fs-resizing');
-      handleEl.classList.remove('resizing');
-    }
-  }
-
-  // ── 1. Outer left-edge panel resizer ──
-  if (resizer) {
-    function startPanelDrag(clientX, isTouch) {
-      let _raf = 0;
-      let newW = window.innerWidth - clientX;
-      const minW = 340;
-      const maxW = window.innerWidth * 0.9;
-
-      setDragState(true, resizer, 'ew-resize');
-
-      function frame() {
-        _raf = 0;
-        document.documentElement.style.setProperty('--sp-panel-width', newW + 'px');
-      }
-
-      function onMove(ev) {
-        const x = isTouch ? ev.touches[0].clientX : ev.clientX;
-        newW = Math.max(minW, Math.min(maxW, window.innerWidth - x));
-        if (!_raf) _raf = requestAnimationFrame(frame);
-      }
-
-      function onEnd() {
-        document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
-        document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
-        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
-        const finalVal = Math.max(minW, Math.min(maxW, newW)) + 'px';
-        document.documentElement.style.setProperty('--sp-panel-width', finalVal);
-        setDragState(false, resizer, '');
-        saved.panelWidth = finalVal;
+      resizer.addEventListener('dblclick', () => {
+        document.documentElement.style.setProperty('--sp-panel-width', '66.7vw');
+        delete saved.panelWidth;
         persist();
-      }
-
-      document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
-      document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+      });
     }
 
-    resizer.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      startPanelDrag(e.clientX, false);
-    });
+    // ── 2. Inner column resizer (Queue ↔ Song Editor) ──
+    if (colResizer && container) {
+      function startColDrag(isTouch) {
+        let _raf = 0;
+        const rect = container.getBoundingClientRect();
+        let leftPct = 50;
 
-    resizer.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      startPanelDrag(e.touches[0].clientX, true);
-    }, { passive: false });
+        setDragState(true, colResizer, 'col-resize');
 
-    resizer.addEventListener('dblclick', () => {
-      document.documentElement.style.setProperty('--sp-panel-width', '66.7vw');
-      delete saved.panelWidth;
-      persist();
-    });
-  }
+        function applySplit(pct) {
+          return pct.toFixed(2) + '% 6px ' + (100 - pct).toFixed(2) + '%';
+        }
 
-  // ── 2. Inner column resizer (Queue ↔ Song Editor) ──
-  if (colResizer && container) {
-    function startColDrag(isTouch) {
-      let _raf = 0;
-      const rect = container.getBoundingClientRect();
-      let leftPct = 50;
+        function frame() {
+          _raf = 0;
+          document.documentElement.style.setProperty('--sp-fs-col-split', applySplit(leftPct));
+        }
 
-      setDragState(true, colResizer, 'col-resize');
+        function onMove(ev) {
+          const x = isTouch ? ev.touches[0].clientX : ev.clientX;
+          const rel = ((x - rect.left) / rect.width) * 100;
+          leftPct = Math.max(22, Math.min(78, rel));
+          if (!_raf) _raf = requestAnimationFrame(frame);
+        }
 
-      function applySplit(pct) {
-        return pct.toFixed(2) + '% 6px ' + (100 - pct).toFixed(2) + '%';
+        function onEnd() {
+          document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+          document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+          if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+          const splitVal = applySplit(leftPct);
+          document.documentElement.style.setProperty('--sp-fs-col-split', splitVal);
+          setDragState(false, colResizer, '');
+          saved.colSplit = splitVal;
+          persist();
+        }
+
+        document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
+        document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
       }
 
-      function frame() {
-        _raf = 0;
-        document.documentElement.style.setProperty('--sp-fs-col-split', applySplit(leftPct));
-      }
+      colResizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        startColDrag(false);
+      });
 
-      function onMove(ev) {
-        const x = isTouch ? ev.touches[0].clientX : ev.clientX;
-        const rel = ((x - rect.left) / rect.width) * 100;
-        leftPct = Math.max(22, Math.min(78, rel));
-        if (!_raf) _raf = requestAnimationFrame(frame);
-      }
+      colResizer.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        startColDrag(true);
+      }, { passive: false });
 
-      function onEnd() {
-        document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
-        document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
-        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
-        const splitVal = applySplit(leftPct);
-        document.documentElement.style.setProperty('--sp-fs-col-split', splitVal);
-        setDragState(false, colResizer, '');
-        saved.colSplit = splitVal;
+      colResizer.addEventListener('dblclick', () => {
+        document.documentElement.style.setProperty('--sp-fs-col-split', '1fr 6px 1fr');
+        delete saved.colSplit;
         persist();
-      }
-
-      document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
-      document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+      });
     }
-
-    colResizer.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      startColDrag(false);
-    });
-
-    colResizer.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      startColDrag(true);
-    }, { passive: false });
-
-    colResizer.addEventListener('dblclick', () => {
-      document.documentElement.style.setProperty('--sp-fs-col-split', '1fr 6px 1fr');
-      delete saved.colSplit;
-      persist();
-    });
-  }
-})();
+  })();
 
 
-// ══════════════════════════════════════════════════
-//  PANEL RESIZER (slide-list ↔ center ↔ editor-panel)
-//  Optimized: rAF-throttled drag, transitions killed
-//  during resize, deferred scale updates
-// ══════════════════════════════════════════════════
-(function initPanelResizers() {
-  const STORAGE_KEY_PANELS = 'presenter_panel_sizes';
-  const MIN_LEFT = 100;
-  const MIN_RIGHT = 160;
-  const MIN_CENTER = 200;
-  const DEFAULT_LEFT = 180;
-  const DEFAULT_RIGHT = 320;
+  // ══════════════════════════════════════════════════
+  //  PANEL RESIZER (slide-list ↔ center ↔ editor-panel)
+  //  Optimized: rAF-throttled drag, transitions killed
+  //  during resize, deferred scale updates
+  // ══════════════════════════════════════════════════
+  (function initPanelResizers() {
+    const STORAGE_KEY_PANELS = 'presenter_panel_sizes';
+    const MIN_LEFT = 100;
+    const MIN_RIGHT = 160;
+    const MIN_CENTER = 200;
+    const DEFAULT_LEFT = 180;
+    const DEFAULT_RIGHT = 320;
 
-  const slideList = document.getElementById('slide-list');
-  const editorPanel = document.getElementById('editor-panel');
-  const resizerLeft = document.getElementById('resizer-left');
-  const resizerRight = document.getElementById('resizer-right');
+    const slideList = document.getElementById('slide-list');
+    const editorPanel = document.getElementById('editor-panel');
+    const resizerLeft = document.getElementById('resizer-left');
+    const resizerRight = document.getElementById('resizer-right');
 
-  if (!slideList || !editorPanel || !resizerLeft || !resizerRight) return;
+    if (!slideList || !editorPanel || !resizerLeft || !resizerRight) return;
 
-  // ── Max widths (computed live from current layout) ──
-  let _cachedEditorW = 0, _cachedSlideW = 0;
-  function cacheWidths() {
-    _cachedEditorW = editorPanel.offsetWidth;
-    _cachedSlideW = slideList.offsetWidth;
-  }
-  function maxLeft() { return window.innerWidth - _cachedEditorW - MIN_CENTER - 20; }
-  function maxRight() { return window.innerWidth - _cachedSlideW - MIN_CENTER - 20; }
+    // ── Max widths (computed live from current layout) ──
+    let _cachedEditorW = 0, _cachedSlideW = 0;
+    function cacheWidths() {
+      _cachedEditorW = editorPanel.offsetWidth;
+      _cachedSlideW = slideList.offsetWidth;
+    }
+    function maxLeft() { return window.innerWidth - _cachedEditorW - MIN_CENTER - 20; }
+    function maxRight() { return window.innerWidth - _cachedSlideW - MIN_CENTER - 20; }
 
-  // ── Thumb scale updates (split: fast iframe scale vs heavier UI scale) ──
-  function updateThumbScale() {
-    const w = slideList.offsetWidth;
-    slideList.style.setProperty('--thumb-scale', Math.max(0.1, (w - 20) / 640));
-  }
-  function updateThumbUI() {
-    const w = slideList.offsetWidth;
-    slideList.style.setProperty('--thumb-ui-scale', Math.max(1, Math.min(3, w / 180)));
-  }
-  function updateAllScales() { updateThumbScale(); updateThumbUI(); }
+    // ── Thumb scale updates (split: fast iframe scale vs heavier UI scale) ──
+    function updateThumbScale() {
+      const w = slideList.offsetWidth;
+      slideList.style.setProperty('--thumb-scale', Math.max(0.1, (w - 20) / 640));
+    }
+    function updateThumbUI() {
+      const w = slideList.offsetWidth;
+      slideList.style.setProperty('--thumb-ui-scale', Math.max(1, Math.min(3, w / 180)));
+    }
+    function updateAllScales() { updateThumbScale(); updateThumbUI(); }
 
-  // ── Persist / restore ──
-  function saveSizes() {
+    // ── Persist / restore ──
+    function saveSizes() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PANELS, JSON.stringify({
+          left: slideList.offsetWidth,
+          right: editorPanel.offsetWidth
+        }));
+      } catch (_) { }
+    }
     try {
-      localStorage.setItem(STORAGE_KEY_PANELS, JSON.stringify({
-        left: slideList.offsetWidth,
-        right: editorPanel.offsetWidth
-      }));
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PANELS));
+      if (saved) {
+        const maxW = window.innerWidth * 0.6;
+        if (saved.left >= MIN_LEFT && saved.left <= maxW) slideList.style.width = saved.left + 'px';
+        if (saved.right >= MIN_RIGHT && saved.right <= maxW) editorPanel.style.width = saved.right + 'px';
+      }
+    } catch (_) { }
+    updateAllScales();
+
+    // ── Shared rAF gate (one frame at a time) ──
+    let _rafId = 0;
+    let _pendingWidth = 0;
+    let _pendingTarget = null;
+    let _pendingSide = '';
+
+    function applyFrame() {
+      _rafId = 0;
+      _pendingTarget.style.width = _pendingWidth + 'px';
+      if (_pendingSide === 'left') updateThumbScale(); // only iframe scale during drag
+    }
+
+    // ── Core setup (shared by mouse & touch) ──
+    function setupResizer(handle, target, side) {
+      let startX, startW, minW, maxW;
+
+      function beginDrag(x) {
+        startX = x;
+        startW = target.offsetWidth;
+        cacheWidths();
+        minW = side === 'left' ? MIN_LEFT : MIN_RIGHT;
+        maxW = side === 'left' ? maxLeft() : maxRight();
+        handle.classList.add('resizing');
+        document.body.classList.add('panel-resizing');
+      }
+
+      function moveDrag(x) {
+        let delta = x - startX;
+        if (side === 'right') delta = -delta;
+        _pendingWidth = Math.max(minW, Math.min(maxW, startW + delta));
+        _pendingTarget = target;
+        _pendingSide = side;
+        if (!_rafId) _rafId = requestAnimationFrame(applyFrame);
+      }
+
+      function endDrag() {
+        if (_rafId) { cancelAnimationFrame(_rafId); _rafId = 0; }
+        // Apply final position immediately
+        target.style.width = _pendingWidth + 'px';
+        handle.classList.remove('resizing');
+        document.body.classList.remove('panel-resizing');
+        updateAllScales();
+        saveSizes();
+      }
+
+      // ── Mouse ──
+      handle.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        beginDrag(e.clientX);
+
+        function onMove(ev) { moveDrag(ev.clientX); }
+        function onUp() {
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          endDrag();
+        }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+
+      // ── Touch ──
+      handle.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        beginDrag(e.touches[0].clientX);
+
+        function onMove(ev) { moveDrag(ev.touches[0].clientX); }
+        function onEnd() {
+          document.removeEventListener('touchmove', onMove);
+          document.removeEventListener('touchend', onEnd);
+          endDrag();
+        }
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('touchend', onEnd);
+      }, { passive: false });
+
+      // ── Double-click reset ──
+      handle.addEventListener('dblclick', function () {
+        target.style.width = (side === 'left' ? DEFAULT_LEFT : DEFAULT_RIGHT) + 'px';
+        updateAllScales();
+        saveSizes();
+      });
+    }
+
+    setupResizer(resizerLeft, slideList, 'left');
+    setupResizer(resizerRight, editorPanel, 'right');
+
+    // Debounced window resize handler
+    let _resizeTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(_resizeTimer);
+      _resizeTimer = setTimeout(updateAllScales, 100);
+    });
+  })();
+
+
+  // ══════════════════════════════════════════════════
+  //  EDITOR TEXT ZOOM (pinch / Ctrl+scroll on text fields)
+  //  Zooms only the focused text input/textarea font-size,
+  //  NOT the whole browser page. Normal zoom outside inputs
+  //  is unaffected.
+  // ══════════════════════════════════════════════════
+  (function initEditorTextZoom() {
+    const MIN_FONT = 8;
+    const MAX_FONT = 36;
+
+    function attachTextZoom(container, storageKey) {
+      if (!container) return;
+
+      let zoomLevels = {};
+      try { zoomLevels = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { }
+
+      function saveZoom() {
+        try { localStorage.setItem(storageKey, JSON.stringify(zoomLevels)); } catch (_) { }
+      }
+
+      // Walk up from event target to find a zoomable text field inside container
+      function findZoomable(el) {
+        while (el && el !== container) {
+          if (el.tagName === 'TEXTAREA' ||
+            (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number'))) {
+            return el;
+          }
+          el = el.parentElement;
+        }
+        return null;
+      }
+
+      function zoomId(el) {
+        return el.id || (el.tagName + '_' + Array.from(el.parentElement.children).indexOf(el));
+      }
+
+      // ── Trackpad pinch / Ctrl+Scroll on text fields ──
+      container.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey) return;           // only intercept pinch / Ctrl+wheel
+        const target = findZoomable(e.target);
+        if (!target) return;              // outside a text field → let browser zoom
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const current = parseFloat(getComputedStyle(target).fontSize);
+        const step = e.deltaY > 0 ? -1 : 1;   // scroll-down = zoom out
+        const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(current + step)));
+
+        target.style.fontSize = next + 'px';
+        zoomLevels[zoomId(target)] = next;
+        saveZoom();
+      }, { passive: false });
+
+      // ── Touch pinch on text fields (tablets) ──
+      let _pinchTarget = null;
+      let _pinchDist0 = 0;
+      let _pinchFont0 = 0;
+
+      container.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 2) return;
+        const target = findZoomable(e.touches[0].target) || findZoomable(e.touches[1].target);
+        if (!target) return;
+
+        _pinchTarget = target;
+        _pinchDist0 = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        _pinchFont0 = parseFloat(getComputedStyle(target).fontSize);
+      }, { passive: true });
+
+      container.addEventListener('touchmove', function (e) {
+        if (!_pinchTarget || e.touches.length !== 2) return;
+        e.preventDefault();
+
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const scale = dist / _pinchDist0;
+        const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(_pinchFont0 * scale)));
+
+        _pinchTarget.style.fontSize = next + 'px';
+        zoomLevels[zoomId(_pinchTarget)] = next;
+      }, { passive: false });
+
+      container.addEventListener('touchend', function () {
+        if (_pinchTarget) { saveZoom(); _pinchTarget = null; }
+      });
+
+      // ── Restore saved zoom levels on load ──
+      container.querySelectorAll('textarea, input[type="text"], input[type="number"]').forEach(function (el) {
+        const id = zoomId(el);
+        if (zoomLevels[id]) {
+          el.style.fontSize = zoomLevels[id] + 'px';
+        }
+      });
+
+      // ── Ctrl + Double-click on a text field resets its zoom to default ──
+      container.addEventListener('dblclick', function (e) {
+        if (!e.ctrlKey) return;
+        const target = findZoomable(e.target);
+        if (!target) return;
+        target.style.fontSize = '';
+        delete zoomLevels[zoomId(target)];
+        saveZoom();
+      });
+    }
+
+    attachTextZoom(document.getElementById('editor-panel'), 'presenter_editor_zoom');
+    attachTextZoom(document.getElementById('sp-fs-panel'), 'presenter_sp_fs_zoom');
+  })();
+
+
+  // ══════════════════════════════════════════════════
+  //  DRAWER RESIZER (Bible & Song panels — left-edge drag)
+  //  rAF-throttled, all transitions killed during drag
+  // ══════════════════════════════════════════════════
+  (function initDrawerResizers() {
+    const STORAGE_KEY = 'presenter_drawer_sizes';
+    const MIN_W = 200;
+
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
+    }
+
+    function setupDrawerResizer(panelId, resizerId, defaultW) {
+      const panel = document.getElementById(panelId);
+      const resizer = document.getElementById(resizerId);
+      if (!panel || !resizer) return;
+
+      // Restore saved width
+      if (saved[panelId] && saved[panelId] >= MIN_W) {
+        panel.style.width = saved[panelId] + 'px';
+      }
+
+      let _raf = 0;
+
+      // Mouse drag
+      resizer.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        var startX = e.clientX;
+        var startW = panel.offsetWidth;
+        var maxW = window.innerWidth * 0.85;
+        var newW = startW;
+
+        resizer.classList.add('resizing');
+        document.body.classList.add('drawer-resizing');
+
+        function frame() {
+          _raf = 0;
+          panel.style.width = newW + 'px';
+        }
+
+        function onMove(ev) {
+          newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.clientX)));
+          if (!_raf) _raf = requestAnimationFrame(frame);
+        }
+
+        function onUp() {
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+          panel.style.width = newW + 'px';
+          resizer.classList.remove('resizing');
+          document.body.classList.remove('drawer-resizing');
+          saved[panelId] = newW;
+          persist();
+        }
+
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+
+      // Touch drag
+      resizer.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        var startX = e.touches[0].clientX;
+        var startW = panel.offsetWidth;
+        var maxW = window.innerWidth * 0.85;
+        var newW = startW;
+
+        resizer.classList.add('resizing');
+        document.body.classList.add('drawer-resizing');
+
+        function frame() {
+          _raf = 0;
+          panel.style.width = newW + 'px';
+        }
+
+        function onMove(ev) {
+          newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.touches[0].clientX)));
+          if (!_raf) _raf = requestAnimationFrame(frame);
+        }
+
+        function onEnd() {
+          document.removeEventListener('touchmove', onMove);
+          document.removeEventListener('touchend', onEnd);
+          if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+          panel.style.width = newW + 'px';
+          resizer.classList.remove('resizing');
+          document.body.classList.remove('drawer-resizing');
+          saved[panelId] = newW;
+          persist();
+        }
+
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('touchend', onEnd);
+      }, { passive: false });
+
+      // Double-click to reset
+      resizer.addEventListener('dblclick', function () {
+        panel.style.width = defaultW;
+        saved[panelId] = parseInt(defaultW) || panel.offsetWidth;
+        persist();
+      });
+    }
+
+    setupDrawerResizer('bible-panel', 'bible-panel-resizer', '300px');
+    setupDrawerResizer('song-panel', 'song-panel-resizer', 'min(540px, 40vw)');
+  })();
+
+  // ══════════════════════════════════════════════════
+  //  UI SALTED AUTH & PER-USER SONG / HISTORY STORAGE
+  // ══════════════════════════════════════════════════
+  const AUTH_USERS_KEY = 'bp_local_users_v1';
+  const AUTH_SESSION_KEY = 'bp_local_session_v1';
+  const AUTH_SONGS_PREFIX = 'bp_user_songs_v1_';
+  const AUTH_HISTORY_PREFIX = 'bp_user_history_v1_';
+
+  let _authCurrentUser = null;
+  let _authModalMode = 'login';
+  const _masterSongBackup = {};
+  const _authAddedSongIds = new Set();
+
+  function _authToHex(bytes) {
+    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function _authFromHex(hex) {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return out;
+  }
+
+  function _authGenerateSalt() {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return _authToHex(bytes);
+  }
+
+  async function _authHashPassword(password, saltHex) {
+    const enc = new TextEncoder();
+    if (window.crypto && crypto.subtle) {
+      const key = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(password),
+        'PBKDF2',
+        false,
+        ['deriveBits']
+      );
+      const bits = await crypto.subtle.deriveBits(
+        {
+          name: 'PBKDF2',
+          salt: _authFromHex(saltHex),
+          iterations: 100000,
+          hash: 'SHA-256'
+        },
+        key,
+        256
+      );
+      return _authToHex(new Uint8Array(bits));
+    }
+    // Fallback for non-secure contexts without crypto.subtle
+    let h = 2166136261;
+    const input = saltHex + ':' + password;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function _authLoadUsers() {
+    try {
+      const raw = localStorage.getItem(AUTH_USERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function _authSaveUsers(users) {
+    try {
+      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
     } catch (_) { }
   }
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PANELS));
-    if (saved) {
-      const maxW = window.innerWidth * 0.6;
-      if (saved.left >= MIN_LEFT && saved.left <= maxW) slideList.style.width = saved.left + 'px';
-      if (saved.right >= MIN_RIGHT && saved.right <= maxW) editorPanel.style.width = saved.right + 'px';
+
+  function _authLoadUserSongs(usernameKey) {
+    try {
+      const raw = localStorage.getItem(AUTH_SONGS_PREFIX + usernameKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
     }
-  } catch (_) { }
-  updateAllScales();
-
-  // ── Shared rAF gate (one frame at a time) ──
-  let _rafId = 0;
-  let _pendingWidth = 0;
-  let _pendingTarget = null;
-  let _pendingSide = '';
-
-  function applyFrame() {
-    _rafId = 0;
-    _pendingTarget.style.width = _pendingWidth + 'px';
-    if (_pendingSide === 'left') updateThumbScale(); // only iframe scale during drag
   }
 
-  // ── Core setup (shared by mouse & touch) ──
-  function setupResizer(handle, target, side) {
-    let startX, startW, minW, maxW;
-
-    function beginDrag(x) {
-      startX = x;
-      startW = target.offsetWidth;
-      cacheWidths();
-      minW = side === 'left' ? MIN_LEFT : MIN_RIGHT;
-      maxW = side === 'left' ? maxLeft() : maxRight();
-      handle.classList.add('resizing');
-      document.body.classList.add('panel-resizing');
-    }
-
-    function moveDrag(x) {
-      let delta = x - startX;
-      if (side === 'right') delta = -delta;
-      _pendingWidth = Math.max(minW, Math.min(maxW, startW + delta));
-      _pendingTarget = target;
-      _pendingSide = side;
-      if (!_rafId) _rafId = requestAnimationFrame(applyFrame);
-    }
-
-    function endDrag() {
-      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = 0; }
-      // Apply final position immediately
-      target.style.width = _pendingWidth + 'px';
-      handle.classList.remove('resizing');
-      document.body.classList.remove('panel-resizing');
-      updateAllScales();
-      saveSizes();
-    }
-
-    // ── Mouse ──
-    handle.addEventListener('mousedown', function (e) {
-      e.preventDefault();
-      beginDrag(e.clientX);
-
-      function onMove(ev) { moveDrag(ev.clientX); }
-      function onUp() {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
-        endDrag();
-      }
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
-    });
-
-    // ── Touch ──
-    handle.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      beginDrag(e.touches[0].clientX);
-
-      function onMove(ev) { moveDrag(ev.touches[0].clientX); }
-      function onEnd() {
-        document.removeEventListener('touchmove', onMove);
-        document.removeEventListener('touchend', onEnd);
-        endDrag();
-      }
-      document.addEventListener('touchmove', onMove, { passive: false });
-      document.addEventListener('touchend', onEnd);
-    }, { passive: false });
-
-    // ── Double-click reset ──
-    handle.addEventListener('dblclick', function () {
-      target.style.width = (side === 'left' ? DEFAULT_LEFT : DEFAULT_RIGHT) + 'px';
-      updateAllScales();
-      saveSizes();
-    });
+  function _authSaveUserSong(usernameKey, songId, songData) {
+    try {
+      const map = _authLoadUserSongs(usernameKey);
+      map[String(songId)] = {
+        title: String(songData.title || ''),
+        titleEn: String(songData.titleEn || ''),
+        artist: String(songData.artist || ''),
+        content: String(songData.content || ''),
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(AUTH_SONGS_PREFIX + usernameKey, JSON.stringify(map));
+    } catch (_) { }
   }
 
-  setupResizer(resizerLeft, slideList, 'left');
-  setupResizer(resizerRight, editorPanel, 'right');
+  function _authSaveUserHistory(usernameKey) {
+    try {
+      localStorage.setItem(
+        AUTH_HISTORY_PREFIX + usernameKey,
+        JSON.stringify(spNormalizeHistoryMap(_spHistoryBySong))
+      );
+    } catch (_) { }
+  }
 
-  // Debounced window resize handler
-  let _resizeTimer;
-  window.addEventListener('resize', function () {
-    clearTimeout(_resizeTimer);
-    _resizeTimer = setTimeout(updateAllScales, 100);
-  });
-})();
-
-
-// ══════════════════════════════════════════════════
-//  EDITOR TEXT ZOOM (pinch / Ctrl+scroll on text fields)
-//  Zooms only the focused text input/textarea font-size,
-//  NOT the whole browser page. Normal zoom outside inputs
-//  is unaffected.
-// ══════════════════════════════════════════════════
-(function initEditorTextZoom() {
-  const MIN_FONT = 8;
-  const MAX_FONT = 36;
-
-  function attachTextZoom(container, storageKey) {
-    if (!container) return;
-
-    let zoomLevels = {};
-    try { zoomLevels = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { }
-
-    function saveZoom() {
-      try { localStorage.setItem(storageKey, JSON.stringify(zoomLevels)); } catch (_) { }
+  function _authLoadUserHistory(usernameKey) {
+    try {
+      const raw = localStorage.getItem(AUTH_HISTORY_PREFIX + usernameKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return spNormalizeHistoryMap(parsed);
+    } catch (_) {
+      return {};
     }
+  }
 
-    // Walk up from event target to find a zoomable text field inside container
-    function findZoomable(el) {
-      while (el && el !== container) {
-        if (el.tagName === 'TEXTAREA' ||
-          (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number'))) {
-          return el;
+  function _authUpdateUi() {
+    const wrap = document.getElementById('local-auth-wrap');
+    const signInBtn = document.getElementById('local-signin-btn');
+    const userPill = document.getElementById('local-user-pill');
+    const nameEl = document.getElementById('local-user-name');
+    if (!wrap) return;
+
+    const showAuthUi = IS_ONLINE_HOSTED || location.protocol === 'http:' || location.protocol === 'https:';
+    wrap.style.display = showAuthUi ? 'flex' : 'none';
+    if (!showAuthUi) return;
+
+    if (_authCurrentUser) {
+      if (signInBtn) signInBtn.style.display = 'none';
+      if (userPill) userPill.style.display = 'flex';
+      const users = _authLoadUsers();
+      const display = (users[_authCurrentUser] && users[_authCurrentUser].username) || _authCurrentUser;
+      if (nameEl) nameEl.textContent = '@' + display;
+    } else {
+      if (signInBtn) signInBtn.style.display = '';
+      if (userPill) userPill.style.display = 'none';
+    }
+    spSetFsEditorMode(_spFsEditorMode);
+  }
+
+  function _authRestoreMasterSongs() {
+    Object.keys(_masterSongBackup).forEach(key => {
+      const id = Number(key);
+      songContent[id] = _masterSongBackup[key];
+      delete _masterSongBackup[key];
+    });
+    _authAddedSongIds.forEach(id => {
+      delete songContent[id];
+    });
+    _authAddedSongIds.clear();
+    _spSongKeys = Object.keys(songContent).map(Number).sort((a, b) => a - b);
+    spOnSearch();
+    spUpdatePreview();
+  }
+
+  function _authActivateUser(usernameKey) {
+    _authRestoreMasterSongs();
+    _authCurrentUser = usernameKey;
+    localStorage.setItem(AUTH_SESSION_KEY, usernameKey);
+
+    const userSongs = _authLoadUserSongs(usernameKey);
+    let changed = false;
+    Object.keys(userSongs).forEach(key => {
+      const id = Number(key);
+      const data = userSongs[key];
+      if (Number.isNaN(id) || !data) return;
+      if (songContent[id]) {
+        if (!Object.prototype.hasOwnProperty.call(_masterSongBackup, String(id))) {
+          _masterSongBackup[String(id)] = Object.assign({}, songContent[id]);
         }
-        el = el.parentElement;
+      } else {
+        _authAddedSongIds.add(id);
       }
-      return null;
-    }
-
-    function zoomId(el) {
-      return el.id || (el.tagName + '_' + Array.from(el.parentElement.children).indexOf(el));
-    }
-
-    // ── Trackpad pinch / Ctrl+Scroll on text fields ──
-    container.addEventListener('wheel', function (e) {
-      if (!e.ctrlKey) return;           // only intercept pinch / Ctrl+wheel
-      const target = findZoomable(e.target);
-      if (!target) return;              // outside a text field → let browser zoom
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      const current = parseFloat(getComputedStyle(target).fontSize);
-      const step = e.deltaY > 0 ? -1 : 1;   // scroll-down = zoom out
-      const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(current + step)));
-
-      target.style.fontSize = next + 'px';
-      zoomLevels[zoomId(target)] = next;
-      saveZoom();
-    }, { passive: false });
-
-    // ── Touch pinch on text fields (tablets) ──
-    let _pinchTarget = null;
-    let _pinchDist0 = 0;
-    let _pinchFont0 = 0;
-
-    container.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 2) return;
-      const target = findZoomable(e.touches[0].target) || findZoomable(e.touches[1].target);
-      if (!target) return;
-
-      _pinchTarget = target;
-      _pinchDist0 = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      _pinchFont0 = parseFloat(getComputedStyle(target).fontSize);
-    }, { passive: true });
-
-    container.addEventListener('touchmove', function (e) {
-      if (!_pinchTarget || e.touches.length !== 2) return;
-      e.preventDefault();
-
-      const dist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      const scale = dist / _pinchDist0;
-      const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(_pinchFont0 * scale)));
-
-      _pinchTarget.style.fontSize = next + 'px';
-      zoomLevels[zoomId(_pinchTarget)] = next;
-    }, { passive: false });
-
-    container.addEventListener('touchend', function () {
-      if (_pinchTarget) { saveZoom(); _pinchTarget = null; }
+      songContent[id] = {
+        title: String(data.title || ''),
+        titleEn: String(data.titleEn || ''),
+        artist: String(data.artist || ''),
+        content: String(data.content || '')
+      };
+      changed = true;
     });
 
-    // ── Restore saved zoom levels on load ──
-    container.querySelectorAll('textarea, input[type="text"], input[type="number"]').forEach(function (el) {
-      const id = zoomId(el);
-      if (zoomLevels[id]) {
-        el.style.fontSize = zoomLevels[id] + 'px';
+    const userHistory = _authLoadUserHistory(usernameKey);
+    _spHistoryBySong = userHistory;
+    spRenderHistoryForCurrentSong();
+
+    if (changed) {
+      _spSongKeys = Object.keys(songContent).map(Number).sort((a, b) => a - b);
+      spOnSearch();
+      spUpdatePreview();
+      if (_spSongId !== null && songContent[_spSongId]) {
+        spSyncFsEditorFromCurrentSong();
+        _spPopulateVerses(songContent[_spSongId]);
+        const pf = document.getElementById('present-iframe');
+        const overlay = document.getElementById('present-overlay');
+        if (pf && overlay && overlay.classList.contains('panel-fs')) {
+          pf.srcdoc = _spBuildPageHtml();
+        }
       }
-    });
-
-    // ── Ctrl + Double-click on a text field resets its zoom to default ──
-    container.addEventListener('dblclick', function (e) {
-      if (!e.ctrlKey) return;
-      const target = findZoomable(e.target);
-      if (!target) return;
-      target.style.fontSize = '';
-      delete zoomLevels[zoomId(target)];
-      saveZoom();
-    });
+    }
+    _authUpdateUi();
   }
 
-  attachTextZoom(document.getElementById('editor-panel'), 'presenter_editor_zoom');
-  attachTextZoom(document.getElementById('sp-fs-panel'), 'presenter_sp_fs_zoom');
-})();
-
-
-// ══════════════════════════════════════════════════
-//  DRAWER RESIZER (Bible & Song panels — left-edge drag)
-//  rAF-throttled, all transitions killed during drag
-// ══════════════════════════════════════════════════
-(function initDrawerResizers() {
-  const STORAGE_KEY = 'presenter_drawer_sizes';
-  const MIN_W = 200;
-
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
-
-  function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
+  function openAuthModal(mode = 'login') {
+    const modal = document.getElementById('auth-modal');
+    if (!modal) return;
+    setAuthModalMode(mode);
+    const errEl = document.getElementById('auth-error');
+    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+    modal.style.display = 'flex';
+    const uEl = document.getElementById('auth-username');
+    if (uEl) { uEl.focus(); uEl.select(); }
   }
 
-  function setupDrawerResizer(panelId, resizerId, defaultW) {
-    const panel = document.getElementById(panelId);
-    const resizer = document.getElementById(resizerId);
-    if (!panel || !resizer) return;
+  function closeAuthModal() {
+    const modal = document.getElementById('auth-modal');
+    if (modal) modal.style.display = 'none';
+  }
 
-    // Restore saved width
-    if (saved[panelId] && saved[panelId] >= MIN_W) {
-      panel.style.width = saved[panelId] + 'px';
+  function setAuthModalMode(mode) {
+    _authModalMode = mode === 'signup' ? 'signup' : 'login';
+    const titleEl = document.getElementById('auth-modal-title');
+    const submitEl = document.getElementById('auth-submit-btn');
+    const tabLogin = document.getElementById('auth-tab-login');
+    const tabSignup = document.getElementById('auth-tab-signup');
+    const isSignup = _authModalMode === 'signup';
+    if (titleEl) titleEl.textContent = isSignup ? '🔐 Create Account' : '🔐 Sign In';
+    if (submitEl) submitEl.textContent = isSignup ? 'Create Account' : 'Login';
+    if (tabLogin) {
+      tabLogin.style.borderColor = isSignup ? '#2a2a2e' : '#34d399';
+      tabLogin.style.background = isSignup ? '#111827' : 'rgba(52,211,153,0.16)';
+      tabLogin.style.color = isSignup ? '#9ca3af' : '#6ee7b7';
     }
-
-    let _raf = 0;
-
-    // Mouse drag
-    resizer.addEventListener('mousedown', function (e) {
-      e.preventDefault();
-      var startX = e.clientX;
-      var startW = panel.offsetWidth;
-      var maxW = window.innerWidth * 0.85;
-      var newW = startW;
-
-      resizer.classList.add('resizing');
-      document.body.classList.add('drawer-resizing');
-
-      function frame() {
-        _raf = 0;
-        panel.style.width = newW + 'px';
-      }
-
-      function onMove(ev) {
-        newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.clientX)));
-        if (!_raf) _raf = requestAnimationFrame(frame);
-      }
-
-      function onUp() {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
-        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
-        panel.style.width = newW + 'px';
-        resizer.classList.remove('resizing');
-        document.body.classList.remove('drawer-resizing');
-        saved[panelId] = newW;
-        persist();
-      }
-
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
-    });
-
-    // Touch drag
-    resizer.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      var startX = e.touches[0].clientX;
-      var startW = panel.offsetWidth;
-      var maxW = window.innerWidth * 0.85;
-      var newW = startW;
-
-      resizer.classList.add('resizing');
-      document.body.classList.add('drawer-resizing');
-
-      function frame() {
-        _raf = 0;
-        panel.style.width = newW + 'px';
-      }
-
-      function onMove(ev) {
-        newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.touches[0].clientX)));
-        if (!_raf) _raf = requestAnimationFrame(frame);
-      }
-
-      function onEnd() {
-        document.removeEventListener('touchmove', onMove);
-        document.removeEventListener('touchend', onEnd);
-        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
-        panel.style.width = newW + 'px';
-        resizer.classList.remove('resizing');
-        document.body.classList.remove('drawer-resizing');
-        saved[panelId] = newW;
-        persist();
-      }
-
-      document.addEventListener('touchmove', onMove, { passive: false });
-      document.addEventListener('touchend', onEnd);
-    }, { passive: false });
-
-    // Double-click to reset
-    resizer.addEventListener('dblclick', function () {
-      panel.style.width = defaultW;
-      saved[panelId] = parseInt(defaultW) || panel.offsetWidth;
-      persist();
-    });
+    if (tabSignup) {
+      tabSignup.style.borderColor = isSignup ? '#34d399' : '#2a2a2e';
+      tabSignup.style.background = isSignup ? 'rgba(52,211,153,0.16)' : '#111827';
+      tabSignup.style.color = isSignup ? '#6ee7b7' : '#9ca3af';
+    }
   }
 
-  setupDrawerResizer('bible-panel', 'bible-panel-resizer', '300px');
-  setupDrawerResizer('song-panel', 'song-panel-resizer', 'min(540px, 40vw)');
-})();
+  async function submitAuthModal() {
+    const uEl = document.getElementById('auth-username');
+    const pEl = document.getElementById('auth-password');
+    const errEl = document.getElementById('auth-error');
+    const showErr = msg => {
+      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+    };
+
+    const username = (uEl ? uEl.value : '').trim();
+    const password = pEl ? pEl.value : '';
+    const key = username.toLowerCase();
+
+    if (username.length < 3) { showErr('Username must be at least 3 characters.'); return; }
+    if (password.length < 4) { showErr('Password must be at least 4 characters.'); return; }
+
+    const users = _authLoadUsers();
+
+    if (_authModalMode === 'signup') {
+      if (users[key]) { showErr('Username already exists. Please login.'); return; }
+      const salt = _authGenerateSalt();
+      const hash = await _authHashPassword(password, salt);
+      users[key] = { username, salt, hash, createdAt: Date.now() };
+      _authSaveUsers(users);
+      _authActivateUser(key);
+      closeAuthModal();
+      showToast(`✓ Account @${username} created & signed in!`, 'success');
+    } else {
+      const rec = users[key];
+      if (!rec) { showErr('Account not found. Switch to Create Account.'); return; }
+      const hash = await _authHashPassword(password, rec.salt);
+      if (hash !== rec.hash) { showErr('Incorrect password.'); return; }
+      _authActivateUser(key);
+      closeAuthModal();
+      showToast(`✓ Signed in as @${rec.username}`, 'success');
+    }
+  }
+
+  function authSignOut() {
+    _authCurrentUser = null;
+    localStorage.removeItem(AUTH_SESSION_KEY);
+    _authRestoreMasterSongs();
+    _spHistoryBySong = null;
+    spEnsureHistoryLoaded();
+    spRenderHistoryForCurrentSong();
+    _authUpdateUi();
+    showToast('Signed out — master database restored', 'info');
+  }
+
+  function authExportUserBackup() {
+    if (!_authCurrentUser) return;
+    const users = _authLoadUsers();
+    const payload = {
+      version: 1,
+      user: users[_authCurrentUser] || { username: _authCurrentUser },
+      songs: _authLoadUserSongs(_authCurrentUser),
+      history: _authLoadUserHistory(_authCurrentUser)
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${_authCurrentUser}-presenter-backup.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('✓ Profile backup downloaded', 'success');
+  }
+
+  function authImportUserBackup(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || '{}'));
+        if (!data.user || !data.user.username || !data.user.salt || !data.user.hash) {
+          showToast('Invalid profile backup file', 'error');
+          return;
+        }
+        const key = String(data.user.username).trim().toLowerCase();
+        const users = _authLoadUsers();
+        users[key] = data.user;
+        _authSaveUsers(users);
+        if (data.songs && typeof data.songs === 'object') {
+          localStorage.setItem(AUTH_SONGS_PREFIX + key, JSON.stringify(data.songs));
+        }
+        if (data.history && typeof data.history === 'object') {
+          localStorage.setItem(AUTH_HISTORY_PREFIX + key, JSON.stringify(spNormalizeHistoryMap(data.history)));
+        }
+        _authActivateUser(key);
+        closeAuthModal();
+        showToast(`✓ Imported & signed in as @${data.user.username}`, 'success');
+      } catch (_) {
+        showToast('Failed to read backup file', 'error');
+      } finally {
+        input.value = '';
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  (function authInit() {
+    if (IS_ONLINE_HOSTED) {
+      const fb = document.getElementById('footer-bar');
+      if (fb) fb.style.display = 'none';
+    }
+    const saved = localStorage.getItem(AUTH_SESSION_KEY);
+    const users = _authLoadUsers();
+    if (saved && users[saved] && (IS_ONLINE_HOSTED || location.protocol === 'http:' || location.protocol === 'https:')) {
+      _authActivateUser(saved);
+    } else {
+      _authUpdateUi();
+    }
+  })();

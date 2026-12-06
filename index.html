@@ -45,14 +45,27 @@
     <button class="import-btn" onclick="triggerImport()" title="Import slides from a .prsn file">⬆ Import</button>
     <div class="tb-sep"></div>
     <button class="primary" onclick="startPresent()">▶ Present</button>
-    <button id="voice-btn" class="voice-btn" onclick="toggleVoiceControl()" title="Voice control (offline)">🎤
-      Voice</button>
+    <button id="voice-btn" class="voice-btn has-beta" onclick="toggleVoiceControl()" title="Voice control (offline)">🎤
+      Voice <span class="beta-badge">BETA</span></button>
     <button id="btn-bible-panel" class="bible-btn" onclick="toggleBiblePanel()">📖 பரிசுத்த வேதாகமம்</button>
     <button id="btn-song-panel" class="song-btn" onclick="toggleSongPanel()">🎵 பாடல் புத்தகம்</button>
     <button class="shortcuts-btn" onclick="openShortcutsModal()" title="View Keyboard Shortcuts">⌨ Shortcuts</button>
     <button class="shortcuts-btn" onclick="openSettingsModal()" title="Presenter Settings">⚙ Settings</button>
-    <button class="extract-btn" onclick="openExtractVersesModal()" title="Extract verses from image">🖼 Extract
-      Verses</button>
+    <div id="local-auth-wrap" style="display:none;align-items:center;gap:6px;">
+      <button id="local-signin-btn" class="shortcuts-btn" onclick="openAuthModal('login')"
+        title="Login or Sign up to save your own songs & history"
+        style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">🔐 Login</button>
+      <div id="local-user-pill" style="display:none;align-items:center;gap:6px;">
+        <span id="local-user-name"
+          style="font-size:11px;color:#6ee7b7;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <button class="shortcuts-btn" onclick="authExportUserBackup()" title="Download your songs & history backup"
+          style="padding:3px 7px;font-size:10px;">⬇ Backup</button>
+        <button class="shortcuts-btn" onclick="authSignOut()" title="Sign out"
+          style="padding:3px 8px;font-size:10px;">Sign out</button>
+      </div>
+    </div>
+    <button class="extract-btn has-beta" onclick="openExtractVersesModal()" title="Extract verses from image">🖼 Extract
+      Verses <span class="beta-badge">BETA</span></button>
     <button class="danger" onclick="deleteCurrentSlide()">✕ Delete</button>
     <button class="danger" style="background:#b91c1c;color:#fff;" onclick="openDeleteRangeModal()">✕ Delete
       Range</button>
@@ -728,6 +741,44 @@
         <button class="apply-btn" style="flex:1;" onclick="copyRemoteUrl()">Copy URL</button>
         <button onclick="closeRemoteModal()"
           style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL (Salted Local Account) -->
+  <div id="auth-modal"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:10000;align-items:center;justify-content:center;"
+    onclick="if(event.target===this)closeAuthModal()">
+    <div
+      style="background:#18181b;border:1px solid #2a2a2e;border-radius:12px;padding:24px 28px;width:390px;max-width:92vw;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div id="auth-modal-title" style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#6ee7b7;">🔐
+          Sign In</div>
+        <button onclick="closeAuthModal()"
+          style="background:none;border:none;color:#9ca3af;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="auth-tab-login" type="button" onclick="setAuthModalMode('login')"
+          style="flex:1;padding:7px;border-radius:6px;border:1px solid #34d399;background:rgba(52,211,153,0.16);color:#6ee7b7;font-size:12px;font-weight:600;cursor:pointer;">Login</button>
+        <button id="auth-tab-signup" type="button" onclick="setAuthModalMode('signup')"
+          style="flex:1;padding:7px;border-radius:6px;border:1px solid #2a2a2e;background:#111827;color:#9ca3af;font-size:12px;font-weight:600;cursor:pointer;">Create
+          Account</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input id="auth-username" type="text" class="field-input" placeholder="Username (min 3 chars)"
+          autocomplete="username" onkeydown="if(event.key==='Enter')submitAuthModal()">
+        <input id="auth-password" type="password" class="field-input" placeholder="Password (min 4 chars)"
+          autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuthModal()">
+      </div>
+      <div id="auth-error" style="display:none;font-size:11px;color:#f87171;"></div>
+      <button id="auth-submit-btn" type="button" onclick="submitAuthModal()"
+        style="padding:10px;border-radius:8px;border:none;background:#34d399;color:#052e16;font-size:13px;font-weight:700;cursor:pointer;">Login</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #27272a;padding-top:10px;font-size:11px;color:#9ca3af;">
+        <span>Salted PBKDF2-SHA256 in browser</span>
+        <label style="color:#7dd3fc;cursor:pointer;text-decoration:underline;">
+          Import Backup
+          <input type="file" accept=".json" style="display:none;" onchange="authImportUserBackup(this)">
+        </label>
       </div>
     </div>
   </div>
