@@ -207,6 +207,41 @@ function closeExportModal() {
   document.getElementById('export-modal').style.display = 'none';
 }
 
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  const modalCloseMap = [
+    ['file-exists-modal', () => typeof closeFileExistsModal === 'function' && closeFileExistsModal()],
+    ['export-modal', () => typeof closeExportModal === 'function' && closeExportModal()],
+    ['import-modal', () => typeof closeImportModal === 'function' && closeImportModal()],
+    ['insert-modal', () => typeof closeInsertModal === 'function' && closeInsertModal()],
+    ['delete-range-modal', () => typeof closeDeleteRangeModal === 'function' && closeDeleteRangeModal()],
+    ['vasanam-modal', () => typeof closeVasanamModal === 'function' && closeVasanamModal()],
+    ['sp-quick-modal', () => typeof spCloseQuickSlideModal === 'function' && spCloseQuickSlideModal()],
+    ['shortcuts-modal', () => typeof closeShortcutsModal === 'function' && closeShortcutsModal()],
+    ['extract-verses-modal', () => typeof closeExtractVersesModal === 'function' && closeExtractVersesModal()],
+    ['remote-modal', () => typeof closeRemoteModal === 'function' && closeRemoteModal()]
+  ];
+  for (const [id, closeFn] of modalCloseMap) {
+    const el = document.getElementById(id);
+    if (el && getComputedStyle(el).display !== 'none') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeFn();
+      return;
+    }
+  }
+  const overlay = document.getElementById('present-overlay');
+  if (!overlay || !overlay.classList.contains('active')) {
+    if (typeof _bpOpen !== 'undefined' && _bpOpen && typeof toggleBiblePanel === 'function') {
+      e.preventDefault();
+      toggleBiblePanel();
+    } else if (typeof _spOpen !== 'undefined' && _spOpen && typeof toggleSongPanel === 'function') {
+      e.preventDefault();
+      toggleSongPanel();
+    }
+  }
+}, true);
+
 function updateExportRangeInfo() {
   const from = parseInt(document.getElementById('export-from').value, 10);
   const to = parseInt(document.getElementById('export-to').value, 10);
@@ -4043,27 +4078,71 @@ function _spBuildPageHtml() {
   const escaped = cleaned
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\n/g, '<br>');
-  const artistLine = song.artist ? `<div style="font-size:10px;color:#6b6b75;margin-bottom:8px;">Artist: ${song.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : '';
+  const artistLine = song.artist ? `<div class="artist">Artist: ${song.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : '';
   return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil&display=swap');
+    @font-face{font-family:'Noto Serif Tamil';src:local('Noto Serif Tamil'),local('Nirmala UI'),local('Vijaya'),local('Latha'),local('Tamil Sangam MN');font-weight:400 900;}
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
     body {
       background: linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%); color: #f8fafc;
       font-family: 'Noto Serif Tamil', serif;
-      padding: 20px 30px 30px;
-      line-height: 1.5;
-      overflow-y: auto;
     }
-    body::-webkit-scrollbar { width: 6px; }
-    body::-webkit-scrollbar-thumb { background: rgba(52,211,153,0.3); border-radius: 3px; }
-    h1 { color: #34d399; font-size: 14px; margin-bottom: 6px; line-height: 1.3; }
-    .content { font-size: 11px; }
-    .ref { text-align: right; color: #34d399; font-size: 9px; margin-top: 15px; padding-top: 8px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; }
+    .page {
+      width: 100%;
+      height: 100%;
+      padding: 18px 26px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    h1 { color: #34d399; font-size: 24px; line-height: 1.25; flex-shrink: 0; }
+    .artist { font-size: 13px; color: #9ca3af; flex-shrink: 0; }
+    .content-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      align-items: flex-start;
+    }
+    .content-wrap::-webkit-scrollbar { width: 6px; }
+    .content-wrap::-webkit-scrollbar-thumb { background: rgba(52,211,153,0.3); border-radius: 3px; }
+    .content { width: 100%; line-height: 1.45; word-break: break-word; }
+    .ref { text-align: right; color: #34d399; font-size: 12px; padding-top: 8px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; flex-shrink: 0; }
   </style></head><body>
-    <h1>${song.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
-    ${artistLine}
-    <div class="content">${escaped}</div>
-    <div class="ref">Song #${_spSongId}</div>
+    <div class="page">
+      <h1 id="song-title">${song.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
+      ${artistLine}
+      <div class="content-wrap" id="content-wrap">
+        <div class="content" id="song-content">${escaped}</div>
+      </div>
+      <div class="ref">Song #${_spSongId}</div>
+    </div>
+    <script>
+      function autoFit() {
+        var wrap = document.getElementById('content-wrap');
+        var content = document.getElementById('song-content');
+        var title = document.getElementById('song-title');
+        if (!wrap || !content) return;
+        var availW = wrap.clientWidth;
+        var availH = wrap.clientHeight;
+        if (availH < 20 || availW < 20) { setTimeout(autoFit, 80); return; }
+        var lo = 13, hi = 56;
+        for (var i = 0; i < 24; i++) {
+          var mid = (lo + hi) / 2;
+          content.style.fontSize = mid + 'px';
+          if (content.scrollHeight > availH || content.scrollWidth > availW + 1) {
+            hi = mid;
+          } else {
+            lo = mid;
+          }
+        }
+        content.style.fontSize = lo + 'px';
+        if (title) title.style.fontSize = Math.min(34, Math.max(18, lo * 1.25)) + 'px';
+      }
+      document.fonts ? document.fonts.ready.then(autoFit) : window.addEventListener('load', autoFit);
+      window.addEventListener('resize', autoFit);
+    </script>
   </body></html>`;
 }
 
@@ -5248,24 +5327,43 @@ function renderSongNavBar() {
     return aIdx - bIdx;
   });
 
-  // Update title
-  titleEl.textContent = `🎵 ${groupName} (${groupSlides.length} slides)`;
+  // Deduplicate slides by lyrics content, keeping the first occurrence of each
+  const uniqueSlides = [];
+  const seenKeys = new Set();
+  const getSlideKey = (s, lyrics) => {
+    const norm = (lyrics || '').replace(/\s+/g, ' ').trim();
+    return norm || s.html || s.name || String(s.id || '');
+  };
 
-  // Render slide thumbnails
-  slidesEl.innerHTML = '';
   groupSlides.forEach(({ slide, index }) => {
+    const lyricsPreview = extractLyricsFromSongHtml(slide.html);
+    const key = getSlideKey(slide, lyricsPreview);
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      uniqueSlides.push({ slide, index, lyricsPreview, key });
+    }
+  });
+
+  const currentLyrics = extractLyricsFromSongHtml(currentSlide.html);
+  const currentKey = getSlideKey(currentSlide, currentLyrics);
+
+  // Update title
+  titleEl.textContent = uniqueSlides.length < groupSlides.length
+    ? `🎵 ${groupName} (${uniqueSlides.length} unique / ${groupSlides.length} slides)`
+    : `🎵 ${groupName} (${groupSlides.length} slides)`;
+
+  // Render unique slide thumbnails
+  slidesEl.innerHTML = '';
+  uniqueSlides.forEach(({ slide, index, lyricsPreview, key }, uIdx) => {
     const item = document.createElement('div');
-    item.className = 'song-nav-slide' + (index === presentIdx ? ' active' : '');
+    item.className = 'song-nav-slide' + (key === currentKey ? ' active' : '');
 
     const num = document.createElement('div');
     num.className = 'song-nav-slide-num';
-    const groupPos = typeof slide.songGroupIndex === 'number' ? slide.songGroupIndex + 1 : '?';
-    num.textContent = `${groupPos}. ${slide.name || 'Slide ' + (index + 1)}`;
+    num.textContent = `${uIdx + 1}. ${slide.name || 'Slide ' + (index + 1)}`;
 
     const preview = document.createElement('div');
     preview.className = 'song-nav-slide-preview';
-    // Extract actual lyrics from the HTML content
-    const lyricsPreview = extractLyricsFromSongHtml(slide.html);
     preview.textContent = lyricsPreview || slide.name || 'Song Slide';
 
     item.appendChild(num);
