@@ -218,6 +218,7 @@ document.addEventListener('keydown', function (e) {
     ['vasanam-modal', () => typeof closeVasanamModal === 'function' && closeVasanamModal()],
     ['sp-quick-modal', () => typeof spCloseQuickSlideModal === 'function' && spCloseQuickSlideModal()],
     ['shortcuts-modal', () => typeof closeShortcutsModal === 'function' && closeShortcutsModal()],
+    ['settings-modal', () => typeof closeSettingsModal === 'function' && closeSettingsModal()],
     ['extract-verses-modal', () => typeof closeExtractVersesModal === 'function' && closeExtractVersesModal()],
     ['remote-modal', () => typeof closeRemoteModal === 'function' && closeRemoteModal()]
   ];
@@ -3884,6 +3885,11 @@ function spInsertTamilChar(ch) {
   spOnSearch();
 }
 
+function spFormatSongTitle(song) {
+  if (!song) return '';
+  return song.titleEn ? `${song.title} — ${song.titleEn}` : (song.title || '');
+}
+
 function spPopulateList(keys) {
   const sel = document.getElementById('sp-song');
   sel.innerHTML = '';
@@ -3891,7 +3897,7 @@ function spPopulateList(keys) {
     const s = songContent[id];
     const opt = document.createElement('option');
     opt.value = id;
-    opt.textContent = `${id}. ${s.title}`;
+    opt.textContent = `${id}. ${spFormatSongTitle(s)}`;
     sel.appendChild(opt);
   });
 }
@@ -3918,22 +3924,156 @@ function spTogglePicker() {
   document.getElementById('sp-picker').classList.toggle('collapsed');
 }
 
+const SP_SEARCH_HISTORY_KEY = 'bp_song_search_history_v1';
+const SP_SEARCH_HISTORY_MAX = 100;
+
+function spLoadSearchHistory() {
+  try {
+    const raw = localStorage.getItem(SP_SEARCH_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(q => typeof q === 'string' && q.trim()) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function spSaveSearchHistory(list) {
+  try {
+    localStorage.setItem(SP_SEARCH_HISTORY_KEY, JSON.stringify(list.slice(0, SP_SEARCH_HISTORY_MAX)));
+  } catch (_) { }
+}
+
+function spRecordSearchQuery(query) {
+  const clean = String(query || '').trim();
+  if (!clean) return;
+  const list = spLoadSearchHistory().filter(item => item.toLowerCase() !== clean.toLowerCase());
+  list.unshift(clean);
+  if (list.length > SP_SEARCH_HISTORY_MAX) list.length = SP_SEARCH_HISTORY_MAX;
+  spSaveSearchHistory(list);
+}
+
+function spHideSearchHistory() {
+  const box = document.getElementById('sp-search-history');
+  if (box) box.style.display = 'none';
+}
+
+function spShowSearchHistory() {
+  const box = document.getElementById('sp-search-history');
+  const inp = document.getElementById('sp-search');
+  if (!box || !inp) return;
+  const filter = inp.value.trim().toLowerCase();
+  const history = spLoadSearchHistory();
+  const items = filter
+    ? history.filter(q => q.toLowerCase().includes(filter))
+    : history;
+
+  if (!items.length) {
+    box.style.display = 'none';
+    return;
+  }
+
+  box.innerHTML = '';
+  const header = document.createElement('div');
+  header.className = 'sp-sh-header';
+  header.innerHTML = `<span>Recent Searches (${items.length})</span><button type="button" class="sp-sh-clear">Clear</button>`;
+  header.querySelector('.sp-sh-clear').addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    spSaveSearchHistory([]);
+    spHideSearchHistory();
+  });
+  box.appendChild(header);
+
+  const listEl = document.createElement('div');
+  listEl.className = 'sp-sh-list';
+  items.forEach(q => {
+    const row = document.createElement('div');
+    row.className = 'sp-sh-item';
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'sp-sh-text';
+    textSpan.textContent = q;
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'sp-sh-del';
+    delBtn.title = 'Remove';
+    delBtn.textContent = '×';
+    delBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const updated = spLoadSearchHistory().filter(item => item.toLowerCase() !== q.toLowerCase());
+      spSaveSearchHistory(updated);
+      spShowSearchHistory();
+    });
+
+    row.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      inp.value = q;
+      spRecordSearchQuery(q);
+      spHideSearchHistory();
+      spOnSearch();
+    });
+
+    row.appendChild(textSpan);
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+
+  box.appendChild(listEl);
+  box.style.display = 'flex';
+}
+
+function spOnSearchKeydown(e) {
+  if (e.key === 'Enter') {
+    const inp = document.getElementById('sp-search');
+    if (inp && inp.value.trim()) {
+      spRecordSearchQuery(inp.value);
+    }
+    spHideSearchHistory();
+  } else if (e.key === 'Escape') {
+    spHideSearchHistory();
+  }
+}
+
+document.addEventListener('mousedown', (e) => {
+  const box = document.getElementById('sp-search-history');
+  const inp = document.getElementById('sp-search');
+  if (!box || box.style.display === 'none') return;
+  if (!box.contains(e.target) && e.target !== inp) {
+    spHideSearchHistory();
+  }
+});
+
 function spOnSearch() {
+  const picker = document.getElementById('sp-picker');
+  if (picker) picker.classList.remove('collapsed');
+
   const q = document.getElementById('sp-search').value.trim().toLowerCase();
   if (!q) {
     _spFilteredKeys = _spSongKeys.slice();
   } else {
     _spFilteredKeys = _spSongKeys.filter(id => {
       const s = songContent[id];
-      return s.title.toLowerCase().includes(q)
+      return (s.title && s.title.toLowerCase().includes(q))
+        || (s.titleEn && s.titleEn.toLowerCase().includes(q))
         || String(id).includes(q)
         || (s.artist && s.artist.toLowerCase().includes(q));
     });
   }
   spPopulateList(_spFilteredKeys);
+  const sel = document.getElementById('sp-song');
+  if (sel) sel.scrollTop = 0;
+  if (document.activeElement === document.getElementById('sp-search')) {
+    spShowSearchHistory();
+  }
 }
 
 function spOnSongChange() {
+  const searchInp = document.getElementById('sp-search');
+  if (searchInp && searchInp.value.trim()) {
+    spRecordSearchQuery(searchInp.value);
+  }
+  spHideSearchHistory();
   const val = document.getElementById('sp-song').value;
   _spSongId = val !== '' ? Number(val) : null;
   spUpdatePreview();
@@ -3941,7 +4081,7 @@ function spOnSongChange() {
   // Collapse picker and update label when song selected
   if (_spSongId !== null && songContent[_spSongId]) {
     const song = songContent[_spSongId];
-    document.getElementById('sp-picker-label').textContent = `#${_spSongId} — ${song.title}`;
+    document.getElementById('sp-picker-label').textContent = `#${_spSongId} — ${spFormatSongTitle(song)}`;
     document.getElementById('sp-picker').classList.add('collapsed');
   }
   spRenderHistoryForCurrentSong();
@@ -3962,7 +4102,7 @@ function spUpdatePreview() {
     return;
   }
   const song = songContent[_spSongId];
-  titleEl.textContent = song.title;
+  titleEl.textContent = spFormatSongTitle(song);
   artistEl.textContent = song.artist ? `Artist: ${song.artist}` : '';
   // Normalize line endings and preserve blank lines as paragraph breaks
   const cleaned = song.content
@@ -3982,7 +4122,7 @@ function _spBuildSlideHtml() {
   if (_spSongId === null || !songContent[_spSongId]) return null;
   const song = songContent[_spSongId];
   const text = song.content;
-  const ref = `${song.title}  (Song #${_spSongId})`;
+  const ref = `${spFormatSongTitle(song)}  (Song #${_spSongId})`;
   const songSlideBg = 'linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%)';
   return createSongLyricSlideHtml(text, ref, songSlideBg, '#f8fafc');
 }
@@ -4111,7 +4251,7 @@ function _spBuildPageHtml() {
     .ref { text-align: right; color: #34d399; font-size: 12px; padding-top: 8px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; flex-shrink: 0; }
   </style></head><body>
     <div class="page">
-      <h1 id="song-title">${song.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
+      <h1 id="song-title">${spFormatSongTitle(song).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
       ${artistLine}
       <div class="content-wrap" id="content-wrap">
         <div class="content" id="song-content">${escaped}</div>
@@ -4146,11 +4286,14 @@ function _spBuildPageHtml() {
   </body></html>`;
 }
 
+let _spReopenPanelOnExit = false;
+
 function spShowFullscreen() {
   if (_spSongId === null) { showToast('பாடல் தேர்ந்தெடுக்கவும்', 'error'); return; }
   const html = _spBuildPageHtml();
   if (!html) { showToast('Song content not available', 'error'); return; }
 
+  _spReopenPanelOnExit = _spOpen;
   if (_spOpen) toggleSongPanel();
 
   const song = songContent[_spSongId];
@@ -4168,6 +4311,7 @@ function spShowFullscreen() {
   spBindFsEditorLiveRefresh();
   _spPopulateVerses(song);
   spRenderHistoryForCurrentSong();
+  spAutoLoadLatestHistory();
   spSetFsDefaultCollapsed(true);
 }
 
@@ -4573,7 +4717,10 @@ function spGetSongHistory(songId) {
   if (!key) return [];
   const arr = _spHistoryBySong[key];
   if (!Array.isArray(arr)) return [];
-  return arr.filter(entry => entry && Array.isArray(entry.queue));
+  return arr
+    .filter(entry => entry && Array.isArray(entry.queue))
+    .slice()
+    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 }
 
 function spBuildQueueFingerprint(items) {
@@ -4700,6 +4847,143 @@ function spLogQueueSnapshot(queueItems, opts) {
 
 function spLogCurrentQueue() {
   spLogQueueSnapshot(_spQueue, { silent: false });
+}
+
+function spHideHistoryAutoLoadPopup() {
+  const pop = document.getElementById('sp-history-autoload-popup');
+  if (!pop) return;
+  clearTimeout(pop._timer);
+  pop.classList.remove('show');
+}
+
+function spShowHistoryAutoLoadPopup(entry) {
+  let pop = document.getElementById('sp-history-autoload-popup');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'sp-history-autoload-popup';
+    pop.innerHTML =
+      '<div class="sp-hap-icon">✨</div>' +
+      '<div class="sp-hap-body"><div class="sp-hap-title"></div><div class="sp-hap-sub"></div></div>' +
+      '<button type="button" class="sp-hap-close" title="Dismiss" aria-label="Dismiss">✕</button>' +
+      '<div class="sp-hap-bar"></div>';
+    pop.querySelector('.sp-hap-close').addEventListener('click', spHideHistoryAutoLoadPopup);
+    document.body.appendChild(pop);
+  }
+  const count = Array.isArray(entry.queue) ? entry.queue.length : 0;
+  const dt = new Date(entry.createdAt || Date.now());
+  const dateText = !Number.isNaN(dt.getTime()) ? dt.toLocaleString() : 'Latest';
+  pop.querySelector('.sp-hap-title').textContent = 'History was available — loaded latest!';
+  pop.querySelector('.sp-hap-sub').textContent = `${count} slide${count === 1 ? '' : 's'} • ${dateText}`;
+
+  pop.classList.remove('show');
+  void pop.offsetWidth;
+  pop.classList.add('show');
+
+  clearTimeout(pop._timer);
+  pop._timer = setTimeout(spHideHistoryAutoLoadPopup, 4000);
+}
+
+function spAutoPrefillFlags(song) {
+  if (!Array.isArray(_spVerses) || _spVerses.length === 0) return;
+
+  const norm = s => String(s || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const titleNorm = norm(song && song.title ? song.title : '');
+  const parsed = _spVerses.map((v, idx) => {
+    const trimmed = String(v || '').trim();
+    const firstLine = trimmed.split('\n')[0] || '';
+    const numMatch = trimmed.match(/^\s*(\d+)\s*[\.\)\-:]/);
+    const explicitNum = numMatch ? parseInt(numMatch[1], 10) : null;
+    const lowerFirst = firstLine.toLowerCase();
+    const isMainLabel = /^(பல்லவி|pallavi|chorus|main chorus|refrain)\b/i.test(lowerFirst);
+    const isSubLabel = /^(அனுபல்லவி|anupallavi|sub chorus|pre-chorus|bridge)\b/i.test(lowerFirst);
+    const matchesTitle = titleNorm.length >= 4 && norm(firstLine).startsWith(titleNorm.slice(0, Math.min(12, titleNorm.length)));
+    return { idx, explicitNum, isMainLabel, isSubLabel, matchesTitle };
+  });
+
+  const hasAnyNumbered = parsed.some(p => p.explicitNum !== null);
+  let mainIdx = -1;
+  let subIdx = -1;
+
+  // 1. Detect Main Chorus (M)
+  const explicitMain = parsed.find(p => p.isMainLabel);
+  if (explicitMain) {
+    mainIdx = explicitMain.idx;
+  } else if (parsed.length >= 2) {
+    if (hasAnyNumbered && parsed[0].explicitNum === null) {
+      mainIdx = 0;
+    } else if (parsed[0].matchesTitle || !hasAnyNumbered) {
+      mainIdx = 0;
+    }
+  } else if (parsed.length === 1) {
+    mainIdx = 0;
+  }
+
+  // 2. Detect Sub Chorus (m) — e.g. explicit label, or unnumbered block between Main (0) and numbered verse 1
+  const explicitSub = parsed.find(p => p.isSubLabel && p.idx !== mainIdx);
+  if (explicitSub) {
+    subIdx = explicitSub.idx;
+  } else if (mainIdx === 0 && hasAnyNumbered && parsed.length >= 3 && parsed[1].explicitNum === null && parsed[2].explicitNum !== null) {
+    subIdx = 1;
+  }
+
+  // 3. Apply M and m checkboxes
+  if (mainIdx !== -1) {
+    const mEl = document.getElementById('sp-m-' + mainIdx);
+    if (mEl) {
+      mEl.checked = true;
+      spToggleExclusiveTag('sp-auto-main', mEl);
+    }
+  }
+  if (subIdx !== -1) {
+    const sEl = document.getElementById('sp-s-' + subIdx);
+    if (sEl) {
+      sEl.checked = true;
+      spToggleExclusiveTag('sp-auto-sub', sEl);
+    }
+  }
+
+  // 4. Assign stanza numbers (1, 2, 3...) to remaining verses
+  let seq = 1;
+  parsed.forEach(p => {
+    if (p.idx === mainIdx || p.idx === subIdx) return;
+    const stzEl = document.getElementById('sp-stz-' + p.idx);
+    if (stzEl) {
+      stzEl.value = p.explicitNum !== null ? p.explicitNum : seq;
+    }
+    seq++;
+  });
+
+  // Auto-build the queue from the prefilled flags so it's ready to review or add immediately
+  if (mainIdx !== -1 || seq > 1) {
+    spAutoGenerateQueue();
+  }
+}
+
+function spAutoLoadLatestHistory() {
+  if (_spSongId === null || !songContent[_spSongId]) return;
+  const history = spGetSongHistory(_spSongId);
+  if (!history.length) {
+    spAutoPrefillFlags(songContent[_spSongId]);
+    return;
+  }
+  const latest = history[0];
+  if (!latest || !Array.isArray(latest.queue) || !latest.queue.length) {
+    spAutoPrefillFlags(songContent[_spSongId]);
+    return;
+  }
+
+  _spQueue = spCloneQueueItems(latest.queue);
+  _spRenderQueue();
+
+  const sel = document.getElementById('sp-history-select');
+  if (sel) sel.value = String(latest.id || '');
+
+  spShowHistoryAutoLoadPopup(latest);
 }
 
 function spApplySelectedHistory() {
@@ -5406,12 +5690,13 @@ function presentJumpTo(idx) {
   if (presentIdx === idx) return;
 
   const fromIdx = presentIdx;
+  const dir = idx >= presentIdx ? 1 : -1;
   applySlideTransition(() => {
     addToNavHistory(fromIdx);
     presentIdx = idx;
     showPresentSlide();
     updateBackBtn();
-  });
+  }, dir);
 }
 
 function showGotoInput() {
@@ -5452,13 +5737,14 @@ function goToSlide(val) {
   }
 
   const fromIdx = presentIdx;
+  const dir = (num - 1) >= fromIdx ? 1 : -1;
   applySlideTransition(() => {
     addToNavHistory(fromIdx);
     presentIdx = num - 1;
     showPresentSlide();
     updateBackBtn();
     document.getElementById('present-indicator').onclick = showGotoInput;
-  });
+  }, dir);
 }
 
 function presentGoBack() {
@@ -5485,6 +5771,7 @@ function presentGoBack() {
   }
 
   // Navigate back immediately (no debounce for back navigation)
+  const dir = prevIdx >= presentIdx ? 1 : -1;
   applySlideTransition(() => {
     // Don't add current position to history when going back
     // This allows going forward again if needed
@@ -5492,7 +5779,7 @@ function presentGoBack() {
     console.log(`[presentGoBack] presentIdx now = ${presentIdx}`);
     showPresentSlide();
     updateBackBtn();
-  });
+  }, dir);
 }
 
 function updateBackBtn() {
@@ -5525,7 +5812,101 @@ function getRandomTransition() {
   return transition;
 }
 
-function applySlideTransition(callback) {
+const SLIDE_TRANSITION_STORAGE_KEY = 'bp_slide_transition_mode';
+
+function getSlideTransitionMode() {
+  try {
+    const saved = localStorage.getItem(SLIDE_TRANSITION_STORAGE_KEY);
+    return saved === 'page-view' ? 'page-view' : 'default';
+  } catch (_) {
+    return 'default';
+  }
+}
+
+function setSlideTransitionMode(mode) {
+  const normalized = mode === 'page-view' ? 'page-view' : 'default';
+  try {
+    localStorage.setItem(SLIDE_TRANSITION_STORAGE_KEY, normalized);
+  } catch (_) { }
+  syncSettingsModalUi();
+}
+
+function syncSettingsModalUi() {
+  const mode = getSlideTransitionMode();
+  const defRadio = document.getElementById('setting-trans-default');
+  const pvRadio = document.getElementById('setting-trans-pageview');
+  const defCard = document.getElementById('setting-trans-opt-default');
+  const pvCard = document.getElementById('setting-trans-opt-pageview');
+  if (defRadio) defRadio.checked = (mode === 'default');
+  if (pvRadio) pvRadio.checked = (mode === 'page-view');
+  if (defCard) defCard.style.borderColor = mode === 'default' ? '#34d399' : '#2a2a2e';
+  if (pvCard) pvCard.style.borderColor = mode === 'page-view' ? '#34d399' : '#2a2a2e';
+}
+
+function openSettingsModal() {
+  const modal = document.getElementById('settings-modal');
+  if (!modal) return;
+  syncSettingsModalUi();
+  modal.style.display = 'flex';
+}
+
+function closeSettingsModal() {
+  const modal = document.getElementById('settings-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function runBookPageTurnTransition(callback, dir = 1) {
+  const overlay = document.getElementById('present-overlay');
+  const pif = document.getElementById('present-iframe');
+  if (!overlay || !pif) {
+    if (callback) callback();
+    return;
+  }
+
+  const existingFx = document.getElementById('page-turn-fx');
+  if (existingFx) existingFx.remove();
+
+  const oldHtml = pif._lastSrcdoc || '';
+  if (!oldHtml) {
+    if (callback) callback();
+    return;
+  }
+
+  const fx = document.createElement('div');
+  fx.id = 'page-turn-fx';
+  fx.className = dir < 0 ? 'dir-prev' : 'dir-next';
+
+  const shadow = document.createElement('div');
+  shadow.className = 'page-turn-shadow';
+
+  const leaf = document.createElement('div');
+  leaf.className = 'page-turn-leaf';
+
+  const clone = document.createElement('iframe');
+  clone.className = 'page-turn-clone';
+  clone.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  clone.srcdoc = oldHtml;
+
+  const sheen = document.createElement('div');
+  sheen.className = 'page-turn-sheen';
+
+  leaf.appendChild(clone);
+  leaf.appendChild(sheen);
+  fx.appendChild(shadow);
+  fx.appendChild(leaf);
+  overlay.appendChild(fx);
+
+  // Immediately render the target slide underneath so the turning page reveals it
+  if (callback) callback();
+
+  _transitionInProgress = true;
+  setTimeout(() => {
+    if (fx.parentNode) fx.remove();
+    _transitionInProgress = false;
+  }, 540);
+}
+
+function applySlideTransition(callback, dir = 1) {
   const pif = document.getElementById('present-iframe');
   if (!pif) {
     if (callback) callback();
@@ -5535,12 +5916,22 @@ function applySlideTransition(callback) {
   // If a transition is already in progress, skip animation and execute callback immediately
   // This ensures rapid navigation doesn't queue up unnecessary animations
   if (_transitionInProgress) {
+    const existingFx = document.getElementById('page-turn-fx');
+    if (existingFx) existingFx.remove();
+    _transitionInProgress = false;
     if (callback) callback();
+    return;
+  }
+
+  if (getSlideTransitionMode() === 'page-view') {
+    runBookPageTurnTransition(callback, dir);
     return;
   }
 
   _transitionInProgress = true;
   const transition = getRandomTransition();
+  const outDuration = (transition === 'fade' || transition === 'zoom') ? 250 : 300;
+  const inDuration = 350;
 
   // Remove any existing transition classes
   pif.className = '';
@@ -5560,8 +5951,8 @@ function applySlideTransition(callback) {
     setTimeout(() => {
       pif.className = '';
       _transitionInProgress = false;
-    }, 350);
-  }, transition === 'fade' || transition === 'zoom' ? 250 : 300);
+    }, inDuration);
+  }, outDuration);
 }
 
 function addToNavHistory(fromIdx) {
@@ -5600,7 +5991,7 @@ function presentNavImmediate(dir) {
     clearTimeout(_presentNavTimer);
     showPresentSlide();
     updateBackBtn();
-  });
+  }, dir);
 }
 
 let _rainbowActive = false;
@@ -5708,6 +6099,7 @@ function presentNav(dir) {
     _presentNavTimer = null;
 
     // Perform the navigation
+    const dir = (targetPos !== null && startPos !== null && targetPos < startPos) ? -1 : 1;
     applySlideTransition(() => {
       // Add history for starting position
       if (startPos !== null && targetPos !== null && startPos !== targetPos) {
@@ -5719,7 +6111,7 @@ function presentNav(dir) {
       console.log(`[presentNav] presentIdx now = ${presentIdx}`);
       showPresentSlide();
       updateBackBtn();
-    });
+    }, dir);
 
     setTimeout(() => {
       if (veil) veil.classList.remove('flash');
@@ -5817,6 +6209,7 @@ function exitPresent() {
   }
 
   // Full exit
+  const wasPanelFs = overlay.classList.contains('panel-fs');
   overlay.classList.remove('active', 'panel-fs', 'bible-fs');
   document.body.style.overflow = '';
   document.body.classList.remove('presenting');
@@ -5826,6 +6219,11 @@ function exitPresent() {
   renderPresentBookmarks();
   presentIdx = null; // Clear presentIdx when fully pushed out
   releaseWakeLock();
+
+  if (wasPanelFs && _spReopenPanelOnExit) {
+    _spReopenPanelOnExit = false;
+    if (!_spOpen) toggleSongPanel();
+  }
 
   // Turn off floating church name if active
   if (_floatingChurchActive) {
