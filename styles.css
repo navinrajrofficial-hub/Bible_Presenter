@@ -428,6 +428,63 @@ body.presenting #app-bg {
   overflow: hidden;
 }
 
+/* ── PANEL RESIZER HANDLES ── */
+.panel-resizer {
+  width: 6px;
+  cursor: col-resize;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+  background: transparent;
+  transition: background 0.2s;
+}
+.panel-resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 32px;
+  border-radius: 2px;
+  background: rgba(167,139,250,0.25);
+  transition: all 0.2s;
+  opacity: 0;
+}
+.panel-resizer:hover::after,
+.panel-resizer.resizing::after {
+  opacity: 1;
+  height: 48px;
+  background: var(--accent);
+}
+.panel-resizer:hover,
+.panel-resizer.resizing {
+  background: rgba(245,166,35,0.15);
+}
+body.panel-resizing {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+body.panel-resizing iframe {
+  pointer-events: none !important;
+}
+/* Kill ALL transitions inside panels during drag to prevent 70+ thumbs animating */
+body.panel-resizing #slide-list,
+body.panel-resizing #slide-list *,
+body.panel-resizing #editor-panel,
+body.panel-resizing #center {
+  transition: none !important;
+  animation: none !important;
+}
+/* GPU-accelerate panels during drag + kill expensive effects */
+body.panel-resizing #slide-list,
+body.panel-resizing #editor-panel {
+  will-change: width;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* ── LEFT PANEL: slide list ── */
 #slide-list {
   width: 180px;
@@ -452,7 +509,7 @@ body.presenting #app-bg {
   border-radius: 5px;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: border-color 0.15s;
   overflow: hidden;
   position: relative;
   aspect-ratio: 16/9;
@@ -466,20 +523,21 @@ body.presenting #app-bg {
   width: 640px;
   height: 360px;
   border: none;
-  transform: scale(0.245);
+  /* Scale dynamically via CSS variable; fallback 0.245 for 180px panel */
+  transform: scale(var(--thumb-scale, 0.245));
   transform-origin: top left;
   pointer-events: none;
 }
 
 .thumb-num {
   position: absolute;
-  bottom: 3px;
-  right: 5px;
-  font-size: 9px;
+  bottom: calc(3px * var(--thumb-ui-scale, 1));
+  right: calc(5px * var(--thumb-ui-scale, 1));
+  font-size: calc(9px * var(--thumb-ui-scale, 1));
   color: var(--muted);
   background: rgba(0,0,0,0.5);
-  padding: 1px 4px;
-  border-radius: 2px;
+  padding: calc(1px * var(--thumb-ui-scale, 1)) calc(4px * var(--thumb-ui-scale, 1));
+  border-radius: calc(2px * var(--thumb-ui-scale, 1));
 }
 
 .thumb-label {
@@ -487,10 +545,10 @@ body.presenting #app-bg {
   top: 0;
   left: 0;
   right: 0;
-  font-size: 8px;
+  font-size: calc(8px * var(--thumb-ui-scale, 1));
   color: #fff;
   background: rgba(0,0,0,0.75);
-  padding: 3px 6px;
+  padding: calc(3px * var(--thumb-ui-scale, 1)) calc(6px * var(--thumb-ui-scale, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -501,20 +559,20 @@ body.presenting #app-bg {
 
 .thumb-bookmark {
   position: absolute;
-  top: 3px;
-  left: 4px;
+  top: calc(3px * var(--thumb-ui-scale, 1));
+  left: calc(4px * var(--thumb-ui-scale, 1));
   z-index: 26;
-  min-width: 18px;
-  height: 16px;
+  min-width: calc(18px * var(--thumb-ui-scale, 1));
+  height: calc(16px * var(--thumb-ui-scale, 1));
   border: 1px solid rgba(255,255,255,0.28);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--thumb-ui-scale, 1));
   background: rgba(0,0,0,0.6);
   color: rgba(255,255,255,0.78);
   font-family: 'DM Mono', monospace;
-  font-size: 9px;
+  font-size: calc(9px * var(--thumb-ui-scale, 1));
   line-height: 1;
   cursor: pointer;
-  padding: 0 5px;
+  padding: 0 calc(5px * var(--thumb-ui-scale, 1));
   transition: all 0.15s;
 }
 .thumb-bookmark:hover {
@@ -530,11 +588,11 @@ body.presenting #app-bg {
 /* ── MOVE UP / DOWN BUTTONS ── */
 .thumb-move-wrap {
   position: absolute;
-  top: 3px;
-  right: 4px;
+  top: calc(3px * var(--thumb-ui-scale, 1));
+  right: calc(4px * var(--thumb-ui-scale, 1));
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(2px * var(--thumb-ui-scale, 1));
   opacity: 0;
   transition: opacity 0.15s;
   z-index: 25;
@@ -544,10 +602,10 @@ body.presenting #app-bg {
   background: rgba(0,0,0,0.65);
   border: 1px solid rgba(255,255,255,0.18);
   color: #fff;
-  font-size: 9px;
+  font-size: calc(9px * var(--thumb-ui-scale, 1));
   line-height: 1;
-  padding: 2px 4px;
-  border-radius: 3px;
+  padding: calc(2px * var(--thumb-ui-scale, 1)) calc(4px * var(--thumb-ui-scale, 1));
+  border-radius: calc(3px * var(--thumb-ui-scale, 1));
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
   user-select: none;
@@ -555,14 +613,14 @@ body.presenting #app-bg {
 .thumb-move:hover { background: var(--accent); color: #000; border-color: var(--accent); }
 .thumb-move:disabled { opacity: 0.2; pointer-events: none; }
 .thumb-pos-input {
-  width: 28px;
+  width: calc(28px * var(--thumb-ui-scale, 1));
   background: rgba(0,0,0,0.65);
   border: 1px solid rgba(255,255,255,0.18);
   color: #fff;
-  font-size: 9px;
+  font-size: calc(9px * var(--thumb-ui-scale, 1));
   text-align: center;
-  padding: 2px 1px;
-  border-radius: 3px;
+  padding: calc(2px * var(--thumb-ui-scale, 1)) calc(1px * var(--thumb-ui-scale, 1));
+  border-radius: calc(3px * var(--thumb-ui-scale, 1));
   -moz-appearance: textfield;
 }
 .thumb-pos-input::-webkit-inner-spin-button,
@@ -574,7 +632,7 @@ body.presenting #app-bg {
 .thumb-grip {
   position: absolute;
   top: 0; left: 0; right: 0;
-  height: 18px;
+  height: calc(18px * var(--thumb-ui-scale, 1));
   background: rgba(0,0,0,0.55);
   display: flex;
   align-items: center;
@@ -584,9 +642,9 @@ body.presenting #app-bg {
   opacity: 0;
   transition: opacity 0.15s;
   user-select: none;
-  font-size: 11px;
+  font-size: calc(11px * var(--thumb-ui-scale, 1));
   color: rgba(255,255,255,0.6);
-  letter-spacing: 3px;
+  letter-spacing: calc(3px * var(--thumb-ui-scale, 1));
 }
 .thumb:hover .thumb-grip { opacity: 1; }
 .thumb-grip:active { cursor: grabbing; background: rgba(245,166,35,0.5); color: #fff; }
@@ -600,14 +658,14 @@ body.presenting #app-bg {
 
 .add-slide-btn {
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: calc(8px * var(--thumb-ui-scale, 1));
   aspect-ratio: 16/9;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   color: var(--muted);
-  font-size: 22px;
+  font-size: calc(22px * var(--thumb-ui-scale, 1));
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   flex-shrink: 0;
 }
@@ -644,6 +702,7 @@ body.presenting #app-bg {
 #preview-frame {
   aspect-ratio: 16/9;
   width: min(100%, calc((100vh - 200px) * 16/9));
+  max-height: calc(100vh - 200px);
   border: none;
   border-radius: 6px;
   box-shadow: 0 0 0 1px rgba(167,139,250,0.22), 0 24px 64px rgba(0,0,0,0.8), 0 0 80px rgba(109,0,204,0.18), 0 0 140px rgba(180,0,110,0.1);
@@ -1651,6 +1710,8 @@ select.field-input { cursor: pointer; }
   right: 0;
   bottom: 0;
   width: 300px;
+  min-width: 200px;
+  max-width: 80vw;
   background: var(--surface);
   border-left: 2px solid rgba(167,139,250,0.5);
   z-index: 10003;
@@ -1662,6 +1723,87 @@ select.field-input { cursor: pointer; }
   box-shadow: -8px 0 32px rgba(0,0,0,0.5);
 }
 #bible-panel.open { transform: translateX(0); }
+
+/* ── DRAWER RESIZER (left-edge drag handle for bible/song panels) ── */
+.drawer-resizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 10010;
+  background: transparent;
+}
+.drawer-resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.15);
+  transition: height 0.15s, background 0.15s;
+  opacity: 0;
+}
+.drawer-resizer:hover::after,
+.drawer-resizer.resizing::after {
+  opacity: 1;
+  height: 52px;
+}
+#bible-panel .drawer-resizer:hover::after,
+#bible-panel .drawer-resizer.resizing::after {
+  background: rgba(167,139,250,0.7);
+}
+#song-panel .drawer-resizer:hover::after,
+#song-panel .drawer-resizer.resizing::after {
+  background: rgba(52,211,153,0.7);
+}
+.drawer-resizer:hover,
+.drawer-resizer.resizing {
+  background: rgba(255,255,255,0.06);
+}
+body.drawer-resizing {
+  cursor: ew-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+/* Kill ALL transitions, animations, and expensive effects during drawer drag */
+body.drawer-resizing #bible-panel,
+body.drawer-resizing #song-panel {
+  transition: none !important;
+  will-change: width;
+  contain: layout style;
+  box-shadow: none !important;
+}
+body.drawer-resizing #bible-panel *,
+body.drawer-resizing #song-panel * {
+  transition: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+/* Freeze the heavy song list during drag — prevent reflow of 100s of options */
+body.drawer-resizing select.sp-select,
+body.drawer-resizing #sp-song-preview,
+body.drawer-resizing #sp-picker-body,
+body.drawer-resizing #bible-panel-body {
+  contain: strict;
+  overflow: hidden !important;
+}
+/* Skip rendering song list content entirely during drag */
+body.drawer-resizing select.sp-select {
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 550px;
+}
+body.drawer-resizing #sp-song-preview {
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 80px;
+}
+body.drawer-resizing iframe {
+  pointer-events: none !important;
+}
 
 #bible-panel-header {
   display: flex;
@@ -1908,6 +2050,8 @@ select.bp-select.tamil { font-family: 'Noto Serif Tamil', serif; font-size: 13px
   right: 0;
   bottom: 0;
   width: min(540px, 40vw);
+  min-width: 250px;
+  max-width: 85vw;
   background: var(--surface);
   border-left: 2px solid rgba(52,211,153,0.5);
   z-index: 10003;
@@ -2351,7 +2495,9 @@ select.sp-select.tamil {
   display: none;
   position: fixed;
   top: 0; right: 0;
-  width: var(--sp-panel-width);
+  width: var(--sp-panel-width, 66.7vw);
+  min-width: 340px;
+  max-width: 90vw;
   height: 100vh;
   background: rgba(10,10,16,0.95);
   backdrop-filter: blur(14px);
@@ -2363,12 +2509,11 @@ select.sp-select.tamil {
 }
 #present-overlay.panel-fs #sp-fs-panel { display: block; }
 
-/* 2-COLUMN PANEL: Queue | Verses (Panel takes 66.7%, iframe takes 33.3%) */
+/* 2-COLUMN PANEL: Queue | Resizer | Verses */
 #sp-fs-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: var(--sp-fs-col-split, 1fr 6px 1fr);
   height: 100vh;
-  gap: 1px;
   background: rgba(52,211,153,0.15);
 }
 
@@ -2377,10 +2522,19 @@ select.sp-select.tamil {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0;
 }
 
-#sp-fs-middle-col {
-  border-right: 1px solid rgba(52,211,153,0.15);
+#sp-fs-col-resizer {
+  width: 6px;
+  cursor: col-resize;
+  background: rgba(52,211,153,0.12);
+  transition: background 0.15s;
+  z-index: 10;
+}
+#sp-fs-col-resizer:hover,
+#sp-fs-col-resizer.resizing {
+  background: rgba(52,211,153,0.55);
 }
 
 /* Hide the song picker section completely */
@@ -2388,38 +2542,21 @@ select.sp-select.tamil {
   display: none !important;
 }
 
-/* Panel takes 66.7vw (two 33.3% columns), iframe takes 33.3vw */
-#sp-fs-panel {
-  display: none;
-  position: fixed;
-  top: 0; right: 0;
-  width: 66.7vw;
-  height: 100vh;
-  background: rgba(10,10,16,0.95);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-left: 1px solid rgba(52,211,153,0.18);
-  z-index: 10002;
-  font-family: 'DM Mono', monospace;
-  overflow: hidden;
-}
-#present-overlay.panel-fs #sp-fs-panel { display: block; }
-
-/* shrink the iframe so it shows on left 33.3% and fill the space */
-#present-overlay.panel-fs #present-iframe { 
-  width: 33.3vw;
+/* shrink the iframe so it fills the remaining space on the left */
+#present-overlay.panel-fs #present-iframe {
+  width: calc(100% - var(--sp-panel-width, 66.7vw));
   height: 100vh;
 }
 
 /* re-center the controls bar in the remaining (non-panel) area */
 #present-overlay.panel-fs #present-controls-zone {
-  left: calc((100% - var(--sp-panel-width)) / 2);
+  left: calc((100% - var(--sp-panel-width, 66.7vw)) / 2);
 }
 
 #sp-fs-resizer {
   position: absolute;
-  top: 0; left: -6px;
-  width: 14px;
+  top: 0; left: 0;
+  width: 10px;
   height: 100%;
   cursor: ew-resize;
   z-index: 10005;
@@ -2427,17 +2564,33 @@ select.sp-select.tamil {
   transition: background 0.2s;
 }
 #sp-fs-resizer:hover, #sp-fs-resizer.resizing {
-  background: rgba(52,211,153,0.4);
+  background: rgba(52,211,153,0.45);
+}
+
+body.sp-fs-resizing #sp-fs-panel,
+body.sp-fs-resizing #sp-fs-panel *,
+body.sp-fs-resizing #present-iframe,
+body.sp-fs-resizing #present-controls-zone {
+  transition: none !important;
+  animation: none !important;
+}
+body.sp-fs-resizing #sp-fs-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: width;
+}
+body.sp-fs-resizing #present-iframe {
+  pointer-events: none !important;
 }
 
 #sp-fs-header {
-  padding: 6px 8px 5px;
+  padding: 10px 14px 8px;
   border-bottom: 1px solid rgba(52,211,153,0.15);
   flex-shrink: 0;
 }
 #sp-fs-title-text {
   color: #34d399;
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.4;
@@ -2472,14 +2625,14 @@ select.sp-select.tamil {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 4px 6px;
+  padding: 8px 12px;
   border-bottom: 1px solid rgba(52,211,153,0.12);
 }
 
 #sp-fs-queue-wrap .sp-fs-section-label {
   flex-shrink: 0;
-  margin-bottom: 3px;
-  padding: 3px 5px 2px;
+  margin-bottom: 4px;
+  padding: 4px 8px 3px;
 }
 
 #sp-fs-queue {
@@ -2494,11 +2647,11 @@ select.sp-select.tamil {
 
 /* Right Column: Editing */
 #sp-fs-db-edit {
-  padding: 5px 7px;
+  padding: 10px 14px;
   border-bottom: 1px solid rgba(52,211,153,0.12);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -2514,13 +2667,12 @@ select.sp-select.tamil {
   overflow-y: auto;
   padding: 4px 7px;
   min-height: 100px;
-}
   flex-shrink: 0;
 }
-.sp-fs-db-row { display: flex; flex-direction: column; gap: 3px; }
+.sp-fs-db-row { display: flex; flex-direction: column; gap: 4px; }
 .sp-fs-db-label {
   color: #6b6b75;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2560,14 +2712,14 @@ select.sp-select.tamil {
   border: 1px solid rgba(52,211,153,0.2);
   color: #f0ede8;
   border-radius: 5px;
-  padding: 4px 6px;
+  padding: 6px 10px;
   font-family: 'DM Mono', monospace;
-  font-size: 9.5px;
+  font-size: 13px;
 }
 .sp-fs-db-input.tamil,
 .sp-fs-db-ta.tamil {
   font-family: 'Noto Serif Tamil', 'Nirmala UI', serif;
-  font-size: 10px;
+  font-size: 14px;
 }
 .sp-fs-db-input:focus,
 .sp-fs-db-ta:focus {
@@ -2575,18 +2727,18 @@ select.sp-select.tamil {
   border-color: rgba(52,211,153,0.55);
 }
 .sp-fs-db-ta {
-  min-height: 30px;
-  max-height: 54px;
+  min-height: 120px;
+  max-height: 400px;
   resize: vertical;
-  line-height: 1.3;
+  line-height: 1.5;
 }
 .sp-fs-db-actions,
 .sp-fs-db-btn {
   border: none;
-  border-radius: 3px;
-  padding: 4px 6px;
+  border-radius: 4px;
+  padding: 6px 10px;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   font-family: 'DM Mono', monospace;
   letter-spacing: 0.02em;
@@ -2598,8 +2750,8 @@ select.sp-select.tamil {
 .sp-fs-db-btn.add  { background: linear-gradient(135deg, #38bdf8, #06b6d4); color: #021018; flex: 1; }
 
 .sp-fs-section-label {
-  padding: 3px 5px 2px;
-  font-size: 7px;
+  padding: 5px 8px 4px;
+  font-size: 10px;
   color: #6b6b75;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2608,15 +2760,15 @@ select.sp-select.tamil {
 }
 .sp-fs-section-label .sp-fs-hint {
   color: #444;
-  font-size: 6px;
+  font-size: 8px;
   letter-spacing: 0;
   text-transform: none;
 }
 
 #sp-fs-chorus-custom {
-  padding: 4px 10px 8px;
+  padding: 8px 14px 12px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   border-bottom: 1px solid rgba(52,211,153,0.1);
 }
 
@@ -2627,23 +2779,23 @@ select.sp-select.tamil {
 }
 
 .sp-fs-chorus-block label {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.02em;
   color: #7f8394;
 }
 
 .sp-fs-chorus-ta {
   width: 100%;
-  min-height: 26px;
-  max-height: 52px;
+  min-height: 40px;
+  max-height: 120px;
   resize: vertical;
   background: rgba(0,0,0,0.4);
   border: 1px solid rgba(96,165,250,0.28);
   border-radius: 5px;
   color: #f0ede8;
-  font-size: 11px;
-  line-height: 1.45;
-  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px 10px;
 }
 
 .sp-fs-chorus-ta:focus {
@@ -2655,7 +2807,7 @@ select.sp-select.tamil {
 #sp-fs-verses {
   flex: 1 1 0;
   overflow-y: auto;
-  padding: 4px 8px;
+  padding: 8px 14px;
   border-bottom: 1px solid rgba(52,211,153,0.1);
   min-height: 60px;
 }
@@ -2665,9 +2817,9 @@ select.sp-select.tamil {
 .sp-fs-verse {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 3px;
-  border-radius: 3px;
+  gap: 8px;
+  padding: 8px 6px;
+  border-radius: 4px;
   border-bottom: 1px solid rgba(255,255,255,0.04);
   transition: background 0.15s;
 }
@@ -2675,8 +2827,8 @@ select.sp-select.tamil {
 .sp-fs-verse-text {
   flex: 1;
   color: #e4e4e6;
-  font-size: 9px;
-  line-height: 1.3;
+  font-size: 12px;
+  line-height: 1.4;
   word-break: break-word;
   white-space: pre-line;
 }
@@ -2696,12 +2848,12 @@ select.sp-select.tamil {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.15);
-  font-size: 10px;
+  font-size: 12px;
   cursor: pointer;
   color: #c4c4cc;
   font-weight: 800;
@@ -2718,14 +2870,14 @@ select.sp-select.tamil {
   border-color: #60a5fa;
 }
 .sp-ord-in {
-  width: 28px;
-  height: 20px;
+  width: 34px;
+  height: 24px;
   background: rgba(0,0,0,0.5);
   border: 1px solid rgba(255,255,255,0.15);
   color: #fff;
   border-radius: 3px;
   text-align: center;
-  font-size: 9px;
+  font-size: 11px;
   padding: 0;
   -moz-appearance: textfield;
 }
@@ -2739,9 +2891,9 @@ select.sp-select.tamil {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 12px;
-  padding: 1px 3px;
-  border-radius: 3px;
+  font-size: 16px;
+  padding: 2px 4px;
+  border-radius: 4px;
   flex-shrink: 0;
   line-height: 1;
   transition: transform 0.15s;
@@ -2749,21 +2901,21 @@ select.sp-select.tamil {
 .sp-fs-verse-add:hover { transform: scale(1.15); }
 
 .sp-fs-empty {
-  color: #555;
-  font-size: 9px;
+  color: #6b6b75;
+  font-size: 12px;
   text-align: center;
-  padding: 10px 5px;
+  padding: 16px 10px;
 }
 
 .sp-fs-item {
   background: rgba(52,211,153,0.06);
   border: 1px solid rgba(52,211,153,0.14);
-  border-radius: 4px;
-  padding: 4px 6px;
-  margin-bottom: 3px;
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin-bottom: 5px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
 }
 .sp-fs-item.editing {
   border-color: rgba(253,224,71,0.35);
@@ -2772,30 +2924,30 @@ select.sp-select.tamil {
 .sp-fs-item-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .sp-fs-item-name {
   flex: 1;
   color: #d8d8dd;
-  font-size: 9px;
-  line-height: 1.3;
+  font-size: 12px;
+  line-height: 1.4;
   word-break: break-word;
   font-weight: 500;
 }
 .sp-fs-item-btns {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
 }
 .sp-fs-item-btns button {
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.1);
   color: #9ca3af;
-  font-size: 9px;
-  width: 20px;
-  height: 20px;
+  font-size: 11px;
+  width: 24px;
+  height: 24px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 3px;
+  border-radius: 4px;
   cursor: pointer;
   padding: 0;
   transition: all 0.15s;
@@ -2815,14 +2967,14 @@ select.sp-select.tamil {
 }
 .sp-fs-ta {
   width: 100%;
-  min-height: 80px;
+  min-height: 100px;
   background: rgba(0,0,0,0.4);
   border: 1px solid rgba(253,224,71,0.25);
   color: #f0ede8;
   font-family: 'Noto Serif Tamil', 'Nirmala UI', serif;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: 5px;
   resize: vertical;
   box-sizing: border-box;
@@ -2833,9 +2985,9 @@ select.sp-select.tamil {
   border: none;
   color: #000;
   font-family: 'DM Mono', monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 6px 10px;
+  padding: 7px 12px;
   border-radius: 5px;
   cursor: pointer;
   align-self: flex-end;
@@ -2845,44 +2997,44 @@ select.sp-select.tamil {
 
 /* Commit footer */
 #sp-fs-footer {
-  padding: 6px 8px 8px;
+  padding: 10px 12px 12px;
   border-top: 1px solid rgba(52,211,153,0.15);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 #sp-fs-history-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 5px 6px;
+  gap: 6px;
+  padding: 8px 10px;
   border: 1px solid rgba(52,211,153,0.15);
   border-radius: 5px;
   background: rgba(52,211,153,0.05);
 }
 .sp-fs-history-label {
   color: #6b6b75;
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 .sp-fs-history-row {
   display: grid;
   grid-template-columns: 1fr auto auto auto auto;
-  gap: 4px;
+  gap: 5px;
   align-items: center;
 }
 .sp-fs-history-select {
   min-width: 0;
-  height: 24px;
+  height: 28px;
   background: rgba(0,0,0,0.5);
   border: 1px solid rgba(255,255,255,0.16);
   color: #e8eaee;
   border-radius: 4px;
   font-family: 'DM Mono', monospace;
-  font-size: 9px;
-  padding: 0 6px;
+  font-size: 11px;
+  padding: 0 8px;
 }
 .sp-fs-history-select:focus {
   outline: none;
@@ -2892,13 +3044,13 @@ select.sp-select.tamil {
 #sp-history-load-btn,
 #sp-history-add-btn,
 #sp-history-delete-btn {
-  height: 24px;
+  height: 28px;
   border: none;
   border-radius: 4px;
   font-family: 'DM Mono', monospace;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 0 7px;
+  padding: 0 9px;
   cursor: pointer;
   letter-spacing: 0.02em;
   transition: opacity 0.15s, transform 0.15s;
@@ -2942,9 +3094,9 @@ select.sp-select.tamil {
   background: linear-gradient(135deg, #fbbf24, #d97706);
   border: none;
   font-family: 'DM Mono', monospace;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 7px 8px;
+  padding: 10px 12px;
   cursor: pointer;
   letter-spacing: 0.02em;
   transition: all 0.2s;
@@ -2960,9 +3112,9 @@ select.sp-select.tamil {
   border: none;
   color: #000;
   font-family: 'DM Mono', monospace;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 7px 3px;
+  padding: 10px 6px;
   border-radius: 5px;
   cursor: pointer;
   letter-spacing: 0.02em;

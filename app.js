@@ -6898,62 +6898,535 @@ function animateFloatingChurch() {
 })();
 
 // ══════════════════════════════════════════════════
-//  SONG PANEL RESIZER
+//  SONG FULLSCREEN PANEL & COLUMN RESIZERS
+//  Optimized: rAF-throttled drag, transitions killed
+//  during resize, localStorage persistence, touch support
 // ══════════════════════════════════════════════════
 (function initSpResizer() {
   const resizer = document.getElementById('sp-fs-resizer');
-  let isResizing = false;
+  const colResizer = document.getElementById('sp-fs-col-resizer');
+  const container = document.getElementById('sp-fs-container');
+  const STORAGE_KEY = 'presenter_sp_fs_sizes';
 
-  if (!resizer) return;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) {}
 
-  function setDragCover(active) {
-    let cover = document.getElementById('sp-drag-cover');
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) {}
+  }
+
+  // Restore saved sizes
+  if (saved.panelWidth) {
+    document.documentElement.style.setProperty('--sp-panel-width', saved.panelWidth);
+  }
+  if (saved.colSplit) {
+    document.documentElement.style.setProperty('--sp-fs-col-split', saved.colSplit);
+  }
+
+  function setDragState(active, handleEl, cursor) {
     if (active) {
-      if (!cover) {
-        cover = document.createElement('div');
-        cover.id = 'sp-drag-cover';
-        cover.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:ew-resize;';
-        document.body.appendChild(cover);
-      }
-      cover.style.display = 'block';
-      document.body.style.cursor = 'ew-resize';
-      resizer.classList.add('resizing');
+      document.body.style.cursor = cursor;
+      document.body.classList.add('sp-fs-resizing');
+      handleEl.classList.add('resizing');
     } else {
-      if (cover) cover.style.display = 'none';
       document.body.style.cursor = '';
-      resizer.classList.remove('resizing');
+      document.body.classList.remove('sp-fs-resizing');
+      handleEl.classList.remove('resizing');
     }
   }
 
-  // Classic drag-to-resize
-  resizer.addEventListener('mousedown', (e) => {
-    isResizing = true;
-    setDragCover(true);
-    e.preventDefault();
-  });
+  // ── 1. Outer left-edge panel resizer ──
+  if (resizer) {
+    function startPanelDrag(clientX, isTouch) {
+      let _raf = 0;
+      let newW = window.innerWidth - clientX;
+      const minW = 340;
+      const maxW = window.innerWidth * 0.9;
 
-  document.addEventListener('mousemove', (e) => {
-    if (!isResizing) return;
-    
-    // Calculate width from the right edge
-    let newWidth = window.innerWidth - e.clientX;
-    
-    // Constraints
-    if (newWidth < 250) newWidth = 250;
-    if (newWidth > window.innerWidth * 0.8) newWidth = window.innerWidth * 0.8;
-    
-    document.documentElement.style.setProperty('--sp-panel-width', newWidth + 'px');
-  });
+      setDragState(true, resizer, 'ew-resize');
 
-  document.addEventListener('mouseup', () => {
-    if (isResizing) {
-      isResizing = false;
-      setDragCover(false);
+      function frame() {
+        _raf = 0;
+        document.documentElement.style.setProperty('--sp-panel-width', newW + 'px');
+      }
+
+      function onMove(ev) {
+        const x = isTouch ? ev.touches[0].clientX : ev.clientX;
+        newW = Math.max(minW, Math.min(maxW, window.innerWidth - x));
+        if (!_raf) _raf = requestAnimationFrame(frame);
+      }
+
+      function onEnd() {
+        document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+        document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+        const finalVal = Math.max(minW, Math.min(maxW, newW)) + 'px';
+        document.documentElement.style.setProperty('--sp-panel-width', finalVal);
+        setDragState(false, resizer, '');
+        saved.panelWidth = finalVal;
+        persist();
+      }
+
+      document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
+      document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
     }
-  });
 
-  // Also support double-click to quickly reset to default
-  resizer.addEventListener('dblclick', () => {
-    document.documentElement.style.setProperty('--sp-panel-width', '35vw');
+    resizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      startPanelDrag(e.clientX, false);
+    });
+
+    resizer.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      startPanelDrag(e.touches[0].clientX, true);
+    }, { passive: false });
+
+    resizer.addEventListener('dblclick', () => {
+      document.documentElement.style.setProperty('--sp-panel-width', '66.7vw');
+      delete saved.panelWidth;
+      persist();
+    });
+  }
+
+  // ── 2. Inner column resizer (Queue ↔ Song Editor) ──
+  if (colResizer && container) {
+    function startColDrag(isTouch) {
+      let _raf = 0;
+      const rect = container.getBoundingClientRect();
+      let leftPct = 50;
+
+      setDragState(true, colResizer, 'col-resize');
+
+      function applySplit(pct) {
+        return pct.toFixed(2) + '% 6px ' + (100 - pct).toFixed(2) + '%';
+      }
+
+      function frame() {
+        _raf = 0;
+        document.documentElement.style.setProperty('--sp-fs-col-split', applySplit(leftPct));
+      }
+
+      function onMove(ev) {
+        const x = isTouch ? ev.touches[0].clientX : ev.clientX;
+        const rel = ((x - rect.left) / rect.width) * 100;
+        leftPct = Math.max(22, Math.min(78, rel));
+        if (!_raf) _raf = requestAnimationFrame(frame);
+      }
+
+      function onEnd() {
+        document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+        document.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+        const splitVal = applySplit(leftPct);
+        document.documentElement.style.setProperty('--sp-fs-col-split', splitVal);
+        setDragState(false, colResizer, '');
+        saved.colSplit = splitVal;
+        persist();
+      }
+
+      document.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, isTouch ? { passive: false } : undefined);
+      document.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+    }
+
+    colResizer.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      startColDrag(false);
+    });
+
+    colResizer.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      startColDrag(true);
+    }, { passive: false });
+
+    colResizer.addEventListener('dblclick', () => {
+      document.documentElement.style.setProperty('--sp-fs-col-split', '1fr 6px 1fr');
+      delete saved.colSplit;
+      persist();
+    });
+  }
+})();
+
+
+// ══════════════════════════════════════════════════
+//  PANEL RESIZER (slide-list ↔ center ↔ editor-panel)
+//  Optimized: rAF-throttled drag, transitions killed
+//  during resize, deferred scale updates
+// ══════════════════════════════════════════════════
+(function initPanelResizers() {
+  const STORAGE_KEY_PANELS = 'presenter_panel_sizes';
+  const MIN_LEFT = 100;
+  const MIN_RIGHT = 160;
+  const MIN_CENTER = 200;
+  const DEFAULT_LEFT = 180;
+  const DEFAULT_RIGHT = 320;
+
+  const slideList   = document.getElementById('slide-list');
+  const editorPanel = document.getElementById('editor-panel');
+  const resizerLeft = document.getElementById('resizer-left');
+  const resizerRight= document.getElementById('resizer-right');
+
+  if (!slideList || !editorPanel || !resizerLeft || !resizerRight) return;
+
+  // ── Max widths (computed live from current layout) ──
+  let _cachedEditorW = 0, _cachedSlideW = 0;
+  function cacheWidths() {
+    _cachedEditorW = editorPanel.offsetWidth;
+    _cachedSlideW  = slideList.offsetWidth;
+  }
+  function maxLeft()  { return window.innerWidth - _cachedEditorW - MIN_CENTER - 20; }
+  function maxRight() { return window.innerWidth - _cachedSlideW  - MIN_CENTER - 20; }
+
+  // ── Thumb scale updates (split: fast iframe scale vs heavier UI scale) ──
+  function updateThumbScale() {
+    const w = slideList.offsetWidth;
+    slideList.style.setProperty('--thumb-scale', Math.max(0.1, (w - 20) / 640));
+  }
+  function updateThumbUI() {
+    const w = slideList.offsetWidth;
+    slideList.style.setProperty('--thumb-ui-scale', Math.max(1, Math.min(3, w / 180)));
+  }
+  function updateAllScales() { updateThumbScale(); updateThumbUI(); }
+
+  // ── Persist / restore ──
+  function saveSizes() {
+    try {
+      localStorage.setItem(STORAGE_KEY_PANELS, JSON.stringify({
+        left:  slideList.offsetWidth,
+        right: editorPanel.offsetWidth
+      }));
+    } catch (_) {}
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PANELS));
+    if (saved) {
+      const maxW = window.innerWidth * 0.6;
+      if (saved.left  >= MIN_LEFT  && saved.left  <= maxW) slideList.style.width   = saved.left  + 'px';
+      if (saved.right >= MIN_RIGHT && saved.right <= maxW) editorPanel.style.width = saved.right + 'px';
+    }
+  } catch (_) {}
+  updateAllScales();
+
+  // ── Shared rAF gate (one frame at a time) ──
+  let _rafId = 0;
+  let _pendingWidth = 0;
+  let _pendingTarget = null;
+  let _pendingSide = '';
+
+  function applyFrame() {
+    _rafId = 0;
+    _pendingTarget.style.width = _pendingWidth + 'px';
+    if (_pendingSide === 'left') updateThumbScale(); // only iframe scale during drag
+  }
+
+  // ── Core setup (shared by mouse & touch) ──
+  function setupResizer(handle, target, side) {
+    let startX, startW, minW, maxW;
+
+    function beginDrag(x) {
+      startX = x;
+      startW = target.offsetWidth;
+      cacheWidths();
+      minW = side === 'left' ? MIN_LEFT : MIN_RIGHT;
+      maxW = side === 'left' ? maxLeft() : maxRight();
+      handle.classList.add('resizing');
+      document.body.classList.add('panel-resizing');
+    }
+
+    function moveDrag(x) {
+      let delta = x - startX;
+      if (side === 'right') delta = -delta;
+      _pendingWidth  = Math.max(minW, Math.min(maxW, startW + delta));
+      _pendingTarget = target;
+      _pendingSide   = side;
+      if (!_rafId) _rafId = requestAnimationFrame(applyFrame);
+    }
+
+    function endDrag() {
+      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = 0; }
+      // Apply final position immediately
+      target.style.width = _pendingWidth + 'px';
+      handle.classList.remove('resizing');
+      document.body.classList.remove('panel-resizing');
+      updateAllScales();
+      saveSizes();
+    }
+
+    // ── Mouse ──
+    handle.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      beginDrag(e.clientX);
+
+      function onMove(ev) { moveDrag(ev.clientX); }
+      function onUp() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        endDrag();
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    // ── Touch ──
+    handle.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      beginDrag(e.touches[0].clientX);
+
+      function onMove(ev) { moveDrag(ev.touches[0].clientX); }
+      function onEnd() {
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onEnd);
+        endDrag();
+      }
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onEnd);
+    }, { passive: false });
+
+    // ── Double-click reset ──
+    handle.addEventListener('dblclick', function () {
+      target.style.width = (side === 'left' ? DEFAULT_LEFT : DEFAULT_RIGHT) + 'px';
+      updateAllScales();
+      saveSizes();
+    });
+  }
+
+  setupResizer(resizerLeft,  slideList,   'left');
+  setupResizer(resizerRight, editorPanel, 'right');
+
+  // Debounced window resize handler
+  let _resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(_resizeTimer);
+    _resizeTimer = setTimeout(updateAllScales, 100);
   });
+})();
+
+
+// ══════════════════════════════════════════════════
+//  EDITOR TEXT ZOOM (pinch / Ctrl+scroll on text fields)
+//  Zooms only the focused text input/textarea font-size,
+//  NOT the whole browser page. Normal zoom outside inputs
+//  is unaffected.
+// ══════════════════════════════════════════════════
+(function initEditorTextZoom() {
+  const MIN_FONT = 8;
+  const MAX_FONT = 36;
+
+  function attachTextZoom(container, storageKey) {
+    if (!container) return;
+
+    let zoomLevels = {};
+    try { zoomLevels = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) {}
+
+    function saveZoom() {
+      try { localStorage.setItem(storageKey, JSON.stringify(zoomLevels)); } catch (_) {}
+    }
+
+    // Walk up from event target to find a zoomable text field inside container
+    function findZoomable(el) {
+      while (el && el !== container) {
+        if (el.tagName === 'TEXTAREA' ||
+            (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number'))) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    function zoomId(el) {
+      return el.id || (el.tagName + '_' + Array.from(el.parentElement.children).indexOf(el));
+    }
+
+    // ── Trackpad pinch / Ctrl+Scroll on text fields ──
+    container.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey) return;           // only intercept pinch / Ctrl+wheel
+      const target = findZoomable(e.target);
+      if (!target) return;              // outside a text field → let browser zoom
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const current = parseFloat(getComputedStyle(target).fontSize);
+      const step = e.deltaY > 0 ? -1 : 1;   // scroll-down = zoom out
+      const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(current + step)));
+
+      target.style.fontSize = next + 'px';
+      zoomLevels[zoomId(target)] = next;
+      saveZoom();
+    }, { passive: false });
+
+    // ── Touch pinch on text fields (tablets) ──
+    let _pinchTarget = null;
+    let _pinchDist0 = 0;
+    let _pinchFont0 = 0;
+
+    container.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 2) return;
+      const target = findZoomable(e.touches[0].target) || findZoomable(e.touches[1].target);
+      if (!target) return;
+
+      _pinchTarget = target;
+      _pinchDist0 = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      _pinchFont0 = parseFloat(getComputedStyle(target).fontSize);
+    }, { passive: true });
+
+    container.addEventListener('touchmove', function (e) {
+      if (!_pinchTarget || e.touches.length !== 2) return;
+      e.preventDefault();
+
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const scale = dist / _pinchDist0;
+      const next = Math.max(MIN_FONT, Math.min(MAX_FONT, Math.round(_pinchFont0 * scale)));
+
+      _pinchTarget.style.fontSize = next + 'px';
+      zoomLevels[zoomId(_pinchTarget)] = next;
+    }, { passive: false });
+
+    container.addEventListener('touchend', function () {
+      if (_pinchTarget) { saveZoom(); _pinchTarget = null; }
+    });
+
+    // ── Restore saved zoom levels on load ──
+    container.querySelectorAll('textarea, input[type="text"], input[type="number"]').forEach(function (el) {
+      const id = zoomId(el);
+      if (zoomLevels[id]) {
+        el.style.fontSize = zoomLevels[id] + 'px';
+      }
+    });
+
+    // ── Ctrl + Double-click on a text field resets its zoom to default ──
+    container.addEventListener('dblclick', function (e) {
+      if (!e.ctrlKey) return;
+      const target = findZoomable(e.target);
+      if (!target) return;
+      target.style.fontSize = '';
+      delete zoomLevels[zoomId(target)];
+      saveZoom();
+    });
+  }
+
+  attachTextZoom(document.getElementById('editor-panel'), 'presenter_editor_zoom');
+  attachTextZoom(document.getElementById('sp-fs-panel'), 'presenter_sp_fs_zoom');
+})();
+
+
+// ══════════════════════════════════════════════════
+//  DRAWER RESIZER (Bible & Song panels — left-edge drag)
+//  rAF-throttled, all transitions killed during drag
+// ══════════════════════════════════════════════════
+(function initDrawerResizers() {
+  const STORAGE_KEY = 'presenter_drawer_sizes';
+  const MIN_W = 200;
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) {}
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) {}
+  }
+
+  function setupDrawerResizer(panelId, resizerId, defaultW) {
+    const panel   = document.getElementById(panelId);
+    const resizer = document.getElementById(resizerId);
+    if (!panel || !resizer) return;
+
+    // Restore saved width
+    if (saved[panelId] && saved[panelId] >= MIN_W) {
+      panel.style.width = saved[panelId] + 'px';
+    }
+
+    let _raf = 0;
+
+    // Mouse drag
+    resizer.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      var startX = e.clientX;
+      var startW = panel.offsetWidth;
+      var maxW = window.innerWidth * 0.85;
+      var newW = startW;
+
+      resizer.classList.add('resizing');
+      document.body.classList.add('drawer-resizing');
+
+      function frame() {
+        _raf = 0;
+        panel.style.width = newW + 'px';
+      }
+
+      function onMove(ev) {
+        newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.clientX)));
+        if (!_raf) _raf = requestAnimationFrame(frame);
+      }
+
+      function onUp() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+        panel.style.width = newW + 'px';
+        resizer.classList.remove('resizing');
+        document.body.classList.remove('drawer-resizing');
+        saved[panelId] = newW;
+        persist();
+      }
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+
+    // Touch drag
+    resizer.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      var startX = e.touches[0].clientX;
+      var startW = panel.offsetWidth;
+      var maxW = window.innerWidth * 0.85;
+      var newW = startW;
+
+      resizer.classList.add('resizing');
+      document.body.classList.add('drawer-resizing');
+
+      function frame() {
+        _raf = 0;
+        panel.style.width = newW + 'px';
+      }
+
+      function onMove(ev) {
+        newW = Math.max(MIN_W, Math.min(maxW, startW + (startX - ev.touches[0].clientX)));
+        if (!_raf) _raf = requestAnimationFrame(frame);
+      }
+
+      function onEnd() {
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onEnd);
+        if (_raf) { cancelAnimationFrame(_raf); _raf = 0; }
+        panel.style.width = newW + 'px';
+        resizer.classList.remove('resizing');
+        document.body.classList.remove('drawer-resizing');
+        saved[panelId] = newW;
+        persist();
+      }
+
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onEnd);
+    }, { passive: false });
+
+    // Double-click to reset
+    resizer.addEventListener('dblclick', function () {
+      panel.style.width = defaultW;
+      saved[panelId] = parseInt(defaultW) || panel.offsetWidth;
+      persist();
+    });
+  }
+
+  setupDrawerResizer('bible-panel', 'bible-panel-resizer', '300px');
+  setupDrawerResizer('song-panel',  'song-panel-resizer',  'min(540px, 40vw)');
 })();

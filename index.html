@@ -73,6 +73,9 @@
     <div class="add-slide-btn" onclick="addSlide('html')" title="Add HTML slide">+</div>
   </div>
 
+  <!-- LEFT RESIZER -->
+  <div id="resizer-left" class="panel-resizer" title="Drag to resize"></div>
+
   <!-- CENTER -->
   <div id="center">
     <div id="preview-area">
@@ -80,6 +83,9 @@
       <div id="preview-loading"><div class="spinner"></div></div>
     </div>
   </div>
+
+  <!-- RIGHT RESIZER -->
+  <div id="resizer-right" class="panel-resizer" title="Drag to resize"></div>
 
   <!-- EDITOR PANEL -->
   <div id="editor-panel">
@@ -310,6 +316,7 @@
 
 <!-- BIBLE PANEL (right-side drawer) -->
 <div id="bible-panel">
+  <div id="bible-panel-resizer" class="drawer-resizer" title="Drag to resize"></div>
   <div id="bible-panel-header">
     <div class="bp-title">📖 தமிழ் வேதாகமம்</div>
     <button class="bp-close" onclick="toggleBiblePanel()">✕</button>
@@ -352,6 +359,7 @@
 
 <!-- SONG BOOK PANEL (right-side drawer) -->
 <div id="song-panel">
+  <div id="song-panel-resizer" class="drawer-resizer" title="Drag to resize"></div>
   <div id="song-panel-header">
     <div class="sp-title">🎵 பாடல் புத்தகம்</div>
     <button class="sp-close" onclick="toggleSongPanel()">✕</button>
@@ -510,6 +518,8 @@
         </div>
       </div>
       
+      <div id="sp-fs-col-resizer" title="Drag to resize columns (double-click to reset)"></div>
+
       <!-- RIGHT COLUMN: Verses with + Icons -->
       <div id="sp-fs-right-col">
         <div id="sp-fs-header">
@@ -536,7 +546,7 @@
 
         <div class="sp-fs-section-label" style="display:flex; justify-content:space-between; align-items:center;">
           <span>VERSES <span class="sp-fs-hint">— click ➕ or Auto Build</span></span>
-          <button onclick="spAutoGenerateQueue()" style="font-size:7px; font-weight:bold; padding:2px 5px; background:#ffd700; color:#000; border:none; border-radius:3px; cursor:pointer;" title="Generate Sequence: Main > Sub > Stanza > Sub > Main">⚡ Auto Build</button>
+          <button onclick="spAutoGenerateQueue()" style="font-size:11px; font-weight:bold; padding:4px 8px; background:#ffd700; color:#000; border:none; border-radius:4px; cursor:pointer;" title="Generate Sequence: Main > Sub > Stanza > Sub > Main">⚡ Auto Build</button>
         </div>
         <div id="sp-fs-chorus-custom">
           <div class="sp-fs-chorus-block sp-fs-collapsible" id="sp-chorus-main-row">
