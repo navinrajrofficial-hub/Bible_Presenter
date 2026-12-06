@@ -1,3 +1,11 @@
+// Online-mode guard: true when hosted on a non-local web server (e.g. GitHub Pages / Cloudflare Pages)
+const IS_ONLINE_HOSTED = (
+  (location.protocol === 'http:' || location.protocol === 'https:') &&
+  location.hostname !== 'localhost' &&
+  location.hostname !== '127.0.0.1' &&
+  location.hostname !== ''
+);
+
 // ══════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════
@@ -314,36 +322,38 @@ async function confirmFileExistsAction(action) {
 }
 
 async function performExport(fileName, content, forceSave = false) {
-  // ── TRY 1: POST to remote_control_server ──
-  try {
-    const resp = await fetch('http://127.0.0.1:8788/export', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: fileName, content, forceSave })
-    });
-    const result = await resp.json();
+  // ── TRY 1: POST to remote_control_server (local only) ──
+  if (!IS_ONLINE_HOSTED) {
+    try {
+      const resp = await fetch('http://127.0.0.1:8788/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: fileName, content, forceSave })
+      });
+      const result = await resp.json();
 
-    if (result.fileExists) {
-      // Show conflict modal
-      _pendingExportData = {
-        fileName,
-        content,
-        existingContent: result.existingContent
-      };
-      document.getElementById('file-exists-info').textContent =
-        `The file "${result.filename}" already exists in Church Backup folder. What would you like to do?`;
-      document.getElementById('file-exists-modal').style.display = 'flex';
-      closeExportModal();
-      return;
-    }
+      if (result.fileExists) {
+        // Show conflict modal
+        _pendingExportData = {
+          fileName,
+          content,
+          existingContent: result.existingContent
+        };
+        document.getElementById('file-exists-info').textContent =
+          `The file "${result.filename}" already exists in Church Backup folder. What would you like to do?`;
+        document.getElementById('file-exists-modal').style.display = 'flex';
+        closeExportModal();
+        return;
+      }
 
-    if (result.ok) {
-      showToast(`✓ Saved to Church Backup/${result.filename || fileName}`, 'success');
-      closeExportModal();
-      return;
+      if (result.ok) {
+        showToast(`✓ Saved to Church Backup/${result.filename || fileName}`, 'success');
+        closeExportModal();
+        return;
+      }
+    } catch (err) {
+      // Server not running — continue to next method
     }
-  } catch (err) {
-    // Server not running — continue to next method
   }
 
   // ── TRY 2: File System Access API ──
@@ -4404,16 +4414,20 @@ function spSetFsEditorMode(mode) {
     if (_spFsEditorMode === 'new') {
       presentControls.style.display = 'none';
       if (updateSongBtn) updateSongBtn.style.display = 'none';
-      addSongBtn.style.display = 'block';
+      addSongBtn.style.display = IS_ONLINE_HOSTED ? 'none' : 'block';
     } else {
       presentControls.style.display = 'flex';
-      if (updateSongBtn) updateSongBtn.style.display = 'block';
+      if (updateSongBtn) updateSongBtn.style.display = IS_ONLINE_HOSTED ? 'none' : 'block';
       addSongBtn.style.display = 'none';
     }
   }
 }
 
 async function spSaveNewSong() {
+  if (IS_ONLINE_HOSTED) {
+    showToast('Master song database is read-only online. Use Add to Main Slides or Quick Slide.', 'info');
+    return;
+  }
   const songData = _spReadFsEditorSongInput();
   if (!songData) return; // validation failed
 
@@ -4454,6 +4468,10 @@ async function spSaveNewSong() {
 }
 
 async function spUpdateExistingSong() {
+  if (IS_ONLINE_HOSTED) {
+    showToast('Master song database is read-only online. Edit slides in your presentation.', 'info');
+    return;
+  }
   if (_spSongId === null || !songContent[_spSongId]) return;
   const songData = _spReadFsEditorSongInput();
   if (!songData) return;
@@ -4676,6 +4694,7 @@ async function spTryLoadHistoryFromServer() {
   if (_spHistoryServerChecked) return;
   _spHistoryServerChecked = true;
   spEnsureHistoryLoaded();
+  if (IS_ONLINE_HOSTED) return;
   try {
     const res = await fetch('http://localhost:7777/history');
     if (!res.ok) return;
@@ -4689,6 +4708,7 @@ async function spTryLoadHistoryFromServer() {
 }
 
 async function spTrySaveHistoryToServer() {
+  if (IS_ONLINE_HOSTED) return;
   try {
     await fetch('http://localhost:7777/history', {
       method: 'POST',
@@ -5399,6 +5419,7 @@ async function fetchRemoteUrl() {
 }
 
 async function showRemoteModalOnce() {
+  if (IS_ONLINE_HOSTED) return;
   // Check if Phone Remote feature is enabled in config
   if (typeof AI_CONFIG !== 'undefined' && AI_CONFIG.enablePhoneRemote === false) {
     return; // Feature disabled, don't show QR modal
@@ -6431,7 +6452,7 @@ function handleRemoteCommand(cmd, arg) {
 }
 
 async function pollRemoteOnce() {
-  if (_remotePollBusy) return;
+  if (IS_ONLINE_HOSTED || _remotePollBusy) return;
   _remotePollBusy = true;
   try {
     const res = await fetch(_remoteBaseUrl + '/poll', { cache: 'no-store' });
@@ -6452,6 +6473,7 @@ async function pollRemoteOnce() {
 }
 
 function startRemotePolling() {
+  if (IS_ONLINE_HOSTED) return;
   if (_remotePollTimer) return;
   _remotePollTimer = setInterval(pollRemoteOnce, 150);
   pollRemoteOnce();
@@ -6537,7 +6559,7 @@ function buildRemoteState() {
 }
 
 async function pushRemoteState() {
-  if (_remoteStateBusy) return;
+  if (IS_ONLINE_HOSTED || _remoteStateBusy) return;
   const now = Date.now();
   if (!_remoteStateDirty && now - _remoteStateLastSent < 800) return;
   _remoteStateBusy = true;
@@ -6558,6 +6580,7 @@ async function pushRemoteState() {
 }
 
 function markRemoteStateDirty() {
+  if (IS_ONLINE_HOSTED) return;
   _remoteStateDirty = true;
   if (!_remoteStateTimer) {
     _remoteStateTimer = setInterval(pushRemoteState, 700);
