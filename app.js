@@ -5276,10 +5276,42 @@ function spQueueAdd(verseIdx) {
   _spRenderQueue();
 }
 
+function spQueueAddChorus(type) {
+  const isMain = type !== 'sub';
+  let text = _spGetCustomChorusText(isMain ? 'main' : 'sub');
+  if (!text) {
+    const sel = document.querySelector(`input[name="sp-auto-${isMain ? 'main' : 'sub'}"]:checked`);
+    const idx = sel ? parseInt(sel.value, 10) : -1;
+    if (idx >= 0 && _spVerses[idx]) text = _spVerses[idx];
+  }
+  if (!text) {
+    const row = document.getElementById(isMain ? 'sp-chorus-main-row' : 'sp-chorus-sub-row');
+    if (row && row.classList.contains('collapsed')) {
+      const btn = row.querySelector('.sp-fs-collapse-btn');
+      spToggleFsSection(row.id, btn);
+    }
+    showToast(`Enter custom ${isMain ? 'Main' : 'Sub'} Chorus text or select ${isMain ? 'M' : 'm'} first`, 'info');
+    return;
+  }
+  const label = isMain ? 'Main Chorus' : 'Sub Chorus';
+  _spQueue.push({ text, name: label });
+  _spRenderQueue();
+  showToast(`✓ Added ${label} to queue`, 'success');
+}
+
+function spClearQueue() {
+  if (_spQueue.length === 0) return;
+  _spQueue = [];
+  _spRenderQueue();
+  showToast('Queue cleared', 'info');
+}
+
 function _spRenderQueue() {
   const container = document.getElementById('sp-fs-queue');
   const countEl = document.getElementById('sp-fs-queue-count');
+  const clearBtn = document.getElementById('sp-fs-clear-queue-btn');
   countEl.textContent = _spQueue.length;
+  if (clearBtn) clearBtn.style.display = _spQueue.length > 0 ? 'inline-block' : 'none';
   container.innerHTML = '';
   if (_spQueue.length === 0) {
     container.innerHTML = '<div class="sp-fs-empty">No slides queued yet</div>';
@@ -6236,9 +6268,19 @@ function spShowTempSlidesFromText(textItems, songName) {
   const songSlideBg = 'linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%)';
   const refBase = _spSongId !== null ? (songName + '  (Song #' + _spSongId + ')') : (songName + '  (Quick Song)');
 
+  const songGroupId = 'song_temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
   const tempSlides = source.map((text, i) => {
     const html = createSongLyricSlideHtml(text, refBase, songSlideBg, '#f8fafc');
-    return { id: Date.now() + Math.random(), type: 'html', name: songName + ' - ' + (i + 1), html };
+    return {
+      id: Date.now() + Math.random(),
+      type: 'html',
+      name: songName + ' - ' + (i + 1),
+      html,
+      songGroupId: songGroupId,
+      songGroupIndex: i,
+      songGroupTotal: source.length,
+      songGroupName: songName
+    };
   });
 
   _tempBackupSlides = [...slides];

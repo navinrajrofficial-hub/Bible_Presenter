@@ -414,11 +414,12 @@
       </div>
     </div>
     <div id="bible-panel-footer">
-      <button id="bp-listen-btn" class="bp-btn listen-btn" onclick="bpToggleVoiceListen()">🎤 Listen</button>
+      <button id="bp-listen-btn" class="bp-btn listen-btn has-beta" disabled
+        title="Voice listen is currently in BETA (disabled)"
+        style="opacity:0.5;cursor:not-allowed;">🎤 Listen <span class="beta-badge">BETA</span></button>
       <div id="bp-listen-status">Voice status: idle</div>
       <button class="bp-btn present-btn" onclick="bpShowFullscreen()">▶ Show Fullscreen</button>
       <button class="bp-btn add-btn" onclick="bpAddAsSlide()">✦ Add as Slide</button>
-      <button class="bp-btn golden-btn" onclick="bpAddAsGoldenSlide()">✦ Add Golden Slide</button>
     </div>
   </div>
 
@@ -575,7 +576,11 @@
 
           <!-- Queue in Middle Column -->
           <div id="sp-fs-queue-wrap">
-            <div class="sp-fs-section-label">QUEUE (<span id="sp-fs-queue-count">0</span>)</div>
+            <div class="sp-fs-section-label" style="display:flex;align-items:center;justify-content:space-between;">
+              <span>QUEUE (<span id="sp-fs-queue-count">0</span>)</span>
+              <button type="button" id="sp-fs-clear-queue-btn" onclick="spClearQueue()" title="Clear all queued slides"
+                style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;font-family:inherit;">✕ Clear</button>
+            </div>
             <div id="sp-fs-queue">
               <div class="sp-fs-empty">No slides queued yet</div>
             </div>
@@ -652,8 +657,13 @@
             <div class="sp-fs-chorus-block sp-fs-collapsible" id="sp-chorus-main-row">
               <div class="sp-fs-label-row">
                 <label for="sp-custom-main">Main Chorus (optional custom text)</label>
-                <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-main-row', this)"
-                  title="Toggle Main Chorus">-</button>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" onclick="spQueueAddChorus('main')"
+                    title="Add Main Chorus as a slide to queue"
+                    style="background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.45);color:#c4b5fd;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;">✦+</button>
+                  <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-main-row', this)"
+                    title="Toggle Main Chorus">-</button>
+                </div>
               </div>
               <textarea id="sp-custom-main" class="sp-fs-chorus-ta tamil"
                 placeholder="Type custom main chorus (optional). If filled, Auto Build uses this instead of M selection."></textarea>
@@ -661,8 +671,13 @@
             <div class="sp-fs-chorus-block sp-fs-collapsible" id="sp-chorus-sub-row">
               <div class="sp-fs-label-row">
                 <label for="sp-custom-sub">Sub Chorus (optional custom text)</label>
-                <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-sub-row', this)"
-                  title="Toggle Sub Chorus">-</button>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" onclick="spQueueAddChorus('sub')"
+                    title="Add Sub Chorus as a slide to queue"
+                    style="background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.45);color:#c4b5fd;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;">✦+</button>
+                  <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-sub-row', this)"
+                    title="Toggle Sub Chorus">-</button>
+                </div>
               </div>
               <textarea id="sp-custom-sub" class="sp-fs-chorus-ta tamil"
                 placeholder="Type custom sub chorus (optional). If filled, Auto Build uses this instead of m selection."></textarea>
@@ -1024,8 +1039,8 @@
   <script src="ai_config.js?v=20261206"></script>
   <script src="ai_handler.js?v=20261206"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js?v=20261206c"></script>
-  <script src="auth.js?v=20261206c"></script>
+  <script src="app.js?v=20261206e"></script>
+  <script src="auth.js?v=20261206d"></script>
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
