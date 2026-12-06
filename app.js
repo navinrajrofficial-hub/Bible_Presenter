@@ -155,7 +155,7 @@ function scheduleSave() {
         ind.classList.add('show');
         clearTimeout(ind._t);
         ind._t = setTimeout(() => ind.classList.remove('show'), 1800);
-      } catch(e) {
+      } catch (e) {
         showToast('Auto-save failed (storage full?)', 'error');
       }
     };
@@ -177,7 +177,7 @@ function loadFromStorage() {
       currentIdx = Math.min(data.currentIdx || 0, slides.length - 1);
       return true;
     }
-  } catch(e) {}
+  } catch (e) { }
   return false;
 }
 
@@ -189,11 +189,11 @@ function openExportModal() {
   document.getElementById('export-all-count').textContent =
     `(${slides.length} slide${slides.length > 1 ? 's' : ''})`;
   const fromEl = document.getElementById('export-from');
-  const toEl   = document.getElementById('export-to');
+  const toEl = document.getElementById('export-to');
   fromEl.value = 1;
-  fromEl.max   = slides.length;
-  toEl.value   = slides.length;
-  toEl.max     = slides.length;
+  fromEl.max = slides.length;
+  toEl.value = slides.length;
+  toEl.max = slides.length;
   // Reset to "all" mode
   document.getElementById('export-mode-all').checked = true;
   document.getElementById('export-range-inputs').style.display = 'none';
@@ -208,8 +208,8 @@ function closeExportModal() {
 }
 
 function updateExportRangeInfo() {
-  const from  = parseInt(document.getElementById('export-from').value, 10);
-  const to    = parseInt(document.getElementById('export-to').value,   10);
+  const from = parseInt(document.getElementById('export-from').value, 10);
+  const to = parseInt(document.getElementById('export-to').value, 10);
   const valid = !isNaN(from) && !isNaN(to) && from >= 1 && to >= from && from <= slides.length;
   const count = valid ? Math.min(to, slides.length) - from + 1 : 0;
   document.getElementById('export-range-info').textContent =
@@ -227,24 +227,24 @@ function closeFileExistsModal() {
 
 async function confirmFileExistsAction(action) {
   if (!_pendingExportData) return;
-  
+
   if (action === 'compare') {
     // Compare existing file with new content
     try {
       const existing = JSON.parse(_pendingExportData.existingContent);
-      const newData  = JSON.parse(_pendingExportData.content);
-      
+      const newData = JSON.parse(_pendingExportData.content);
+
       const existingSlides = existing.slides || [];
-      const newSlides      = newData.slides || [];
-      
+      const newSlides = newData.slides || [];
+
       let isDuplicate = false;
       if (existingSlides.length === newSlides.length) {
         isDuplicate = JSON.stringify(existingSlides) === JSON.stringify(newSlides);
       }
-      
+
       const resultDiv = document.getElementById('compare-result');
       resultDiv.style.display = 'block';
-      
+
       if (isDuplicate) {
         resultDiv.style.borderColor = '#22c55e';
         resultDiv.style.background = '#0a1f0a';
@@ -264,12 +264,12 @@ async function confirmFileExistsAction(action) {
           </div>
         `;
       }
-    } catch(e) {
+    } catch (e) {
       showToast('Error comparing files', 'error');
     }
     return;
   }
-  
+
   if (action === 'save') {
     // Save with (1), (2), etc.
     await performExport(_pendingExportData.fileName, _pendingExportData.content, true);
@@ -286,7 +286,7 @@ async function performExport(fileName, content, forceSave = false) {
       body: JSON.stringify({ filename: fileName, content, forceSave })
     });
     const result = await resp.json();
-    
+
     if (result.fileExists) {
       // Show conflict modal
       _pendingExportData = {
@@ -294,13 +294,13 @@ async function performExport(fileName, content, forceSave = false) {
         content,
         existingContent: result.existingContent
       };
-      document.getElementById('file-exists-info').textContent = 
+      document.getElementById('file-exists-info').textContent =
         `The file "${result.filename}" already exists in Church Backup folder. What would you like to do?`;
       document.getElementById('file-exists-modal').style.display = 'flex';
       closeExportModal();
       return;
     }
-    
+
     if (result.ok) {
       showToast(`✓ Saved to Church Backup/${result.filename || fileName}`, 'success');
       closeExportModal();
@@ -321,12 +321,12 @@ async function performExport(fileName, content, forceSave = false) {
       }
       const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
       if (perm !== 'granted') await dirHandle.requestPermission({ mode: 'readwrite' });
-      
+
       const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
-      const writable   = await fileHandle.createWritable();
+      const writable = await fileHandle.createWritable();
       await writable.write(content);
       await writable.close();
-      
+
       showToast(`✓ Saved to ${dirHandle.name}/${fileName}`, 'success');
       closeExportModal();
       return;
@@ -338,9 +338,9 @@ async function performExport(fileName, content, forceSave = false) {
 
   // ── FALLBACK: browser download ──
   const blob = new Blob([content], { type: 'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href     = url;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
   a.download = fileName;
   document.body.appendChild(a);
   a.click();
@@ -357,7 +357,7 @@ async function doExport() {
     subset = slides;
   } else {
     const from = parseInt(document.getElementById('export-from').value, 10);
-    const to   = parseInt(document.getElementById('export-to').value,   10);
+    const to = parseInt(document.getElementById('export-to').value, 10);
     if (isNaN(from) || isNaN(to) || from < 1 || to < from || from > slides.length) {
       showToast('Invalid range — check From / To values', 'error'); return;
     }
@@ -369,10 +369,10 @@ async function doExport() {
   subset.forEach((s, i) => { if (s && s.bookmarked) bookmarks.push(i + 1); });
   const content = JSON.stringify({ version: 1, slides: subset, bookmarks }, null, 2);
 
-  const now      = new Date();
-  const dd       = String(now.getDate()).padStart(2, '0');
-  const mm       = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy     = now.getFullYear();
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
   const fileName = `presentation_${dd}_${mm}_${yyyy}.prsn`;
 
   await performExport(fileName, content, false);
@@ -387,7 +387,7 @@ function triggerImport() {
   document.getElementById('file-import-input').click();
 }
 
-document.getElementById('file-import-input').addEventListener('change', function() {
+document.getElementById('file-import-input').addEventListener('change', function () {
   const file = this.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -439,9 +439,9 @@ function processImport(text, fileName) {
     // Default to Append when slides already exist
     document.getElementById('import-mode-append').checked = true;
     document.getElementById('import-opt-replace').style.borderColor = '#2a2a2e';
-    document.getElementById('import-opt-append').style.borderColor  = '#60a5fa';
+    document.getElementById('import-opt-append').style.borderColor = '#60a5fa';
     document.getElementById('import-modal').style.display = 'flex';
-  } catch(e) {
+  } catch (e) {
     showToast('Import error: ' + e.message, 'error');
   }
 }
@@ -514,24 +514,25 @@ function createVasanamHtml(verseText, verseRef, bgColor, textColor, fontSize, st
   // Split verse if too long
   const pages = splitVerse(verseText, 100);
   const multiPage = pages.length > 1;
-  
-  const bg  = bgColor   || '#3c096c';
+
+  const bg = bgColor || '#3c096c';
   const col = textColor || '#ffd700';
   const flippedClass = startFlipped ? ' flipped' : '';
-  
+
   // Generate page HTML
   let pagesHTML = `<div class="vpage" id="vpage" style="display:flex;">
       <div class="verse-text" id="vtext">${pages[0]}</div>
       ${verseRef ? '<div class="verse-ref" id="vref">— ' + verseRef + '</div>' : ''}
     </div>`;
-  
+
   // Navigation controls (only if multiple pages)
   const navHTML = multiPage ? `<div class="nav-controls">
     <button class="nav-btn" id="prevBtn" onclick="navigatePage(-1)">‹</button>
     <span class="page-indicator" id="pageIndicator">1/${pages.length}</span>
     <button class="nav-btn" id="nextBtn" onclick="navigatePage(1)">›</button>
+    <button class="nav-btn nav-full-btn" id="fullPageBtn" onclick="toggleFullPage(event)" title="Show full verse in single page">Full</button>
   </div>` : '';
-  
+
   return `<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap');
@@ -592,6 +593,8 @@ body{
 .nav-btn{background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.25);color:${col};font-size:2.5vh;width:4vh;height:4vh;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;font-weight:bold;}
 .nav-btn:hover{background:rgba(255,255,255,0.3);transform:scale(1.1);}
 .nav-btn:active{transform:scale(0.95);}
+.nav-full-btn{width:auto;padding:0 1.2vh;border-radius:999px;font-size:1.5vh;letter-spacing:0.5px;}
+.nav-full-btn.active{background:rgba(255,255,255,0.35);border-color:rgba(255,255,255,0.65);}
 .page-indicator{color:${col};font-size:1.8vh;font-weight:bold;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,0.3);}
 .verse-text.rainbow-active{
   background:linear-gradient(90deg,#7ee8ff 0%,#ffdd57 18%,#72f5a8 36%,#a259ff 54%,#7ee8ff 72%,#ffdd57 90%,#72f5a8 100%);
@@ -630,10 +633,55 @@ body{
 var MAX_FONT = 130;
 var currentPage = 0;
 var pagesData = ${JSON.stringify(pages)};
+var fullVerseText = ${JSON.stringify(verseText)};
 var totalPages = pagesData.length;
+var isSinglePage = false;
+
+function toggleFullPage(e) {
+  if (e) e.stopPropagation();
+  if (totalPages <= 1) return;
+  isSinglePage = !isSinglePage;
+  applyPageMode();
+  try {
+    if (window.parent && window.parent.syncPresentFullVerseBtn) {
+      window.parent.syncPresentFullVerseBtn(isSinglePage, true);
+    }
+  } catch (_) {}
+}
+
+function applyPageMode() {
+  var vt = document.getElementById('vtext');
+  var prev = document.getElementById('prevBtn');
+  var next = document.getElementById('nextBtn');
+  var indicator = document.getElementById('pageIndicator');
+  var fullBtn = document.getElementById('fullPageBtn');
+  if (isSinglePage) {
+    if (vt) vt.textContent = fullVerseText;
+    if (prev) prev.style.display = 'none';
+    if (next) next.style.display = 'none';
+    if (indicator) indicator.textContent = '1/1';
+    if (fullBtn) {
+      fullBtn.textContent = 'Pages';
+      fullBtn.classList.add('active');
+      fullBtn.title = 'Split verse into pages';
+    }
+  } else {
+    if (vt && pagesData.length > 0) vt.textContent = pagesData[currentPage];
+    if (prev) prev.style.display = '';
+    if (next) next.style.display = '';
+    if (indicator) indicator.textContent = (currentPage + 1) + '/' + totalPages;
+    if (fullBtn) {
+      fullBtn.textContent = 'Full';
+      fullBtn.classList.remove('active');
+      fullBtn.title = 'Show full verse in single page';
+    }
+  }
+  autoFit();
+}
 
 function navigatePage(dir) {
   event.stopPropagation();
+  if (isSinglePage) return;
   var newPage = currentPage + dir;
   if (newPage < 0 || newPage >= totalPages) return;
   currentPage = newPage;
@@ -686,10 +734,8 @@ document.addEventListener("visibilitychange", function() {
         var card = document.getElementById('flip-card');
         if (card) card.classList.remove('flipped');
         currentPage = 0;
-        var vt = document.getElementById('vtext');
-        if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
-        var indicator = document.getElementById('pageIndicator');
-        if (indicator) indicator.textContent = '1/' + totalPages;
+        isSinglePage = false;
+        applyPageMode();
     }
 });
 
@@ -700,10 +746,9 @@ if (typeof IntersectionObserver !== 'undefined') {
          var card = document.getElementById('flip-card');
          if (card) card.classList.remove('flipped');
          currentPage = 0;
+         isSinglePage = false;
+         applyPageMode();
          var vt = document.getElementById('vtext');
-         if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
-         var indicator = document.getElementById('pageIndicator');
-         if (indicator) indicator.textContent = '1/' + totalPages;
          if (vt) vt.classList.remove('rainbow-active');
          var vr = document.getElementById('vref');
          if (vr) vr.classList.remove('rainbow-active');
@@ -813,22 +858,23 @@ function createAnimeVasanamHtml(verseText, verseRef, startFlipped = false) {
   // Split verse if too long
   const pages = splitVerse(verseText, 100);
   const multiPage = pages.length > 1;
-  
+
   const flippedClass = startFlipped ? ' flipped' : '';
-  
+
   // Generate page HTML
   let pagesHTML = `<div class="vpage" id="vpage" style="display:flex;">
       <div class="verse-text" id="vtext">${pages[0]}</div>
       ${verseRef ? '<div class="verse-ref" id="vref">— ' + verseRef + '</div>' : ''}
     </div>`;
-  
+
   // Navigation controls (only if multiple pages)
   const navHTML = multiPage ? `<div class="nav-controls">
     <button class="nav-btn" id="prevBtn" onclick="navigatePage(-1)">‹</button>
     <span class="page-indicator" id="pageIndicator">1/${pages.length}</span>
     <button class="nav-btn" id="nextBtn" onclick="navigatePage(1)">›</button>
+    <button class="nav-btn nav-full-btn" id="fullPageBtn" onclick="toggleFullPage(event)" title="Show full verse in single page">Full</button>
   </div>` : '';
-  
+
   return `<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap');
@@ -853,6 +899,8 @@ body{background:linear-gradient(180deg,#020510 0%,#0a1628 40%,#162a50 70%,#1b3a5
 .nav-btn{background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.25);color:#ffffff;font-size:2.5vh;width:4vh;height:4vh;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;font-weight:bold;}
 .nav-btn:hover{background:rgba(255,255,255,0.3);transform:scale(1.1);}
 .nav-btn:active{transform:scale(0.95);}
+.nav-full-btn{width:auto;padding:0 1.2vh;border-radius:999px;font-size:1.5vh;letter-spacing:0.5px;}
+.nav-full-btn.active{background:rgba(255,255,255,0.35);border-color:rgba(255,255,255,0.65);}
 .page-indicator{color:#ffffff;font-size:1.8vh;font-weight:bold;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,0.5);}
 <\/style><\/head><body>
 <div class="sky"><\/div>
@@ -871,10 +919,55 @@ body{background:linear-gradient(180deg,#020510 0%,#0a1628 40%,#162a50 70%,#1b3a5
 var MAX_FONT = 130;
 var currentPage = 0;
 var pagesData = ${JSON.stringify(pages)};
+var fullVerseText = ${JSON.stringify(verseText)};
 var totalPages = pagesData.length;
+var isSinglePage = false;
+
+function toggleFullPage(e) {
+  if (e) e.stopPropagation();
+  if (totalPages <= 1) return;
+  isSinglePage = !isSinglePage;
+  applyPageMode();
+  try {
+    if (window.parent && window.parent.syncPresentFullVerseBtn) {
+      window.parent.syncPresentFullVerseBtn(isSinglePage, true);
+    }
+  } catch (_) {}
+}
+
+function applyPageMode() {
+  var vt = document.getElementById('vtext');
+  var prev = document.getElementById('prevBtn');
+  var next = document.getElementById('nextBtn');
+  var indicator = document.getElementById('pageIndicator');
+  var fullBtn = document.getElementById('fullPageBtn');
+  if (isSinglePage) {
+    if (vt) vt.textContent = fullVerseText;
+    if (prev) prev.style.display = 'none';
+    if (next) next.style.display = 'none';
+    if (indicator) indicator.textContent = '1/1';
+    if (fullBtn) {
+      fullBtn.textContent = 'Pages';
+      fullBtn.classList.add('active');
+      fullBtn.title = 'Split verse into pages';
+    }
+  } else {
+    if (vt && pagesData.length > 0) vt.textContent = pagesData[currentPage];
+    if (prev) prev.style.display = '';
+    if (next) next.style.display = '';
+    if (indicator) indicator.textContent = (currentPage + 1) + '/' + totalPages;
+    if (fullBtn) {
+      fullBtn.textContent = 'Full';
+      fullBtn.classList.remove('active');
+      fullBtn.title = 'Show full verse in single page';
+    }
+  }
+  autoFit();
+}
 
 function navigatePage(dir) {
   event.stopPropagation();
+  if (isSinglePage) return;
   var newPage = currentPage + dir;
   if (newPage < 0 || newPage >= totalPages) return;
   currentPage = newPage;
@@ -927,10 +1020,8 @@ document.addEventListener("visibilitychange", function() {
         var card = document.getElementById('flip-card');
         if (card) card.classList.remove('flipped');
         currentPage = 0;
-        var vt = document.getElementById('vtext');
-        if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
-        var indicator = document.getElementById('pageIndicator');
-        if (indicator) indicator.textContent = '1/' + totalPages;
+        isSinglePage = false;
+        applyPageMode();
     }
 });
 
@@ -941,10 +1032,9 @@ if (typeof IntersectionObserver !== 'undefined') {
          var card = document.getElementById('flip-card');
          if (card) card.classList.remove('flipped');
          currentPage = 0;
+         isSinglePage = false;
+         applyPageMode();
          var vt = document.getElementById('vtext');
-         if (vt && pagesData.length > 0) vt.textContent = pagesData[0];
-         var indicator = document.getElementById('pageIndicator');
-         if (indicator) indicator.textContent = '1/' + totalPages;
          if (vt) vt.classList.remove('rainbow-active');
          var vr = document.getElementById('vref');
          if (vr) vr.classList.remove('rainbow-active');
@@ -1062,19 +1152,19 @@ ${mediaNode}
 }
 
 function simpleToHtml(s) {
-  const align      = s.layout === 'left' ? 'left' : 'center';
+  const align = s.layout === 'left' ? 'left' : 'center';
   const alignItems = s.layout === 'left' ? 'flex-start' : 'center';
-  const padding    = s.layout === 'left' ? '4vw 8vw' : '4vw 6vw';
-  const hasTitle   = s.title && s.title.trim();
-  const hasBody    = s.body  && s.body.trim();
-  const fontName   = s.font  || 'Noto Serif Tamil';
-  const fontStack  = `'${fontName}', Georgia, serif`;
-  const gfUrl      = GOOGLE_FONT_URLS[fontName];
-  const gfLink     = gfUrl ? `<link href="${gfUrl}" rel="stylesheet">` : '';
+  const padding = s.layout === 'left' ? '4vw 8vw' : '4vw 6vw';
+  const hasTitle = s.title && s.title.trim();
+  const hasBody = s.body && s.body.trim();
+  const fontName = s.font || 'Noto Serif Tamil';
+  const fontStack = `'${fontName}', Georgia, serif`;
+  const gfUrl = GOOGLE_FONT_URLS[fontName];
+  const gfLink = gfUrl ? `<link href="${gfUrl}" rel="stylesheet">` : '';
 
   const bodyLines = hasBody ? s.body.split('\n').filter(l => l.trim()).map(l =>
     l.startsWith('•') || l.startsWith('-')
-      ? `<div class="bullet">❯ ${l.replace(/^[•\-]\s*/,'')}<\/div>`
+      ? `<div class="bullet">❯ ${l.replace(/^[•\-]\s*/, '')}<\/div>`
       : `<div class="bline">${l}<\/div>`
   ).join('') : '';
 
@@ -1107,18 +1197,18 @@ body{background:${s.bg};display:flex;align-items:center;justify-content:center;p
 .bullet{margin-bottom:0.22em;}
 .bline{margin-bottom:0.12em;}
 .divider{
-  width:${align==='center'?'50%':'65%'};
+  width:${align === 'center' ? '50%' : '65%'};
   height:2px;
   background:${s.color};
   opacity:0.35;
-  margin:0.2em ${align==='center'?'auto':'0'};
+  margin:0.2em ${align === 'center' ? 'auto' : '0'};
   border-radius:2px;
 }
 <\/style><\/head><body>
 <div class="wrap" id="swrap">
   ${hasTitle ? `<div class="s-title" id="stitle">${s.title}<\/div>` : ''}
   ${hasTitle && hasBody ? `<div class="divider"><\/div>` : ''}
-  ${hasBody  ? `<div class="s-body"  id="sbody">${bodyLines}<\/div>` : ''}
+  ${hasBody ? `<div class="s-body"  id="sbody">${bodyLines}<\/div>` : ''}
 <\/div>
 <script>
 function autoFit() {
@@ -1169,7 +1259,7 @@ function getHtml(slide) {
   // If the author intentionally uses hard breaks (multiline lines), preserve them.
   // If the input is wrapped at each word (common when pasting), collapse those
   // line breaks back into spaces so text wraps normally.
-  html = html.replace(/(<div[^>]*\bverse-text\b[^>]*>)([\s\S]*?)(<\/div>)/gi, function(_, open, content, close) {
+  html = html.replace(/(<div[^>]*\bverse-text\b[^>]*>)([\s\S]*?)(<\/div>)/gi, function (_, open, content, close) {
     const normalized = content.replace(/\r\n?/g, '\n');
     const lines = normalized.split('\n');
 
@@ -1206,17 +1296,17 @@ function getThumbHtml(slide) {
   // each slide's own styles, all elements instantly appear at their end state.
   const freeze =
     '<style>*,*::before,*::after{' +
-      'animation-delay:-9999s!important;' +
-      'animation-duration:1ms!important;' +
-      'animation-iteration-count:1!important;' +
-      'animation-play-state:running!important;' +
-      'transition:none!important;}' +
-      'canvas{display:none!important;}' +
-      'video{display:none!important;}' +
+    'animation-delay:-9999s!important;' +
+    'animation-duration:1ms!important;' +
+    'animation-iteration-count:1!important;' +
+    'animation-play-state:running!important;' +
+    'transition:none!important;}' +
+    'canvas{display:none!important;}' +
+    'video{display:none!important;}' +
     '</style>' +
     // Stop requestAnimationFrame loops (canvas draw calls) silently
     '<script>window.requestAnimationFrame=function(){return 0;};' +
-      'window.cancelAnimationFrame=function(){};' +
+    'window.cancelAnimationFrame=function(){};' +
     '<\/script>';
   const hi = html.indexOf('</head>');
   const result = hi !== -1 ? html.slice(0, hi) + freeze + html.slice(hi) : freeze + html;
@@ -1281,17 +1371,17 @@ function buildThumb(s) {
   thumb.appendChild(grip);
 
   const moveWrap = document.createElement('div'); moveWrap.className = 'thumb-move-wrap';
-  const btnUp   = document.createElement('button'); btnUp.className   = 'thumb-move'; btnUp.textContent   = '▲'; btnUp.title   = 'Move slide up';
+  const btnUp = document.createElement('button'); btnUp.className = 'thumb-move'; btnUp.textContent = '▲'; btnUp.title = 'Move slide up';
   const btnDown = document.createElement('button'); btnDown.className = 'thumb-move'; btnDown.textContent = '▼'; btnDown.title = 'Move slide down';
   // Read dataset.idx at event time so handler is always correct after reorder
-  btnUp.addEventListener('mousedown',   (e) => { e.stopPropagation(); e.preventDefault(); moveSlide(Number(thumb.dataset.idx), -1); });
-  btnDown.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); moveSlide(Number(thumb.dataset.idx),  1); });
+  btnUp.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); moveSlide(Number(thumb.dataset.idx), -1); });
+  btnDown.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); moveSlide(Number(thumb.dataset.idx), 1); });
   const posInput = document.createElement('input');
   posInput.type = 'number';
   posInput.className = 'thumb-pos-input';
   posInput.title = 'Type position number + Enter to move';
   posInput.min = 1;
-  posInput.addEventListener('click',     (e) => e.stopPropagation());
+  posInput.addEventListener('click', (e) => e.stopPropagation());
   posInput.addEventListener('mousedown', (e) => e.stopPropagation());
   posInput.addEventListener('focus', () => {
     posInput.value = Number(thumb.dataset.idx) + 1;
@@ -1379,7 +1469,7 @@ function renderAll() {
     // Update cheap mutable parts
     thumb.dataset.idx = i;
     thumb.className = 'thumb' + (i === currentIdx ? ' active' : '');
-    thumb.querySelector('.thumb-num').textContent  = i + 1;
+    thumb.querySelector('.thumb-num').textContent = i + 1;
     thumb.querySelector('.thumb-label').textContent = s.name;
     const bmBtn = thumb.querySelector('.thumb-bookmark');
     if (bmBtn) {
@@ -1514,12 +1604,12 @@ async function startVoiceControl() {
     _voiceProcessor.connect(_voiceAudioCtx.destination);
     _voiceActive = true;
     document.getElementById('voice-btn')?.classList.add('active');
-    
+
     // Show status bar
     const statusBar = document.getElementById('voice-status-bar');
-    if(statusBar) statusBar.style.display = 'block';
+    if (statusBar) statusBar.style.display = 'block';
     const transcriptEl = document.getElementById('voice-transcript-text');
-    if(transcriptEl) transcriptEl.innerText = 'Listening...';
+    if (transcriptEl) transcriptEl.innerText = 'Listening...';
 
     scheduleVoiceChunk();
     showToast('Voice control started', 'success');
@@ -1537,7 +1627,7 @@ function stopVoiceControl() {
   _voiceSamples = [];
   document.getElementById('voice-btn')?.classList.remove('active');
   const statusBar = document.getElementById('voice-status-bar');
-  if(statusBar) statusBar.style.display = 'none';
+  if (statusBar) statusBar.style.display = 'none';
   showToast('Voice control stopped', 'info');
 }
 
@@ -1563,20 +1653,20 @@ function scheduleVoiceChunk() {
           return;
         }
         const data = await res.json();
-        
+
         const transcriptEl = document.getElementById('voice-transcript-text');
-        
+
         if (data && data.text) {
           const transcript = String(data.text).trim();
           if (transcript) {
             console.log('Voice transcript:', transcript);
-            if(transcriptEl) transcriptEl.innerText = transcript;
-            
+            if (transcriptEl) transcriptEl.innerText = transcript;
+
             showToast('🎤 ' + transcript, 'info', 1200);
           } else {
             console.log('Voice processed but empty (silence or background noise)');
-            if(transcriptEl && transcriptEl.innerText.startsWith('Listening')) {
-               transcriptEl.innerText = '(Hearing silence...)';
+            if (transcriptEl && transcriptEl.innerText.startsWith('Listening')) {
+              transcriptEl.innerText = '(Hearing silence...)';
             }
           }
           const match = voiceMatchSlide(transcript);
@@ -1682,7 +1772,7 @@ function startThumbDrag(startEvt, srcIdx) {
   document.body.appendChild(cover);
 
   function clearHighlights() {
-    getThumbs().forEach(t => t.classList.remove('dnd-target-above','dnd-target-below'));
+    getThumbs().forEach(t => t.classList.remove('dnd-target-above', 'dnd-target-below'));
   }
 
   function onMove(ev) {
@@ -1693,7 +1783,7 @@ function startThumbDrag(startEvt, srcIdx) {
     for (let i = 0; i < thumbs.length; i++) {
       const r = thumbs[i].getBoundingClientRect();
       if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
-        hoverIdx  = i;
+        hoverIdx = i;
         hoverHalf = ev.clientY < (r.top + r.height / 2) ? 'above' : 'below';
         break;
       }
@@ -1708,9 +1798,9 @@ function startThumbDrag(startEvt, srcIdx) {
     // Live-move in slides[]
     const moved = slides.splice(liveIdx, 1)[0];
     slides.splice(targetIdx, 0, moved);
-    if      (currentIdx === liveIdx)                               currentIdx = targetIdx;
-    else if (currentIdx > liveIdx  && currentIdx <= targetIdx)    currentIdx--;
-    else if (currentIdx < liveIdx  && currentIdx >= targetIdx)    currentIdx++;
+    if (currentIdx === liveIdx) currentIdx = targetIdx;
+    else if (currentIdx > liveIdx && currentIdx <= targetIdx) currentIdx--;
+    else if (currentIdx < liveIdx && currentIdx >= targetIdx) currentIdx++;
     liveIdx = targetIdx;
 
     // Lightweight re-render of just the list (no preview reload)
@@ -1719,13 +1809,13 @@ function startThumbDrag(startEvt, srcIdx) {
 
     // Auto-scroll
     const lr = list.getBoundingClientRect();
-    if (ev.clientY < lr.top    + 40) list.scrollTop -= 10;
+    if (ev.clientY < lr.top + 40) list.scrollTop -= 10;
     if (ev.clientY > lr.bottom - 40) list.scrollTop += 10;
   }
 
   function onUp() {
     document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup',   onUp);
+    document.removeEventListener('mouseup', onUp);
     cover.remove();
     clearHighlights();
     getThumbs().forEach(t => t.classList.remove('dnd-moving'));
@@ -1739,7 +1829,7 @@ function startThumbDrag(startEvt, srcIdx) {
   }
 
   document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup',   onUp);
+  document.addEventListener('mouseup', onUp);
 }
 
 // Lightweight list-only re-render (for live drag preview, no iframes reloaded)
@@ -1762,14 +1852,42 @@ function renderList() {
   });
 }
 
+function syncPresentFullVerseBtn(isSingle, show) {
+  const btn = document.getElementById('present-full-verse-btn');
+  if (!btn) return;
+  if (!show) {
+    btn.style.display = 'none';
+    btn.classList.remove('active');
+    btn.textContent = '⛶ Full Verse';
+    return;
+  }
+  btn.style.display = 'inline-block';
+  btn.classList.toggle('active', !!isSingle);
+  btn.textContent = isSingle ? '📄 Paged Verse' : '⛶ Full Verse';
+}
+
+function togglePresentFullVerse() {
+  const pif = document.getElementById('present-iframe');
+  if (!pif || !pif.contentWindow) return;
+  const win = pif.contentWindow;
+  if (typeof win.toggleFullPage === 'function') {
+    win.toggleFullPage();
+    syncPresentFullVerseBtn(!!win.isSinglePage, true);
+  }
+}
+
 function injectAutoFit(iframe) {
   // Attach only once per iframe element
   if (iframe._autoFitAttached) return;
   iframe._autoFitAttached = true;
   // Inject auto-fit into iframes that have verse-text (old or new vasanam slides)
-  iframe.addEventListener('load', function() {
+  iframe.addEventListener('load', function () {
     try {
+      const isPresentFrame = iframe.id === 'present-iframe';
+      if (isPresentFrame) syncPresentFullVerseBtn(false, false);
+
       const doc = iframe.contentDocument;
+      const win = iframe.contentWindow;
       if (!doc) return;
       const vt = doc.getElementById('vtext');
       const vw = doc.getElementById('vwrap');
@@ -1782,6 +1900,68 @@ function injectAutoFit(iframe) {
       if (!vw) vwEl.id = 'vwrap';
       const vr = doc.getElementById('vref') || doc.querySelector('.verse-ref');
       if (vr && !doc.getElementById('vref')) vr.id = 'vref';
+
+      // Support single-page full-verse toggle on legacy multi-page slides too
+      if (win && Array.isArray(win.pagesData) && win.pagesData.length > 1) {
+        const navCtrl = doc.querySelector('.nav-controls');
+        if (navCtrl && !doc.getElementById('fullPageBtn')) {
+          const style = doc.createElement('style');
+          style.textContent = '.nav-full-btn{width:auto!important;padding:0 1.2vh!important;border-radius:999px!important;font-size:1.5vh!important;letter-spacing:0.5px;}.nav-full-btn.active{background:rgba(255,255,255,0.35)!important;border-color:rgba(255,255,255,0.65)!important;}';
+          (doc.head || doc.body).appendChild(style);
+
+          const btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nav-btn nav-full-btn';
+          btn.id = 'fullPageBtn';
+          btn.textContent = 'Full';
+          btn.title = 'Show full verse in single page';
+          navCtrl.appendChild(btn);
+
+          if (typeof win.fullVerseText !== 'string') {
+            win.fullVerseText = win.pagesData.join(' ').replace(/\s+([,;])/g, '$1');
+          }
+          win.isSinglePage = false;
+          win.applyPageMode = function () {
+            const vtext = doc.getElementById('vtext');
+            const prev = doc.getElementById('prevBtn');
+            const next = doc.getElementById('nextBtn');
+            const indicator = doc.getElementById('pageIndicator');
+            const fullBtn = doc.getElementById('fullPageBtn');
+            if (win.isSinglePage) {
+              if (vtext) vtext.textContent = win.fullVerseText;
+              if (prev) prev.style.display = 'none';
+              if (next) next.style.display = 'none';
+              if (indicator) indicator.textContent = '1/1';
+              if (fullBtn) {
+                fullBtn.textContent = 'Pages';
+                fullBtn.classList.add('active');
+                fullBtn.title = 'Split verse into pages';
+              }
+            } else {
+              const idx = typeof win.currentPage === 'number' ? win.currentPage : 0;
+              if (vtext && win.pagesData.length > 0) vtext.textContent = win.pagesData[idx];
+              if (prev) prev.style.display = '';
+              if (next) next.style.display = '';
+              if (indicator) indicator.textContent = (idx + 1) + '/' + win.pagesData.length;
+              if (fullBtn) {
+                fullBtn.textContent = 'Full';
+                fullBtn.classList.remove('active');
+                fullBtn.title = 'Show full verse in single page';
+              }
+            }
+            if (typeof win.autoFit === 'function') win.autoFit();
+          };
+          win.toggleFullPage = function (e) {
+            if (e) e.stopPropagation();
+            win.isSinglePage = !win.isSinglePage;
+            win.applyPageMode();
+            if (isPresentFrame) syncPresentFullVerseBtn(win.isSinglePage, true);
+          };
+          btn.addEventListener('click', win.toggleFullPage);
+        }
+        if (isPresentFrame) syncPresentFullVerseBtn(!!win.isSinglePage, true);
+      }
+
       // Don't double-inject if already has autoFit
       if (doc.getElementById('_autofit_injected')) return;
       const s = doc.createElement('script');
@@ -1819,7 +1999,7 @@ function injectAutoFit(iframe) {
         window.addEventListener('resize', autoFit);
       `;
       doc.body.appendChild(s);
-    } catch(e) {}
+    } catch (e) { }
   });
 }
 
@@ -1902,7 +2082,7 @@ function renderEditor() {
     document.getElementById('s-color').value = s.color || '#f5d97a';
     document.getElementById('s-color-text').value = s.color || '#f5d97a';
     document.getElementById('s-layout').value = s.layout || 'center';
-    document.getElementById('s-font').value   = s.font   || 'Noto Serif Tamil';
+    document.getElementById('s-font').value = s.font || 'Noto Serif Tamil';
   }
 
   // Auto-switch tab based on slide type
@@ -2015,13 +2195,13 @@ function openDeleteRangeModal() {
   document.getElementById('delete-range-from').value = currentIdx + 1;
   document.getElementById('delete-range-to').value = currentIdx + 1;
   document.getElementById('delete-range-error').style.display = 'none';
-  
+
   // Show max slide count
   const maxInfo = document.getElementById('delete-range-max-info');
   if (maxInfo) {
     maxInfo.textContent = `(Max: ${slides.length})`;
   }
-  
+
   document.getElementById('delete-range-to').focus();
   document.getElementById('delete-range-to').select();
 }
@@ -2052,17 +2232,17 @@ function confirmDeleteRange() {
   // Convert to 0-based indices
   const startIndex = fromPos - 1;
   slides.splice(startIndex, count);
-  
+
   if (currentIdx >= slides.length) {
     currentIdx = Math.max(0, slides.length - 1);
   } else if (currentIdx >= startIndex && currentIdx < startIndex + count) {
     // If we're inside the deleted range, drop back to the start index (or end if it's the last ones)
     currentIdx = Math.min(startIndex, Math.max(0, slides.length - 1));
   }
-  
+
   closeDeleteRangeModal();
-  renderAll(); 
-  renderPreview(); 
+  renderAll();
+  renderPreview();
   renderEditor();
   scheduleSave();
   showToast(`Deleted ${count} slide(s).`);
@@ -2114,13 +2294,13 @@ function applyMedia() {
 function applySimple() {
   if (!slides.length) return;
   const s = slides[currentIdx];
-  s.type   = 'simple';
-  s.title  = document.getElementById('s-title').value;
-  s.body   = document.getElementById('s-body').value;
-  s.bg     = document.getElementById('s-bg').value;
-  s.color  = document.getElementById('s-color').value;
+  s.type = 'simple';
+  s.title = document.getElementById('s-title').value;
+  s.body = document.getElementById('s-body').value;
+  s.bg = document.getElementById('s-bg').value;
+  s.color = document.getElementById('s-color').value;
   s.layout = document.getElementById('s-layout').value;
-  s.font   = document.getElementById('s-font').value;
+  s.font = document.getElementById('s-font').value;
   bumpSlideRevision(s);
   updateThumb(currentIdx);       // refresh the one changed thumbnail
   renderPreview();
@@ -2151,7 +2331,7 @@ function chooseMediaFile() {
   if (picker) picker.click();
 }
 
-document.getElementById('media-file-input').addEventListener('change', function() {
+document.getElementById('media-file-input').addEventListener('change', function () {
   const file = this.files && this.files[0];
   if (!file) return;
 
@@ -2191,7 +2371,7 @@ function closeVasanamModal() {
 }
 function addVasanamSlide() {
   const text = document.getElementById('vs-text').value.trim();
-  const ref  = document.getElementById('vs-ref').value.trim();
+  const ref = document.getElementById('vs-ref').value.trim();
   if (!text) { alert('வசன உரை தேவை!'); return; }
   const id = Date.now() + Math.random();
   const slide = { id, type: 'html', name: ref || 'வசனம்', html: createAnimeVasanamHtml(text, ref, false), _rev: 0 };
@@ -2204,7 +2384,7 @@ function addVasanamSlide() {
 
 function addGoldenVasanamSlide() {
   const text = document.getElementById('vs-text').value.trim();
-  const ref  = document.getElementById('vs-ref').value.trim();
+  const ref = document.getElementById('vs-ref').value.trim();
   if (!text) { alert('வசன உரை தேவை!'); return; }
   const id = Date.now() + Math.random();
   const slide = { id, type: 'html', name: ref || 'வசனம்', html: createAnimeVasanamHtml(text, ref, false), _rev: 0 };
@@ -2237,7 +2417,7 @@ document.querySelectorAll('input[name="import-mode"]').forEach(radio => {
   radio.addEventListener('change', () => {
     const isAppend = document.getElementById('import-mode-append').checked;
     document.getElementById('import-opt-replace').style.borderColor = isAppend ? '#2a2a2e' : '#60a5fa';
-    document.getElementById('import-opt-append').style.borderColor  = isAppend ? '#60a5fa' : '#2a2a2e';
+    document.getElementById('import-opt-append').style.borderColor = isAppend ? '#60a5fa' : '#2a2a2e';
   });
 });
 
@@ -2246,7 +2426,7 @@ document.querySelectorAll('input[name="export-mode"]').forEach(radio => {
   radio.addEventListener('change', () => {
     const isRange = document.getElementById('export-mode-range').checked;
     document.getElementById('export-range-inputs').style.display = isRange ? 'flex' : 'none';
-    document.getElementById('export-opt-all').style.borderColor   = isRange ? '#2a2a2e' : '#34d399';
+    document.getElementById('export-opt-all').style.borderColor = isRange ? '#2a2a2e' : '#34d399';
     document.getElementById('export-opt-range').style.borderColor = isRange ? '#34d399' : '#2a2a2e';
     if (isRange) updateExportRangeInfo();
   });
@@ -2273,73 +2453,73 @@ document.getElementById('s-color-text').addEventListener('input', e => {
 // ══════════════════════════════════════════════════
 const bibleData = {
   // ── OLD TESTAMENT ──
-  "ஆதியாகமம்":        { chapters: 50,  versesPerChapter: [] },
-  "யாத்திராகமம்":      { chapters: 40,  versesPerChapter: [] },
-  "லேவியராகமம்":       { chapters: 27,  versesPerChapter: [] },
-  "எண்ணாகமம்":        { chapters: 36,  versesPerChapter: [] },
-  "உபாகமம்":          { chapters: 34,  versesPerChapter: [] },
-  "யோசுவா":           { chapters: 24,  versesPerChapter: [] },
-  "நியாயாதிபதிகள்":    { chapters: 21,  versesPerChapter: [] },
-  "ரூத்":             { chapters: 4,   versesPerChapter: [] },
-  "1 சாமுவேல்":       { chapters: 31,  versesPerChapter: [] },
-  "2 சாமுவேல்":       { chapters: 24,  versesPerChapter: [] },
-  "1 இராஜாக்கள்":     { chapters: 22,  versesPerChapter: [] },
-  "2 இராஜாக்கள்":     { chapters: 25,  versesPerChapter: [] },
-  "1 நாளாகமம்":       { chapters: 29,  versesPerChapter: [] },
-  "2 நாளாகமம்":       { chapters: 36,  versesPerChapter: [] },
-  "எஸ்றா":            { chapters: 10,  versesPerChapter: [] },
-  "நெகேமியா":         { chapters: 13,  versesPerChapter: [] },
-  "எஸ்தர்":           { chapters: 10,  versesPerChapter: [] },
-  "யோபு":             { chapters: 42,  versesPerChapter: [] },
-  "சங்கீதம்":          { chapters: 150, versesPerChapter: [] },
-  "நீதிமொழிகள்":       { chapters: 31,  versesPerChapter: [] },
-  "பிரசங்கி":          { chapters: 12,  versesPerChapter: [] },
-  "உன்னதப்பாட்டு":     { chapters: 8,   versesPerChapter: [] },
-  "ஏசாயா":            { chapters: 66,  versesPerChapter: [] },
-  "எரேமியா":          { chapters: 52,  versesPerChapter: [] },
-  "புலம்பல்":          { chapters: 5,   versesPerChapter: [] },
-  "எசேக்கியேல்":       { chapters: 48,  versesPerChapter: [] },
-  "தானியேல்":         { chapters: 12,  versesPerChapter: [] },
-  "ஓசேயா":            { chapters: 14,  versesPerChapter: [] },
-  "யோவேல்":           { chapters: 3,   versesPerChapter: [] },
-  "ஆமோஸ்":            { chapters: 9,   versesPerChapter: [] },
-  "ஒபதியா":           { chapters: 1,   versesPerChapter: [] },
-  "யோனா":             { chapters: 4,   versesPerChapter: [] },
-  "மீகா":             { chapters: 7,   versesPerChapter: [] },
-  "நாகூம்":            { chapters: 3,   versesPerChapter: [] },
-  "ஆபகூக்":           { chapters: 3,   versesPerChapter: [] },
-  "செப்பனியா":        { chapters: 3,   versesPerChapter: [] },
-  "ஆகாய்":            { chapters: 2,   versesPerChapter: [] },
-  "சகரியா":           { chapters: 14,  versesPerChapter: [] },
-  "மல்கியா":          { chapters: 4,   versesPerChapter: [] },
+  "ஆதியாகமம்": { chapters: 50, versesPerChapter: [] },
+  "யாத்திராகமம்": { chapters: 40, versesPerChapter: [] },
+  "லேவியராகமம்": { chapters: 27, versesPerChapter: [] },
+  "எண்ணாகமம்": { chapters: 36, versesPerChapter: [] },
+  "உபாகமம்": { chapters: 34, versesPerChapter: [] },
+  "யோசுவா": { chapters: 24, versesPerChapter: [] },
+  "நியாயாதிபதிகள்": { chapters: 21, versesPerChapter: [] },
+  "ரூத்": { chapters: 4, versesPerChapter: [] },
+  "1 சாமுவேல்": { chapters: 31, versesPerChapter: [] },
+  "2 சாமுவேல்": { chapters: 24, versesPerChapter: [] },
+  "1 இராஜாக்கள்": { chapters: 22, versesPerChapter: [] },
+  "2 இராஜாக்கள்": { chapters: 25, versesPerChapter: [] },
+  "1 நாளாகமம்": { chapters: 29, versesPerChapter: [] },
+  "2 நாளாகமம்": { chapters: 36, versesPerChapter: [] },
+  "எஸ்றா": { chapters: 10, versesPerChapter: [] },
+  "நெகேமியா": { chapters: 13, versesPerChapter: [] },
+  "எஸ்தர்": { chapters: 10, versesPerChapter: [] },
+  "யோபு": { chapters: 42, versesPerChapter: [] },
+  "சங்கீதம்": { chapters: 150, versesPerChapter: [] },
+  "நீதிமொழிகள்": { chapters: 31, versesPerChapter: [] },
+  "பிரசங்கி": { chapters: 12, versesPerChapter: [] },
+  "உன்னதப்பாட்டு": { chapters: 8, versesPerChapter: [] },
+  "ஏசாயா": { chapters: 66, versesPerChapter: [] },
+  "எரேமியா": { chapters: 52, versesPerChapter: [] },
+  "புலம்பல்": { chapters: 5, versesPerChapter: [] },
+  "எசேக்கியேல்": { chapters: 48, versesPerChapter: [] },
+  "தானியேல்": { chapters: 12, versesPerChapter: [] },
+  "ஓசேயா": { chapters: 14, versesPerChapter: [] },
+  "யோவேல்": { chapters: 3, versesPerChapter: [] },
+  "ஆமோஸ்": { chapters: 9, versesPerChapter: [] },
+  "ஒபதியா": { chapters: 1, versesPerChapter: [] },
+  "யோனா": { chapters: 4, versesPerChapter: [] },
+  "மீகா": { chapters: 7, versesPerChapter: [] },
+  "நாகூம்": { chapters: 3, versesPerChapter: [] },
+  "ஆபகூக்": { chapters: 3, versesPerChapter: [] },
+  "செப்பனியா": { chapters: 3, versesPerChapter: [] },
+  "ஆகாய்": { chapters: 2, versesPerChapter: [] },
+  "சகரியா": { chapters: 14, versesPerChapter: [] },
+  "மல்கியா": { chapters: 4, versesPerChapter: [] },
   // ── NEW TESTAMENT ──
-  "மத்தேயு":          { chapters: 28,  versesPerChapter: [] },
-  "மாற்கு":           { chapters: 16,  versesPerChapter: [] },
-  "லூக்கா":           { chapters: 24,  versesPerChapter: [] },
-  "யோவான்":           { chapters: 21,  versesPerChapter: [] },
+  "மத்தேயு": { chapters: 28, versesPerChapter: [] },
+  "மாற்கு": { chapters: 16, versesPerChapter: [] },
+  "லூக்கா": { chapters: 24, versesPerChapter: [] },
+  "யோவான்": { chapters: 21, versesPerChapter: [] },
   "அப்போஸ்தலருடைய நடபடிகள்": { chapters: 28, versesPerChapter: [] },
-  "ரோமர்":            { chapters: 16,  versesPerChapter: [] },
-  "1 கொரிந்தியர்":    { chapters: 16,  versesPerChapter: [] },
-  "2 கொரிந்தியர்":    { chapters: 13,  versesPerChapter: [] },
-  "கலாத்தியர்":       { chapters: 6,   versesPerChapter: [] },
-  "எபேசியர்":         { chapters: 6,   versesPerChapter: [] },
-  "பிலிப்பியர்":       { chapters: 4,   versesPerChapter: [] },
-  "கொலோசியர்":        { chapters: 4,   versesPerChapter: [] },
-  "1 தெசலோனிக்கேயர்": { chapters: 5,  versesPerChapter: [] },
-  "2 தெசலோனிக்கேயர்": { chapters: 3,  versesPerChapter: [] },
-  "1 தீமோத்தேயு":     { chapters: 6,   versesPerChapter: [] },
-  "2 தீமோத்தேயு":     { chapters: 4,   versesPerChapter: [] },
-  "தீத்து":           { chapters: 3,   versesPerChapter: [] },
-  "பிலேமோன்":         { chapters: 1,   versesPerChapter: [] },
-  "எபிரேயர்":         { chapters: 13,  versesPerChapter: [] },
-  "யாக்கோபு":         { chapters: 5,   versesPerChapter: [] },
-  "1 பேதுரு":         { chapters: 5,   versesPerChapter: [] },
-  "2 பேதுரு":         { chapters: 3,   versesPerChapter: [] },
-  "1 யோவான்":         { chapters: 5,   versesPerChapter: [] },
-  "2 யோவான்":         { chapters: 1,   versesPerChapter: [] },
-  "3 யோவான்":         { chapters: 1,   versesPerChapter: [] },
-  "யூதா":             { chapters: 1,   versesPerChapter: [] },
-  "வெளிப்படுத்தல்":    { chapters: 22,  versesPerChapter: [] },
+  "ரோமர்": { chapters: 16, versesPerChapter: [] },
+  "1 கொரிந்தியர்": { chapters: 16, versesPerChapter: [] },
+  "2 கொரிந்தியர்": { chapters: 13, versesPerChapter: [] },
+  "கலாத்தியர்": { chapters: 6, versesPerChapter: [] },
+  "எபேசியர்": { chapters: 6, versesPerChapter: [] },
+  "பிலிப்பியர்": { chapters: 4, versesPerChapter: [] },
+  "கொலோசியர்": { chapters: 4, versesPerChapter: [] },
+  "1 தெசலோனிக்கேயர்": { chapters: 5, versesPerChapter: [] },
+  "2 தெசலோனிக்கேயர்": { chapters: 3, versesPerChapter: [] },
+  "1 தீமோத்தேயு": { chapters: 6, versesPerChapter: [] },
+  "2 தீமோத்தேயு": { chapters: 4, versesPerChapter: [] },
+  "தீத்து": { chapters: 3, versesPerChapter: [] },
+  "பிலேமோன்": { chapters: 1, versesPerChapter: [] },
+  "எபிரேயர்": { chapters: 13, versesPerChapter: [] },
+  "யாக்கோபு": { chapters: 5, versesPerChapter: [] },
+  "1 பேதுரு": { chapters: 5, versesPerChapter: [] },
+  "2 பேதுரு": { chapters: 3, versesPerChapter: [] },
+  "1 யோவான்": { chapters: 5, versesPerChapter: [] },
+  "2 யோவான்": { chapters: 1, versesPerChapter: [] },
+  "3 யோவான்": { chapters: 1, versesPerChapter: [] },
+  "யூதா": { chapters: 1, versesPerChapter: [] },
+  "வெளிப்படுத்தல்": { chapters: 22, versesPerChapter: [] },
 };
 
 const tamilBibleBookNames = {
@@ -2416,7 +2596,7 @@ function renderBpBookList(filterStr = "") {
   const ul = document.getElementById('bp-book-list');
   ul.innerHTML = '';
   const lowerFilter = filterStr.toLowerCase().trim();
-  
+
   let results = [];
   let index = 0;
 
@@ -2436,7 +2616,7 @@ function renderBpBookList(filterStr = "") {
         // Exact prefix match gets the highest priority
         if (n.startsWith(lowerFilter) || e.startsWith(lowerFilter) || t.startsWith(lowerFilter)) {
           score = 0;
-        } 
+        }
         // Word boundary match gets second priority (e.g., "1 John" -> typing "j" matches "john")
         else {
           const words = fullSearch.split(/[\s\-]+/);
@@ -2457,7 +2637,7 @@ function renderBpBookList(filterStr = "") {
     // Standard alphabetical fuzzy sort inside the same matching tier
     const nameA = (a.meta.en || a.meta.tg || a.name).toLowerCase();
     const nameB = (b.meta.en || b.meta.tg || b.name).toLowerCase();
-    
+
     // Check if one exactly equals the filter string (exact match priority)
     if (nameA === lowerFilter && nameB !== lowerFilter) return -1;
     if (nameB === lowerFilter && nameA !== lowerFilter) return 1;
@@ -2506,7 +2686,7 @@ document.addEventListener('click', (e) => {
 
 (function bpInit() {
   renderBpBookList();
-  
+
   // Snap back invalid text on blur
   const displayInput = document.getElementById('bp-book-display');
   if (displayInput) {
@@ -2759,7 +2939,7 @@ function bpParseSpokenReference(transcriptRaw) {
   let tokenText = text
     .replace(/[:.-]/g, ' ')
     // Replace Tamil case markers loosely attached to numbers
-    .replace(/(க்கு|ல்|ில்|in|il|ku|kku|வது|ம்|th|ஆம்|aam)/g, ' ') 
+    .replace(/(க்கு|ல்|ில்|in|il|ku|kku|வது|ம்|th|ஆம்|aam)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -2878,7 +3058,7 @@ function bpApplyVoiceReference(ref, transcript) {
   // Otherwise, if they only said chapter but didn't say verse, reuse the old verse.
   let resolvedVerse = ref.verse !== undefined ? ref.verse : (_bpVerse || 1);
   if (ref.chapter !== undefined && ref.verse === undefined && ref.book !== _bpBook) {
-      resolvedVerse = 1;
+    resolvedVerse = 1;
   }
 
   const verseCount = ((data.versesPerChapter && data.versesPerChapter[chap - 1]) || 0);
@@ -3083,13 +3263,13 @@ function bpStopLocalAsrListen() {
   if (_bpLocalAsrRecorder) {
     try {
       if (_bpLocalAsrRecorder.state !== 'inactive') _bpLocalAsrRecorder.stop();
-    } catch (_) {}
+    } catch (_) { }
     _bpLocalAsrRecorder = null;
   }
 
   if (_bpLocalAsrStream) {
     _bpLocalAsrStream.getTracks().forEach(t => {
-      try { t.stop(); } catch (_) {}
+      try { t.stop(); } catch (_) { }
     });
     _bpLocalAsrStream = null;
   }
@@ -3232,7 +3412,7 @@ function bpOnVerseSearchKeydown(e) {
 
 function toggleBiblePanel() {
   const panel = document.getElementById('bible-panel');
-  const btn   = document.getElementById('btn-bible-panel');
+  const btn = document.getElementById('btn-bible-panel');
   const willOpen = !_bpOpen;
 
   // Intelligent override: only one right-side drawer should be open at a time.
@@ -3254,16 +3434,16 @@ function toggleBiblePanel() {
 
 function bpOnBookChange() {
   const bookName = document.getElementById('bp-book').value;
-  _bpBook    = bookName || null;
+  _bpBook = bookName || null;
   _bpChapter = null;
-  _bpVerse   = null;
-  const chapSel  = document.getElementById('bp-chapter');
+  _bpVerse = null;
+  const chapSel = document.getElementById('bp-chapter');
   const chapSearch = document.getElementById('bp-chapter-search');
   const verseSel = document.getElementById('bp-verse');
   const verseSearch = document.getElementById('bp-verse-search');
-  chapSel.innerHTML  = '<option value="">— அதிகாரம் —</option>';
+  chapSel.innerHTML = '<option value="">— அதிகாரம் —</option>';
   verseSel.innerHTML = '<option value="">— எல்லா வசனங்கள் —</option>';
-  verseSel.disabled  = true;
+  verseSel.disabled = true;
   if (chapSearch) {
     chapSearch.value = '';
     chapSearch.disabled = true;
@@ -3292,10 +3472,10 @@ function bpOnBookChange() {
 }
 
 function bpOnChapterChange() {
-  const chapSel  = document.getElementById('bp-chapter');
-  const chapNum  = parseInt(chapSel.value);
-  _bpChapter     = chapNum || null;
-  _bpVerse       = null;
+  const chapSel = document.getElementById('bp-chapter');
+  const chapNum = parseInt(chapSel.value);
+  _bpChapter = chapNum || null;
+  _bpVerse = null;
   const verseSel = document.getElementById('bp-verse');
   const chapSearch = document.getElementById('bp-chapter-search');
   const verseSearch = document.getElementById('bp-verse-search');
@@ -3308,10 +3488,10 @@ function bpOnChapterChange() {
     bpUpdatePreview();
     return;
   }
-  const data       = bibleData[_bpBook];
-  const content    = (data.content && data.content[chapNum]) || null;
-  const vpcArr     = data.versesPerChapter;
-  let verseCount   = (vpcArr && vpcArr[chapNum - 1]) || 0;
+  const data = bibleData[_bpBook];
+  const content = (data.content && data.content[chapNum]) || null;
+  const vpcArr = data.versesPerChapter;
+  let verseCount = (vpcArr && vpcArr[chapNum - 1]) || 0;
   if (!verseCount && content) verseCount = Object.keys(content).length;
   if (verseCount > 0) {
     for (let v = 1; v <= verseCount; v++) {
@@ -3322,7 +3502,7 @@ function bpOnChapterChange() {
     }
     verseSel.disabled = false;
     if (verseSearch) verseSearch.disabled = false;
-    
+
     // Auto-select verse 1 when chapter changes
     verseSel.value = 1;
     bpOnVerseChange();
@@ -3342,20 +3522,20 @@ function bpOnVerseChange() {
 
 function bpUpdatePreview() {
   const emptyEl = document.getElementById('bp-preview-empty');
-  const textEl  = document.getElementById('bp-preview-text');
-  const refEl   = document.getElementById('bp-preview-ref');
+  const textEl = document.getElementById('bp-preview-text');
+  const refEl = document.getElementById('bp-preview-ref');
   if (!_bpBook || !_bpChapter) {
     emptyEl.style.display = '';
-    textEl.style.display  = 'none';
-    refEl.style.display   = 'none';
+    textEl.style.display = 'none';
+    refEl.style.display = 'none';
     return;
   }
-  const data    = bibleData[_bpBook];
+  const data = bibleData[_bpBook];
   const content = (data.content && data.content[_bpChapter]) || null;
   let text = '', ref = `${_bpBook} ${_bpChapter}`;
   if (_bpVerse && content && content[_bpVerse]) {
     text = content[_bpVerse];
-    ref  = `${_bpBook} ${_bpChapter}:${_bpVerse}`;
+    ref = `${_bpBook} ${_bpChapter}:${_bpVerse}`;
   } else if (!_bpVerse && content) {
     text = Object.entries(content)
       .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
@@ -3365,15 +3545,15 @@ function bpUpdatePreview() {
     text = '(உள்ளடக்கம் இன்னும் சேர்க்கப்படவில்லை — Bible content will be added soon.)';
   }
   textEl.textContent = text;
-  refEl.textContent  = ref;
+  refEl.textContent = ref;
   emptyEl.style.display = 'none';
-  textEl.style.display  = '';
-  refEl.style.display   = '';
+  textEl.style.display = '';
+  refEl.style.display = '';
 }
 
 function _bpBuildSlideHtml(startFlipped = false) {
   const text = document.getElementById('bp-preview-text').textContent;
-  const ref  = document.getElementById('bp-preview-ref').textContent;
+  const ref = document.getElementById('bp-preview-ref').textContent;
   if (!text || text.includes('இன்னும் சேர்க்கப்படவில்லை')) return null;
   return createAnimeVasanamHtml(text, ref, startFlipped);
 }
@@ -3390,7 +3570,7 @@ function bpFsNav(dir) {
     const vpcArr = data.versesPerChapter;
     let count = (vpcArr && vpcArr[chap - 1]) || 0;
     if (!count && data.content && data.content[chap]) {
-        count = Object.keys(data.content[chap]).length;
+      count = Object.keys(data.content[chap]).length;
     }
     return count;
   }
@@ -3443,9 +3623,9 @@ function bpShowFullscreen(startFlipped = false) {
   const html = _bpBuildSlideHtml(startFlipped);
   if (!html) { showToast('Bible content not loaded yet — add verses first', 'error'); return; }
   const ref = document.getElementById('bp-preview-ref').textContent;
-  
+
   if (_bpOpen) toggleBiblePanel();
-  
+
   // Show overlay FIRST so the iframe has real dimensions when autoFit runs
   document.getElementById('bp-fs-prev').style.display = 'block';
   document.getElementById('bp-fs-next').style.display = 'block';
@@ -3461,16 +3641,16 @@ function bpAddAsSlide() {
   if (!_bpBook || !_bpChapter) { showToast('வசனம் தேர்ந்தெடுக்கவும்', 'error'); return; }
   const html = _bpBuildSlideHtml();
   if (!html) { showToast('Bible content not loaded yet — add verses first', 'error'); return; }
-  const ref   = document.getElementById('bp-preview-ref').textContent;
-  const slide = { 
-    id: Date.now() + Math.random(), 
-    type: 'html', 
-    name: ref, 
+  const ref = document.getElementById('bp-preview-ref').textContent;
+  const slide = {
+    id: Date.now() + Math.random(),
+    type: 'html',
+    name: ref,
     html,
     bookmarked: true, // ✅ Auto-bookmark Bible verses
     bibleBook: _bpBook,
     bibleChapter: _bpChapter,
-    bibleVerse: _bpVerse 
+    bibleVerse: _bpVerse
   };
   if (!slides.length) {
     slides.push(slide);
@@ -3572,7 +3752,7 @@ let _spHistoryServerChecked = false;
       if (typeof _spTrySilentHandleRestore === "function") {
         await _spTrySilentHandleRestore();
       }
-    } catch (e) {}
+    } catch (e) { }
   }, 300);
 })();
 
@@ -3580,9 +3760,9 @@ function spRenderTamilKeys() {
   const wrap = document.getElementById('sp-tamil-keys');
   if (!wrap) return;
   const combosWrap = document.getElementById('sp-tamil-combos');
-  const vowels = ['அ','ஆ','இ','ஈ','உ','ஊ','எ','ஏ','ஐ','ஒ','ஓ','ஔ','ஃ'];
-  const consonants = ['க','ங','ச','ஞ','ட','ண','த','ந','ப','ம','ய','ர','ல','வ','ழ','ள','ற','ன'];
-  const vowelMarks = ['','ா','ி','ீ','ு','ூ','ெ','ே','ை','ொ','ோ','ௌ','்'];
+  const vowels = ['அ', 'ஆ', 'இ', 'ஈ', 'உ', 'ஊ', 'எ', 'ஏ', 'ஐ', 'ஒ', 'ஓ', 'ஔ', 'ஃ'];
+  const consonants = ['க', 'ங', 'ச', 'ஞ', 'ட', 'ண', 'த', 'ந', 'ப', 'ம', 'ய', 'ர', 'ல', 'வ', 'ழ', 'ள', 'ற', 'ன'];
+  const vowelMarks = ['', 'ா', 'ி', 'ீ', 'ு', 'ூ', 'ெ', 'ே', 'ை', 'ொ', 'ோ', 'ௌ', '்'];
   if (combosWrap) combosWrap.style.display = 'none';
   const rows = [vowels, consonants];
   wrap.innerHTML = '';
@@ -3683,7 +3863,7 @@ function spPopulateList(keys) {
 
 function toggleSongPanel() {
   const panel = document.getElementById('song-panel');
-  const btn   = document.getElementById('btn-song-panel');
+  const btn = document.getElementById('btn-song-panel');
   const willOpen = !_spOpen;
 
   // Intelligent override: close Bible drawer before opening Song drawer.
@@ -3711,8 +3891,8 @@ function spOnSearch() {
     _spFilteredKeys = _spSongKeys.filter(id => {
       const s = songContent[id];
       return s.title.toLowerCase().includes(q)
-          || String(id).includes(q)
-          || (s.artist && s.artist.toLowerCase().includes(q));
+        || String(id).includes(q)
+        || (s.artist && s.artist.toLowerCase().includes(q));
     });
   }
   spPopulateList(_spFilteredKeys);
@@ -3736,14 +3916,14 @@ function spUpdatePreview() {
   const emptyEl = document.getElementById('sp-preview-empty');
   const titleEl = document.getElementById('sp-preview-title');
   const artistEl = document.getElementById('sp-preview-artist');
-  const textEl  = document.getElementById('sp-preview-text');
-  const refEl   = document.getElementById('sp-preview-ref');
+  const textEl = document.getElementById('sp-preview-text');
+  const refEl = document.getElementById('sp-preview-ref');
   if (_spSongId === null || !songContent[_spSongId]) {
     emptyEl.style.display = '';
     titleEl.style.display = 'none';
     artistEl.style.display = 'none';
-    textEl.style.display  = 'none';
-    refEl.style.display   = 'none';
+    textEl.style.display = 'none';
+    refEl.style.display = 'none';
     return;
   }
   const song = songContent[_spSongId];
@@ -3759,8 +3939,8 @@ function spUpdatePreview() {
   emptyEl.style.display = 'none';
   titleEl.style.display = '';
   artistEl.style.display = song.artist ? '' : 'none';
-  textEl.style.display  = '';
-  refEl.style.display   = '';
+  textEl.style.display = '';
+  refEl.style.display = '';
 }
 
 function _spBuildSlideHtml() {
@@ -3863,7 +4043,7 @@ function _spBuildPageHtml() {
   const escaped = cleaned
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\n/g, '<br>');
-  const artistLine = song.artist ? `<div style="font-size:10px;color:#6b6b75;margin-bottom:8px;">Artist: ${song.artist.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>` : '';
+  const artistLine = song.artist ? `<div style="font-size:10px;color:#6b6b75;margin-bottom:8px;">Artist: ${song.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : '';
   return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil&display=swap');
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -3880,7 +4060,7 @@ function _spBuildPageHtml() {
     .content { font-size: 11px; }
     .ref { text-align: right; color: #34d399; font-size: 9px; margin-top: 15px; padding-top: 8px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; }
   </style></head><body>
-    <h1>${song.title.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</h1>
+    <h1>${song.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
     ${artistLine}
     <div class="content">${escaped}</div>
     <div class="ref">Song #${_spSongId}</div>
@@ -3891,9 +4071,9 @@ function spShowFullscreen() {
   if (_spSongId === null) { showToast('பாடல் தேர்ந்தெடுக்கவும்', 'error'); return; }
   const html = _spBuildPageHtml();
   if (!html) { showToast('Song content not available', 'error'); return; }
-  
+
   if (_spOpen) toggleSongPanel();
-  
+
   const song = songContent[_spSongId];
   document.getElementById('bp-fs-prev').style.display = 'none';
   document.getElementById('bp-fs-next').style.display = 'none';
@@ -3993,7 +4173,7 @@ function spSetFsEditorMode(mode) {
   _spFsEditorMode = mode === 'new' ? 'new' : 'edit';
   const saveCurrentBtn = document.querySelector('.sp-fs-db-btn.save');
   if (saveCurrentBtn) saveCurrentBtn.style.display = _spFsEditorMode === 'new' ? 'none' : '';
-  
+
   const presentControls = document.getElementById('sp-fs-present-controls');
   const addSongBtn = document.getElementById('sp-fs-add-song-btn');
   const updateSongBtn = document.getElementById('sp-fs-update-song-btn');
@@ -4039,7 +4219,7 @@ async function spSaveNewSong() {
     // Successfully appended to the master JS file via SongSaver
     songContent[newId] = songData;
     showToast('✓ Song permanently saved to database!', 'success');
-    
+
     // Switch to this new song and change to edit mode to show Presentation bounds
     _spRefreshSongListAndSelect(newId);
     spSetFsEditorMode('edit');
@@ -4081,10 +4261,10 @@ async function spUpdateExistingSong() {
     // Successfully updated in the master JS file via SongSaver
     songContent[_spSongId] = songData;
     showToast('✓ Song specifically updated in database!', 'success');
-    
+
     // Refresh display
     _spRefreshSongListAndSelect(_spSongId);
-    
+
     // Optional: reload the preview
     const pf = document.getElementById('present-iframe');
     if (pf) pf.srcdoc = _spBuildPageHtml();
@@ -4199,10 +4379,10 @@ function spAddAsSlide() {
   if (!html) { showToast('Song content not available', 'error'); return; }
   const song = songContent[_spSongId];
   const name = `${song.title} (#${_spSongId})`;
-  const slide = { 
-    id: Date.now() + Math.random(), 
-    type: 'html', 
-    name, 
+  const slide = {
+    id: Date.now() + Math.random(),
+    type: 'html',
+    name,
     html,
     bookmarked: true  // Auto-bookmark song slide
   };
@@ -4217,7 +4397,7 @@ function spAddAsSlide() {
 //  SONG STAGING PANEL (split verses → queue → main slides)
 // ══════════════════════════════════════════════════
 let _spVerses = [];   // split verse texts for current song
-let _spQueue  = [];   // queued items: { text, name }
+let _spQueue = [];   // queued items: { text, name }
 
 function spEnsureHistoryLoaded() {
   if (_spHistoryBySong) return;
@@ -4300,7 +4480,7 @@ async function spTrySaveHistoryToServer() {
 function spPersistHistory() {
   try {
     localStorage.setItem(SP_HISTORY_STORAGE_KEY, JSON.stringify(_spHistoryBySong || {}));
-  } catch (_) {}
+  } catch (_) { }
   spTrySaveHistoryToServer();
 }
 
@@ -4526,10 +4706,10 @@ function _spRenderVerseList(verses) {
     div.innerHTML =
       '<div style="flex:1;"><span class="sp-fs-verse-text">' + _esc(preview).replace(/\n/g, '<br>') + '</span></div>' +
       '<div class="sp-fs-verse-ctrls">' +
-        '<div class="sp-tag-group"><input type="checkbox" id="sp-m-'+i+'" name="sp-auto-main" value="'+i+'" onclick="spToggleExclusiveTag(\'sp-auto-main\', this)"><label for="sp-m-'+i+'" class="lbl-m" title="Set as Main Chorus">M</label></div>' +
-        '<div class="sp-tag-group"><input type="checkbox" id="sp-s-'+i+'" name="sp-auto-sub" value="'+i+'" onclick="spToggleExclusiveTag(\'sp-auto-sub\', this)"><label for="sp-s-'+i+'" class="lbl-s" title="Set as Mid/Sub Chorus">m</label></div>' +
-        '<input type="number" id="sp-stz-'+i+'" class="sp-ord-in" min="1" placeholder="#" title="Stanza Order" onwheel="event.preventDefault(); this.blur();">' +
-        '<button class="sp-fs-verse-add" onclick="spQueueAdd(' + i + ')" title="Add to queue manually">➕</button>' +
+      '<div class="sp-tag-group"><input type="checkbox" id="sp-m-' + i + '" name="sp-auto-main" value="' + i + '" onclick="spToggleExclusiveTag(\'sp-auto-main\', this)"><label for="sp-m-' + i + '" class="lbl-m" title="Set as Main Chorus">M</label></div>' +
+      '<div class="sp-tag-group"><input type="checkbox" id="sp-s-' + i + '" name="sp-auto-sub" value="' + i + '" onclick="spToggleExclusiveTag(\'sp-auto-sub\', this)"><label for="sp-s-' + i + '" class="lbl-s" title="Set as Mid/Sub Chorus">m</label></div>' +
+      '<input type="number" id="sp-stz-' + i + '" class="sp-ord-in" min="1" placeholder="#" title="Stanza Order" onwheel="event.preventDefault(); this.blur();">' +
+      '<button class="sp-fs-verse-add" onclick="spQueueAdd(' + i + ')" title="Add to queue manually">➕</button>' +
       '</div>';
     container.appendChild(div);
   });
@@ -4569,7 +4749,7 @@ function _spPopulateVerses(song) {
 function spAutoGenerateQueue() {
   const mainInput = document.querySelector('input[name="sp-auto-main"]:checked');
   const subInput = document.querySelector('input[name="sp-auto-sub"]:checked');
-  
+
   const mainIdx = mainInput ? parseInt(mainInput.value, 10) : -1;
   const subIdx = subInput ? parseInt(subInput.value, 10) : -1;
   const customMainText = _spGetCustomChorusText('main');
@@ -4580,7 +4760,7 @@ function spAutoGenerateQueue() {
   // Gather all explicitly numbered stanzas
   let stanzas = [];
   for (let i = 0; i < _spVerses.length; i++) {
-    const numVal = parseInt(document.getElementById('sp-stz-'+i).value, 10);
+    const numVal = parseInt(document.getElementById('sp-stz-' + i).value, 10);
     if (!isNaN(numVal)) {
       stanzas.push({ idx: i, order: numVal });
     }
@@ -4613,12 +4793,12 @@ function spAutoGenerateQueue() {
   stanzas.forEach((stz, i) => {
     // Add the specific Stanza
     _spQueue.push({ text: _spVerses[stz.idx], name: 'Stanza ' + stz.order });
-    
+
     // Add Sub Chorus after stanza (but NOT after the last stanza)
     if (subText && i < stanzas.length - 1) {
       _spQueue.push({ text: subText, name: 'Sub Chorus' });
     }
-    
+
     // If there's no sub chorus, we interleave the main chorus between stanzas
     if (!subText && mainText && i < stanzas.length - 1) {
       _spQueue.push({ text: mainText, name: 'Main Chorus' });
@@ -4662,14 +4842,14 @@ function _spRenderQueue() {
     const preview = item.text.length > 60 ? item.text.slice(0, 60).replace(/\n/g, ' ') + '…' : item.text.replace(/\n/g, ' ');
     el.innerHTML =
       '<div class="sp-fs-item-row">' +
-        '<span class="sp-fs-item-name">' + _esc(preview) + '</span>' +
-        '<div class="sp-fs-item-btns">' +
-          '<button onclick="spQueueMove(' + i + ',-1)" title="Move up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
-          '<button onclick="spQueueMove(' + i + ',1)" title="Move down"' + (i === _spQueue.length - 1 ? ' disabled' : '') + '>▼</button>' +
-          '<button class="sp-fs-edit" onclick="spQueueEdit(' + i + ')" title="Edit">✎</button>' +
-          '<button onclick="spQueueCopy(' + i + ')" title="Copy">⧉</button>' +
-          '<button class="sp-fs-remove" onclick="spQueueRemove(' + i + ')" title="Remove">✕</button>' +
-        '</div>' +
+      '<span class="sp-fs-item-name">' + _esc(preview) + '</span>' +
+      '<div class="sp-fs-item-btns">' +
+      '<button onclick="spQueueMove(' + i + ',-1)" title="Move up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button onclick="spQueueMove(' + i + ',1)" title="Move down"' + (i === _spQueue.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button class="sp-fs-edit" onclick="spQueueEdit(' + i + ')" title="Edit">✎</button>' +
+      '<button onclick="spQueueCopy(' + i + ')" title="Copy">⧉</button>' +
+      '<button class="sp-fs-remove" onclick="spQueueRemove(' + i + ')" title="Remove">✕</button>' +
+      '</div>' +
       '</div>';
     container.appendChild(el);
   });
@@ -4748,17 +4928,17 @@ function spCommitQueueToMain(queueItems, clearCurrentQueue = true) {
   const song = songContent[_spSongId];
   const songName = song ? song.title : 'Song';
   const songSlideBg = 'linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%)';
-  
+
   // Generate unique song group ID for this batch of slides
   const songGroupId = 'song_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-  
+
   sourceQueue.forEach((item, i) => {
     const ref = songName + '  (Song #' + _spSongId + ')';
     const html = createSongLyricSlideHtml(item.text, ref, songSlideBg, '#f8fafc');
-    const slide = { 
-      id: Date.now() + Math.random(), 
-      type: 'html', 
-      name: songName + ' - ' + (i + 1), 
+    const slide = {
+      id: Date.now() + Math.random(),
+      type: 'html',
+      name: songName + ' - ' + (i + 1),
       html,
       bookmarked: i === 0,  // Auto-bookmark first slide only
       songGroupId: songGroupId,  // Link all slides in this song together
@@ -4809,7 +4989,7 @@ async function releaseWakeLock() {
 // Re-acquire if the page regains visibility while presenting
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' &&
-      document.getElementById('present-overlay').classList.contains('active')) {
+    document.getElementById('present-overlay').classList.contains('active')) {
     acquireWakeLock();
   }
 });
@@ -4860,7 +5040,7 @@ async function showRemoteModalOnce() {
   if (typeof AI_CONFIG !== 'undefined' && AI_CONFIG.enablePhoneRemote === false) {
     return; // Feature disabled, don't show QR modal
   }
-  
+
   if (_remoteModalShown) return;
   _remoteModalShown = true;
   const modal = document.getElementById('remote-modal');
@@ -4941,13 +5121,13 @@ function openCurrentSlideInBible() {
 function setPresentFrameHtml(html, force = false) {
   const pif = document.getElementById('present-iframe');
   if (!pif) return;
-  
+
   // Validate that html is not empty or invalid
   if (!html || typeof html !== 'string' || html.trim() === '') {
     console.warn('Attempted to set empty or invalid HTML to presentation iframe');
     return;
   }
-  
+
   if (!force && pif._lastSrcdoc === html) return;
   pif._lastSrcdoc = html;
   pif.srcdoc = html;
@@ -4961,13 +5141,13 @@ function showPresentSlide() {
 
   const pif = document.getElementById('present-iframe');
   injectAutoFit(pif);
-  
+
   // Validate presentIdx before using it
   if (typeof presentIdx !== 'number' || presentIdx < 0 || presentIdx >= slides.length) {
     console.error('showPresentSlide called with invalid presentIdx:', presentIdx);
     return;
   }
-  
+
   const html = getPresentHtml(presentIdx);
   setPresentFrameHtml(html);
   const ind = document.getElementById('present-indicator');
@@ -5027,32 +5207,32 @@ function renderSongNavBar() {
   const navBar = document.getElementById('song-nav-bar');
   const titleEl = document.getElementById('song-nav-title');
   const slidesEl = document.getElementById('song-nav-slides');
-  
+
   if (!navBar || !titleEl || !slidesEl) {
     console.warn('renderSongNavBar: Missing required DOM elements');
     return;
   }
-  
+
   // Validate presentIdx
   if (typeof presentIdx !== 'number' || presentIdx < 0 || presentIdx >= slides.length) {
     console.warn('renderSongNavBar: Invalid presentIdx:', presentIdx);
     navBar.style.display = 'none';
     return;
   }
-  
+
   const currentSlide = slides[presentIdx];
-  
+
   // Hide nav bar if current slide is not part of a song group
   if (!currentSlide || !currentSlide.songGroupId) {
     navBar.style.display = 'none';
     return;
   }
-  
+
   // Show nav bar and populate with song group slides
   navBar.style.display = 'block';
   const groupId = currentSlide.songGroupId;
   const groupName = currentSlide.songGroupName || 'Song';
-  
+
   // Find all slides in this song group
   const groupSlides = [];
   slides.forEach((s, idx) => {
@@ -5060,40 +5240,40 @@ function renderSongNavBar() {
       groupSlides.push({ slide: s, index: idx });
     }
   });
-  
+
   // Sort by songGroupIndex to maintain correct order
   groupSlides.sort((a, b) => {
     const aIdx = typeof a.slide.songGroupIndex === 'number' ? a.slide.songGroupIndex : 0;
     const bIdx = typeof b.slide.songGroupIndex === 'number' ? b.slide.songGroupIndex : 0;
     return aIdx - bIdx;
   });
-  
+
   // Update title
   titleEl.textContent = `🎵 ${groupName} (${groupSlides.length} slides)`;
-  
+
   // Render slide thumbnails
   slidesEl.innerHTML = '';
   groupSlides.forEach(({ slide, index }) => {
     const item = document.createElement('div');
     item.className = 'song-nav-slide' + (index === presentIdx ? ' active' : '');
-    
+
     const num = document.createElement('div');
     num.className = 'song-nav-slide-num';
     const groupPos = typeof slide.songGroupIndex === 'number' ? slide.songGroupIndex + 1 : '?';
     num.textContent = `${groupPos}. ${slide.name || 'Slide ' + (index + 1)}`;
-    
+
     const preview = document.createElement('div');
     preview.className = 'song-nav-slide-preview';
     // Extract actual lyrics from the HTML content
     const lyricsPreview = extractLyricsFromSongHtml(slide.html);
     preview.textContent = lyricsPreview || slide.name || 'Song Slide';
-    
+
     item.appendChild(num);
     item.appendChild(preview);
     item.addEventListener('click', () => {
       presentJumpTo(index);
     });
-    
+
     slidesEl.appendChild(item);
   });
 }
@@ -5101,32 +5281,32 @@ function renderSongNavBar() {
 // Helper function to extract lyrics preview from song slide HTML
 function extractLyricsFromSongHtml(html) {
   if (!html || typeof html !== 'string') return '';
-  
+
   // Create a temporary div to parse HTML
   const temp = document.createElement('div');
   temp.innerHTML = html;
-  
+
   // Try to find the lyrics element (common ID in song slides)
   let lyricsEl = temp.querySelector('#lyrics') || temp.querySelector('.verse-text') || temp.querySelector('.lyrics');
-  
+
   if (lyricsEl) {
     return lyricsEl.textContent.trim().substring(0, 150);
   }
-  
+
   // Fallback: extract all text and clean it up
   const allText = temp.textContent || '';
   const cleaned = allText
     .replace(/\s+/g, ' ')
     .trim()
     .substring(0, 150);
-  
+
   return cleaned;
 }
 
 function presentJumpTo(idx) {
   if (idx < 0 || idx >= slides.length) return;
   if (presentIdx === idx) return;
-  
+
   const fromIdx = presentIdx;
   applySlideTransition(() => {
     addToNavHistory(fromIdx);
@@ -5147,12 +5327,12 @@ function showGotoInput() {
   const inp = document.getElementById('present-goto-input');
   inp.focus();
   inp.select();
-  inp.addEventListener('keydown', function(e) {
+  inp.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { goToSlide(this.value); e.stopPropagation(); }
     else if (e.key === 'Escape') { restoreIndicator(); e.stopPropagation(); }
     else { e.stopPropagation(); }
   });
-  inp.addEventListener('blur', function() { restoreIndicator(); });
+  inp.addEventListener('blur', function () { restoreIndicator(); });
 }
 
 function restoreIndicator() {
@@ -5172,7 +5352,7 @@ function goToSlide(val) {
     }
     return;
   }
-  
+
   const fromIdx = presentIdx;
   applySlideTransition(() => {
     addToNavHistory(fromIdx);
@@ -5185,18 +5365,18 @@ function goToSlide(val) {
 
 function presentGoBack() {
   console.log(`[presentGoBack] History length: ${_navHistory.length}, History: [${_navHistory.join(', ')}]`);
-  
+
   if (_navHistory.length === 0) return;
-  
+
   // Pop the previous position from history
   const prevIdx = _navHistory.pop();
   console.log(`[presentGoBack] Popped ${prevIdx} from history, going back from ${presentIdx}`);
-  
+
   if (prevIdx === null || prevIdx === undefined || prevIdx < 0 || prevIdx >= slides.length) {
     console.error(`[presentGoBack] Invalid prevIdx: ${prevIdx}`);
     return;
   }
-  
+
   // Cancel any pending forward navigation
   if (_presentNavTimer) {
     console.log(`[presentGoBack] Cancelling pending forward navigation`);
@@ -5205,7 +5385,7 @@ function presentGoBack() {
     _presentNavQueued = null;
     _navSequenceStart = null;
   }
-  
+
   // Navigate back immediately (no debounce for back navigation)
   applySlideTransition(() => {
     // Don't add current position to history when going back
@@ -5263,21 +5443,21 @@ function applySlideTransition(callback) {
 
   _transitionInProgress = true;
   const transition = getRandomTransition();
-  
+
   // Remove any existing transition classes
   pif.className = '';
-  
+
   // Apply exit animation
   pif.classList.add(`transition-${transition}-out`);
-  
+
   // Wait for exit animation to complete, then load new slide
   setTimeout(() => {
     if (callback) callback();
-    
+
     // Apply enter animation
     pif.className = '';
     pif.classList.add(`transition-${transition}-in`);
-    
+
     // Clean up after enter animation
     setTimeout(() => {
       pif.className = '';
@@ -5314,7 +5494,7 @@ function presentNavImmediate(dir) {
   const fromIdx = presentIdx;
   const target = presentIdx + dir;
   if (target < 0 || target >= slides.length) return;
-  
+
   applySlideTransition(() => {
     addToNavHistory(fromIdx);
     presentIdx = target;
@@ -5397,20 +5577,20 @@ function toggleRainbowEffect() {
 
 function presentNav(dir) {
   if (!ensurePresentIndex()) return;
-  
+
   // Calculate target based on queued position or current position
   const base = (_presentNavQueued !== null ? _presentNavQueued : presentIdx);
   const target = base + dir;
   if (target < 0 || target >= slides.length) return;
-  
+
   console.log(`[presentNav] dir=${dir}, base=${base}, target=${target}, presentIdx=${presentIdx}, queued=${_presentNavQueued}`);
-  
+
   // Capture the ORIGINAL starting position for the first press in a sequence
   if (_navSequenceStart === null) {
     _navSequenceStart = presentIdx;
     console.log(`[presentNav] Starting new sequence from ${_navSequenceStart}`);
   }
-  
+
   _presentNavQueued = target;
 
   const veil = document.getElementById('transition-veil');
@@ -5421,14 +5601,14 @@ function presentNav(dir) {
   _presentNavTimer = setTimeout(() => {
     const startPos = _navSequenceStart;
     const targetPos = _presentNavQueued;
-    
+
     console.log(`[presentNav] Executing: ${startPos} -> ${targetPos}`);
-    
+
     // Clear navigation sequence state
     _navSequenceStart = null;
     _presentNavQueued = null;
     _presentNavTimer = null;
-    
+
     // Perform the navigation
     applySlideTransition(() => {
       // Add history for starting position
@@ -5436,13 +5616,13 @@ function presentNav(dir) {
         console.log(`[presentNav] Adding ${startPos} to history`);
         addToNavHistory(startPos);
       }
-      
+
       presentIdx = targetPos;
       console.log(`[presentNav] presentIdx now = ${presentIdx}`);
       showPresentSlide();
       updateBackBtn();
     });
-    
+
     setTimeout(() => {
       if (veil) veil.classList.remove('flash');
     }, 200);
@@ -5497,7 +5677,7 @@ function spShowTempSlidesFromText(textItems, songName) {
 
 function exitPresent() {
   const overlay = document.getElementById('present-overlay');
-  
+
   // If we are currently in bible full screen but were doing a slideshow
   if (overlay.classList.contains('bible-fs') && typeof presentIdx === 'number' && presentIdx >= 0) {
     overlay.classList.remove('bible-fs');
@@ -5514,13 +5694,13 @@ function exitPresent() {
     currentIdx = _tempBackupIdx;
     _tempBackupSlides = null;
     _tempBackupIdx = -1;
-    
+
     // Return back to the Song Panel presentation mode instead of full exit
     overlay.classList.add('panel-fs');
     presentIdx = null;
     _navHistory = []; // Clear navigation history
     updateBackBtn();
-    
+
     const pif = document.getElementById('present-iframe');
     if (_spSongId !== null && typeof _spBuildPageHtml === 'function') {
       const html = _spBuildPageHtml();
@@ -5533,7 +5713,7 @@ function exitPresent() {
       setPresentFrameHtml(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden}body{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0b0f26 0%,#111936 52%,#1a2647 100%);color:#f8fafc;font-family:'Noto Serif Tamil','Nirmala UI',serif;padding:4vw}.box{text-align:center;max-width:900px}h1{font-size:48px;line-height:1.25;color:#7dd3fc;margin-bottom:12px}p{font-size:26px;line-height:1.7;opacity:0.92}<\/style></head><body><div class="box"><h1>➕ New Song</h1><p>Use the editor on the right panel.</p></div></body></html>`, true);
       document.getElementById('present-indicator').textContent = 'New Song';
     }
-    
+
     releaseWakeLock();
     return;
   }
@@ -5548,7 +5728,7 @@ function exitPresent() {
   renderPresentBookmarks();
   presentIdx = null; // Clear presentIdx when fully pushed out
   releaseWakeLock();
-  
+
   // Turn off floating church name if active
   if (_floatingChurchActive) {
     toggleFloatingChurchName();
@@ -5613,8 +5793,8 @@ function handlePresentHotkeys(e) {
   const target = e.target || document.activeElement;
   if (_isEditableTarget(target)) {
     if (e.key === 'Escape') {
-       if (typeof target.blur === 'function') target.blur();
-       return;
+      if (typeof target.blur === 'function') target.blur();
+      return;
     }
     return;
   }
@@ -5735,10 +5915,10 @@ function handleRemoteCommand(cmd, arg) {
       const tempSlides = arg.queue.map((item, i) => {
         const refName = (item.name ? (songName + ' - ' + item.name) : songName);
         const html = createSongLyricSlideHtml(item.text, refName, songSlideBg, '#f8fafc');
-        return { 
-          id: Date.now() + Math.random(), 
-          type: 'html', 
-          name: songName + ' - ' + (i + 1), 
+        return {
+          id: Date.now() + Math.random(),
+          type: 'html',
+          name: songName + ' - ' + (i + 1),
           html,
           bookmarked: i === 0 // Bookmark first slide
         };
@@ -5897,7 +6077,7 @@ let _amenGraphicTimeout = null;
 function showAmenGraphics() {
   const container = document.getElementById('amen-graphic');
   if (!container) return;
-  
+
   if (_amenGraphicTimeout) clearTimeout(_amenGraphicTimeout);
   container.style.display = 'block';
 
@@ -6046,7 +6226,7 @@ let _fireworkGraphicTimeout = null;
 function showFireworksGraphics() {
   const container = document.getElementById('fireworks-graphic');
   if (!container) return;
-  
+
   if (_fireworkGraphicTimeout) clearTimeout(_fireworkGraphicTimeout);
   container.style.display = 'block';
   container.style.backdropFilter = 'blur(4px) saturate(1.15)';
@@ -6501,7 +6681,7 @@ function showClapGraphics() {
   if (!container) return;
   const clapGifUrl = new URL('Html Untouched/dynamicclap.gif', window.location.href).href;
   const clapStickerUrl = new URL('Html Untouched/clapgif_white_eyes.gif', window.location.href).href;
-  
+
   if (_clapGraphicTimeout) clearTimeout(_clapGraphicTimeout);
   if (_clapGraphicInterval) clearInterval(_clapGraphicInterval);
 
@@ -6698,7 +6878,7 @@ draw();
     <img id="clap-sticker-overlay" src="${clapStickerUrl}" alt="clap sticker" style="position:absolute;left:50%;top:27%;transform:translate(-50%, -50%);width:min(340px,42vw);aspect-ratio:1/1;object-fit:contain;pointer-events:none;z-index:4;filter:drop-shadow(0 8px 26px rgba(0,0,0,0.45)); animation: clapPulse 0.95s infinite alternate;" />`;
   const frame = document.getElementById('clap-graphic-frame');
   if (frame) frame.srcdoc = html;
-  
+
   // Add animation style if not exists
   if (!document.getElementById('clap-pulse-style')) {
     const style = document.createElement('style');
@@ -6714,41 +6894,41 @@ draw();
 }
 
 function synthesizeClap() {
-    try {
-        if (!window._audioCtx) window._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (window._audioCtx.state === 'suspended') window._audioCtx.resume();
-        const time = window._audioCtx.currentTime;
-        
-        const bufferSize = window._audioCtx.sampleRate * 0.15; // 150ms buffer
-        const buffer = window._audioCtx.createBuffer(1, bufferSize, window._audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            data[i] = Math.random() * 2 - 1; // white noise
-        }
-        
-        const noise = window._audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        
-        // Bandpass to make it sound like a clap instead of pure static
-        const filter = window._audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1000;
-        filter.Q.value = 1.2;
+  try {
+    if (!window._audioCtx) window._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (window._audioCtx.state === 'suspended') window._audioCtx.resume();
+    const time = window._audioCtx.currentTime;
 
-        // Fast attack, exponential decay
-        const envelope = window._audioCtx.createGain();
-        envelope.gain.setValueAtTime(0, time);
-        envelope.gain.exponentialRampToValueAtTime(1, time + 0.01);
-        envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
-        
-        noise.connect(filter);
-        filter.connect(envelope);
-        envelope.connect(window._audioCtx.destination);
-        
-        noise.start(time);
-    } catch (e) {
-        console.log('Clap audio synthesis failed:', e);
+    const bufferSize = window._audioCtx.sampleRate * 0.15; // 150ms buffer
+    const buffer = window._audioCtx.createBuffer(1, bufferSize, window._audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1; // white noise
     }
+
+    const noise = window._audioCtx.createBufferSource();
+    noise.buffer = buffer;
+
+    // Bandpass to make it sound like a clap instead of pure static
+    const filter = window._audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1000;
+    filter.Q.value = 1.2;
+
+    // Fast attack, exponential decay
+    const envelope = window._audioCtx.createGain();
+    envelope.gain.setValueAtTime(0, time);
+    envelope.gain.exponentialRampToValueAtTime(1, time + 0.01);
+    envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+
+    noise.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(window._audioCtx.destination);
+
+    noise.start(time);
+  } catch (e) {
+    console.log('Clap audio synthesis failed:', e);
+  }
 }
 
 // ══════════════════════════════════════════════════
@@ -6777,18 +6957,18 @@ function toggleFloatingChurchName() {
   _floatingChurchActive = !_floatingChurchActive;
   const el = document.getElementById('floating-church-name');
   const backdrop = document.getElementById('floating-church-backdrop');
-  
+
   if (!el || !backdrop) {
     console.error('Floating church elements not found');
     return;
   }
-  
+
   if (_floatingChurchActive) {
     console.log('Activating floating church name');
     // Show backdrop and text
     backdrop.style.display = 'block';
     el.style.display = 'block';
-    
+
     // Wait for layout to calculate size
     setTimeout(() => {
       // Random starting position
@@ -6797,19 +6977,19 @@ function toggleFloatingChurchName() {
       const maxH = window.innerHeight - rect.height;
       _floatingChurchX = Math.random() * Math.max(100, maxW);
       _floatingChurchY = Math.random() * Math.max(100, maxH);
-      
+
       // CRITICAL: Set BOTH velocities to non-zero values
       const speedX = 1.2 + Math.random() * 0.8; // 1.2 to 2.0
       const speedY = 1.0 + Math.random() * 0.6; // 1.0 to 1.6
       _floatingChurchVX = Math.random() > 0.5 ? speedX : -speedX;
       _floatingChurchVY = Math.random() > 0.5 ? speedY : -speedY;
-      
+
       console.log('DVD Screensaver Started:', {
-        startPos: {x: _floatingChurchX.toFixed(1), y: _floatingChurchY.toFixed(1)},
-        velocity: {vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2)},
-        bounds: {maxW: maxW.toFixed(0), maxH: maxH.toFixed(0)}
+        startPos: { x: _floatingChurchX.toFixed(1), y: _floatingChurchY.toFixed(1) },
+        velocity: { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) },
+        bounds: { maxW: maxW.toFixed(0), maxH: maxH.toFixed(0) }
       });
-      
+
       animateFloatingChurch();
     }, 50);
   } else {
@@ -6826,22 +7006,22 @@ function toggleFloatingChurchName() {
 
 function animateFloatingChurch() {
   if (!_floatingChurchActive) return;
-  
+
   const el = document.getElementById('floating-church-name');
   if (!el) return;
-  
+
   // Get actual rendered dimensions every frame
   const rect = el.getBoundingClientRect();
   const maxW = window.innerWidth - rect.width;
   const maxH = window.innerHeight - rect.height;
-  
+
   // CRITICAL: Update BOTH X and Y position every frame
   _floatingChurchX += _floatingChurchVX;
   _floatingChurchY += _floatingChurchVY;
-  
+
   // DVD Screensaver bounce logic
   let bounced = false;
-  
+
   // Hit LEFT wall
   if (_floatingChurchX < 0) {
     _floatingChurchX = 0;
@@ -6866,15 +7046,15 @@ function animateFloatingChurch() {
     _floatingChurchVY = -Math.abs(_floatingChurchVY); // Bounce up
     bounced = true;
   }
-  
+
   if (bounced) {
-    console.log('BOUNCE! New velocity:', {vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2)});
+    console.log('BOUNCE! New velocity:', { vx: _floatingChurchVX.toFixed(2), vy: _floatingChurchVY.toFixed(2) });
   }
-  
+
   // Apply position to DOM
   el.style.left = Math.round(_floatingChurchX) + 'px';
   el.style.top = Math.round(_floatingChurchY) + 'px';
-  
+
   _floatingChurchAnimFrame = requestAnimationFrame(animateFloatingChurch);
 }
 
@@ -6909,10 +7089,10 @@ function animateFloatingChurch() {
   const STORAGE_KEY = 'presenter_sp_fs_sizes';
 
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) {}
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
 
   function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
   }
 
   // Restore saved sizes
@@ -7062,10 +7242,10 @@ function animateFloatingChurch() {
   const DEFAULT_LEFT = 180;
   const DEFAULT_RIGHT = 320;
 
-  const slideList   = document.getElementById('slide-list');
+  const slideList = document.getElementById('slide-list');
   const editorPanel = document.getElementById('editor-panel');
   const resizerLeft = document.getElementById('resizer-left');
-  const resizerRight= document.getElementById('resizer-right');
+  const resizerRight = document.getElementById('resizer-right');
 
   if (!slideList || !editorPanel || !resizerLeft || !resizerRight) return;
 
@@ -7073,10 +7253,10 @@ function animateFloatingChurch() {
   let _cachedEditorW = 0, _cachedSlideW = 0;
   function cacheWidths() {
     _cachedEditorW = editorPanel.offsetWidth;
-    _cachedSlideW  = slideList.offsetWidth;
+    _cachedSlideW = slideList.offsetWidth;
   }
-  function maxLeft()  { return window.innerWidth - _cachedEditorW - MIN_CENTER - 20; }
-  function maxRight() { return window.innerWidth - _cachedSlideW  - MIN_CENTER - 20; }
+  function maxLeft() { return window.innerWidth - _cachedEditorW - MIN_CENTER - 20; }
+  function maxRight() { return window.innerWidth - _cachedSlideW - MIN_CENTER - 20; }
 
   // ── Thumb scale updates (split: fast iframe scale vs heavier UI scale) ──
   function updateThumbScale() {
@@ -7093,19 +7273,19 @@ function animateFloatingChurch() {
   function saveSizes() {
     try {
       localStorage.setItem(STORAGE_KEY_PANELS, JSON.stringify({
-        left:  slideList.offsetWidth,
+        left: slideList.offsetWidth,
         right: editorPanel.offsetWidth
       }));
-    } catch (_) {}
+    } catch (_) { }
   }
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PANELS));
     if (saved) {
       const maxW = window.innerWidth * 0.6;
-      if (saved.left  >= MIN_LEFT  && saved.left  <= maxW) slideList.style.width   = saved.left  + 'px';
+      if (saved.left >= MIN_LEFT && saved.left <= maxW) slideList.style.width = saved.left + 'px';
       if (saved.right >= MIN_RIGHT && saved.right <= maxW) editorPanel.style.width = saved.right + 'px';
     }
-  } catch (_) {}
+  } catch (_) { }
   updateAllScales();
 
   // ── Shared rAF gate (one frame at a time) ──
@@ -7137,9 +7317,9 @@ function animateFloatingChurch() {
     function moveDrag(x) {
       let delta = x - startX;
       if (side === 'right') delta = -delta;
-      _pendingWidth  = Math.max(minW, Math.min(maxW, startW + delta));
+      _pendingWidth = Math.max(minW, Math.min(maxW, startW + delta));
       _pendingTarget = target;
-      _pendingSide   = side;
+      _pendingSide = side;
       if (!_rafId) _rafId = requestAnimationFrame(applyFrame);
     }
 
@@ -7192,7 +7372,7 @@ function animateFloatingChurch() {
     });
   }
 
-  setupResizer(resizerLeft,  slideList,   'left');
+  setupResizer(resizerLeft, slideList, 'left');
   setupResizer(resizerRight, editorPanel, 'right');
 
   // Debounced window resize handler
@@ -7218,17 +7398,17 @@ function animateFloatingChurch() {
     if (!container) return;
 
     let zoomLevels = {};
-    try { zoomLevels = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) {}
+    try { zoomLevels = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { }
 
     function saveZoom() {
-      try { localStorage.setItem(storageKey, JSON.stringify(zoomLevels)); } catch (_) {}
+      try { localStorage.setItem(storageKey, JSON.stringify(zoomLevels)); } catch (_) { }
     }
 
     // Walk up from event target to find a zoomable text field inside container
     function findZoomable(el) {
       while (el && el !== container) {
         if (el.tagName === 'TEXTAREA' ||
-            (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number'))) {
+          (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'number'))) {
           return el;
         }
         el = el.parentElement;
@@ -7328,14 +7508,14 @@ function animateFloatingChurch() {
   const MIN_W = 200;
 
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) {}
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) { }
 
   function persist() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { }
   }
 
   function setupDrawerResizer(panelId, resizerId, defaultW) {
-    const panel   = document.getElementById(panelId);
+    const panel = document.getElementById(panelId);
     const resizer = document.getElementById(resizerId);
     if (!panel || !resizer) return;
 
@@ -7428,5 +7608,5 @@ function animateFloatingChurch() {
   }
 
   setupDrawerResizer('bible-panel', 'bible-panel-resizer', '300px');
-  setupDrawerResizer('song-panel',  'song-panel-resizer',  'min(540px, 40vw)');
+  setupDrawerResizer('song-panel', 'song-panel-resizer', 'min(540px, 40vw)');
 })();
