@@ -3596,6 +3596,7 @@ function bpUpdatePreview() {
   emptyEl.style.display = 'none';
   textEl.style.display = '';
   refEl.style.display = '';
+  if (typeof _authUpdateVersionBars === 'function') _authUpdateVersionBars(_spSongId);
 }
 
 function _bpBuildSlideHtml(startFlipped = false) {
@@ -4094,6 +4095,9 @@ function spOnSongChange() {
     const song = songContent[_spSongId];
     document.getElementById('sp-picker-label').textContent = `#${_spSongId} — ${spFormatSongTitle(song)}`;
     document.getElementById('sp-picker').classList.add('collapsed');
+    if (typeof _authGetSongVersionState === 'function' && _authGetSongVersionState(_spSongId) === 'edited') {
+      showToast('✏️ Showing your edited version (switch to 🌐 Global anytime)', 'info', 3200);
+    }
   }
   spRenderHistoryForCurrentSong();
 }
@@ -4110,6 +4114,7 @@ function spUpdatePreview() {
     artistEl.style.display = 'none';
     textEl.style.display = 'none';
     refEl.style.display = 'none';
+    if (typeof _authUpdateVersionBars === 'function') _authUpdateVersionBars(null);
     return;
   }
   const song = songContent[_spSongId];
@@ -4127,6 +4132,7 @@ function spUpdatePreview() {
   artistEl.style.display = song.artist ? '' : 'none';
   textEl.style.display = '';
   refEl.style.display = '';
+  if (typeof _authUpdateVersionBars === 'function') _authUpdateVersionBars(_spSongId);
 }
 
 function _spBuildSlideHtml() {
@@ -4308,6 +4314,10 @@ function spShowFullscreen() {
   if (_spOpen) toggleSongPanel();
 
   const song = songContent[_spSongId];
+  if (typeof _authUpdateVersionBars === 'function') _authUpdateVersionBars(_spSongId);
+  if (typeof _authGetSongVersionState === 'function' && _authGetSongVersionState(_spSongId) === 'edited') {
+    showToast('✏️ Displaying your edited version', 'info', 3000);
+  }
   document.getElementById('bp-fs-prev').style.display = 'none';
   document.getElementById('bp-fs-next').style.display = 'none';
   const overlay = document.getElementById('present-overlay');
@@ -4408,7 +4418,7 @@ function spSetFsEditorMode(mode) {
   const saveCurrentBtn = document.querySelector('.sp-fs-db-btn.save');
   if (saveCurrentBtn) saveCurrentBtn.style.display = _spFsEditorMode === 'new' ? 'none' : '';
 
-  const canUserWrite = IS_ONLINE_HOSTED && !!_authCurrentUser;
+  const canUserWrite = !!_authCurrentUser;
   const canDbWrite = !IS_ONLINE_HOSTED || canUserWrite;
   const presentControls = document.getElementById('sp-fs-present-controls');
   const addSongBtn = document.getElementById('sp-fs-add-song-btn');
@@ -4439,15 +4449,33 @@ async function spSaveNewSong() {
   const highestId = Math.max(0, ...Object.keys(songContent).map(Number));
   const newId = highestId + 1;
 
-  if (IS_ONLINE_HOSTED) {
+  if (IS_ONLINE_HOSTED || _authCurrentUser) {
     if (!_authCurrentUser) {
       showToast('Login first to save your own songs.', 'info');
       return;
     }
-    _authSaveUserSong(_authCurrentUser, newId, songData);
-    songContent[newId] = songData;
-    showToast(`✓ Song saved to @${_authCurrentUser}!`, 'success');
-    _spRefreshSongListAndSelect(newId);
+    const normTitle = (songData.title || '').trim().toLowerCase();
+    const existingId = _spSongKeys.find(id => {
+      const s = songContent[id];
+      return s && (s.title || '').trim().toLowerCase() === normTitle;
+    });
+    const targetId = existingId !== undefined ? existingId : newId;
+    if (existingId !== undefined) {
+      if (!_authAddedSongIds.has(existingId) && !Object.prototype.hasOwnProperty.call(_masterSongBackup, String(existingId))) {
+        _masterSongBackup[String(existingId)] = Object.assign({}, songContent[existingId]);
+      }
+    } else {
+      _authAddedSongIds.add(targetId);
+    }
+    _authSaveUserSong(_authCurrentUser, targetId, songData, false);
+    songContent[targetId] = songData;
+    showToast(
+      existingId !== undefined
+        ? `✓ Updated existing song #${targetId} (no duplicate created)`
+        : '✓ Song saved to your account!',
+      'success'
+    );
+    _spRefreshSongListAndSelect(targetId);
     spSetFsEditorMode('edit');
     return;
   }
@@ -4490,12 +4518,12 @@ async function spUpdateExistingSong() {
   const songData = _spReadFsEditorSongInput();
   if (!songData) return;
 
-  if (IS_ONLINE_HOSTED) {
+  if (IS_ONLINE_HOSTED || _authCurrentUser) {
     if (!_authCurrentUser) {
       showToast('Login first to save your own song edits.', 'info');
       return;
     }
-    if (!confirm(`Save your personal edit for "${songData.title}" to @${_authCurrentUser}?`)) {
+    if (!confirm(`Save your personal edit for "${songData.title}" to your account?`)) {
       return;
     }
     if (!Object.prototype.hasOwnProperty.call(_masterSongBackup, String(_spSongId))) {
@@ -4503,7 +4531,7 @@ async function spUpdateExistingSong() {
     }
     _authSaveUserSong(_authCurrentUser, _spSongId, songData);
     songContent[_spSongId] = Object.assign({}, songContent[_spSongId], songData);
-    showToast(`✓ Song edit saved to @${_authCurrentUser}!`, 'success');
+    showToast('✓ Song edit saved to your account!', 'success');
     _spRefreshSongListAndSelect(_spSongId);
     const pf = document.getElementById('present-iframe');
     if (pf) pf.srcdoc = _spBuildPageHtml();
@@ -4742,7 +4770,7 @@ async function spTryLoadHistoryFromServer() {
 }
 
 async function spTrySaveHistoryToServer() {
-  if (IS_ONLINE_HOSTED) {
+  if (IS_ONLINE_HOSTED || _authCurrentUser) {
     if (_authCurrentUser) {
       _authSaveUserHistory(_authCurrentUser);
     }
@@ -8170,361 +8198,3 @@ draw();
     setupDrawerResizer('song-panel', 'song-panel-resizer', 'min(540px, 40vw)');
   })();
 
-  // ══════════════════════════════════════════════════
-  //  UI SALTED AUTH & PER-USER SONG / HISTORY STORAGE
-  // ══════════════════════════════════════════════════
-  const AUTH_USERS_KEY = 'bp_local_users_v1';
-  const AUTH_SESSION_KEY = 'bp_local_session_v1';
-  const AUTH_SONGS_PREFIX = 'bp_user_songs_v1_';
-  const AUTH_HISTORY_PREFIX = 'bp_user_history_v1_';
-
-  let _authCurrentUser = null;
-  let _authModalMode = 'login';
-  const _masterSongBackup = {};
-  const _authAddedSongIds = new Set();
-
-  function _authToHex(bytes) {
-    return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  function _authFromHex(hex) {
-    const out = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < out.length; i++) {
-      out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-    }
-    return out;
-  }
-
-  function _authGenerateSalt() {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    return _authToHex(bytes);
-  }
-
-  async function _authHashPassword(password, saltHex) {
-    const enc = new TextEncoder();
-    if (window.crypto && crypto.subtle) {
-      const key = await crypto.subtle.importKey(
-        'raw',
-        enc.encode(password),
-        'PBKDF2',
-        false,
-        ['deriveBits']
-      );
-      const bits = await crypto.subtle.deriveBits(
-        {
-          name: 'PBKDF2',
-          salt: _authFromHex(saltHex),
-          iterations: 100000,
-          hash: 'SHA-256'
-        },
-        key,
-        256
-      );
-      return _authToHex(new Uint8Array(bits));
-    }
-    // Fallback for non-secure contexts without crypto.subtle
-    let h = 2166136261;
-    const input = saltHex + ':' + password;
-    for (let i = 0; i < input.length; i++) {
-      h ^= input.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(16).padStart(8, '0');
-  }
-
-  function _authLoadUsers() {
-    try {
-      const raw = localStorage.getItem(AUTH_USERS_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function _authSaveUsers(users) {
-    try {
-      localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
-    } catch (_) { }
-  }
-
-  function _authLoadUserSongs(usernameKey) {
-    try {
-      const raw = localStorage.getItem(AUTH_SONGS_PREFIX + usernameKey);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function _authSaveUserSong(usernameKey, songId, songData) {
-    try {
-      const map = _authLoadUserSongs(usernameKey);
-      map[String(songId)] = {
-        title: String(songData.title || ''),
-        titleEn: String(songData.titleEn || ''),
-        artist: String(songData.artist || ''),
-        content: String(songData.content || ''),
-        updatedAt: Date.now()
-      };
-      localStorage.setItem(AUTH_SONGS_PREFIX + usernameKey, JSON.stringify(map));
-    } catch (_) { }
-  }
-
-  function _authSaveUserHistory(usernameKey) {
-    try {
-      localStorage.setItem(
-        AUTH_HISTORY_PREFIX + usernameKey,
-        JSON.stringify(spNormalizeHistoryMap(_spHistoryBySong))
-      );
-    } catch (_) { }
-  }
-
-  function _authLoadUserHistory(usernameKey) {
-    try {
-      const raw = localStorage.getItem(AUTH_HISTORY_PREFIX + usernameKey);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return spNormalizeHistoryMap(parsed);
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function _authUpdateUi() {
-    const wrap = document.getElementById('local-auth-wrap');
-    const signInBtn = document.getElementById('local-signin-btn');
-    const userPill = document.getElementById('local-user-pill');
-    const nameEl = document.getElementById('local-user-name');
-    if (!wrap) return;
-
-    const showAuthUi = IS_ONLINE_HOSTED || location.protocol === 'http:' || location.protocol === 'https:';
-    wrap.style.display = showAuthUi ? 'flex' : 'none';
-    if (!showAuthUi) return;
-
-    if (_authCurrentUser) {
-      if (signInBtn) signInBtn.style.display = 'none';
-      if (userPill) userPill.style.display = 'flex';
-      const users = _authLoadUsers();
-      const display = (users[_authCurrentUser] && users[_authCurrentUser].username) || _authCurrentUser;
-      if (nameEl) nameEl.textContent = '@' + display;
-    } else {
-      if (signInBtn) signInBtn.style.display = '';
-      if (userPill) userPill.style.display = 'none';
-    }
-    spSetFsEditorMode(_spFsEditorMode);
-  }
-
-  function _authRestoreMasterSongs() {
-    Object.keys(_masterSongBackup).forEach(key => {
-      const id = Number(key);
-      songContent[id] = _masterSongBackup[key];
-      delete _masterSongBackup[key];
-    });
-    _authAddedSongIds.forEach(id => {
-      delete songContent[id];
-    });
-    _authAddedSongIds.clear();
-    _spSongKeys = Object.keys(songContent).map(Number).sort((a, b) => a - b);
-    spOnSearch();
-    spUpdatePreview();
-  }
-
-  function _authActivateUser(usernameKey) {
-    _authRestoreMasterSongs();
-    _authCurrentUser = usernameKey;
-    localStorage.setItem(AUTH_SESSION_KEY, usernameKey);
-
-    const userSongs = _authLoadUserSongs(usernameKey);
-    let changed = false;
-    Object.keys(userSongs).forEach(key => {
-      const id = Number(key);
-      const data = userSongs[key];
-      if (Number.isNaN(id) || !data) return;
-      if (songContent[id]) {
-        if (!Object.prototype.hasOwnProperty.call(_masterSongBackup, String(id))) {
-          _masterSongBackup[String(id)] = Object.assign({}, songContent[id]);
-        }
-      } else {
-        _authAddedSongIds.add(id);
-      }
-      songContent[id] = {
-        title: String(data.title || ''),
-        titleEn: String(data.titleEn || ''),
-        artist: String(data.artist || ''),
-        content: String(data.content || '')
-      };
-      changed = true;
-    });
-
-    const userHistory = _authLoadUserHistory(usernameKey);
-    _spHistoryBySong = userHistory;
-    spRenderHistoryForCurrentSong();
-
-    if (changed) {
-      _spSongKeys = Object.keys(songContent).map(Number).sort((a, b) => a - b);
-      spOnSearch();
-      spUpdatePreview();
-      if (_spSongId !== null && songContent[_spSongId]) {
-        spSyncFsEditorFromCurrentSong();
-        _spPopulateVerses(songContent[_spSongId]);
-        const pf = document.getElementById('present-iframe');
-        const overlay = document.getElementById('present-overlay');
-        if (pf && overlay && overlay.classList.contains('panel-fs')) {
-          pf.srcdoc = _spBuildPageHtml();
-        }
-      }
-    }
-    _authUpdateUi();
-  }
-
-  function openAuthModal(mode = 'login') {
-    const modal = document.getElementById('auth-modal');
-    if (!modal) return;
-    setAuthModalMode(mode);
-    const errEl = document.getElementById('auth-error');
-    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-    modal.style.display = 'flex';
-    const uEl = document.getElementById('auth-username');
-    if (uEl) { uEl.focus(); uEl.select(); }
-  }
-
-  function closeAuthModal() {
-    const modal = document.getElementById('auth-modal');
-    if (modal) modal.style.display = 'none';
-  }
-
-  function setAuthModalMode(mode) {
-    _authModalMode = mode === 'signup' ? 'signup' : 'login';
-    const titleEl = document.getElementById('auth-modal-title');
-    const submitEl = document.getElementById('auth-submit-btn');
-    const tabLogin = document.getElementById('auth-tab-login');
-    const tabSignup = document.getElementById('auth-tab-signup');
-    const isSignup = _authModalMode === 'signup';
-    if (titleEl) titleEl.textContent = isSignup ? '🔐 Create Account' : '🔐 Sign In';
-    if (submitEl) submitEl.textContent = isSignup ? 'Create Account' : 'Login';
-    if (tabLogin) {
-      tabLogin.style.borderColor = isSignup ? '#2a2a2e' : '#34d399';
-      tabLogin.style.background = isSignup ? '#111827' : 'rgba(52,211,153,0.16)';
-      tabLogin.style.color = isSignup ? '#9ca3af' : '#6ee7b7';
-    }
-    if (tabSignup) {
-      tabSignup.style.borderColor = isSignup ? '#34d399' : '#2a2a2e';
-      tabSignup.style.background = isSignup ? 'rgba(52,211,153,0.16)' : '#111827';
-      tabSignup.style.color = isSignup ? '#6ee7b7' : '#9ca3af';
-    }
-  }
-
-  async function submitAuthModal() {
-    const uEl = document.getElementById('auth-username');
-    const pEl = document.getElementById('auth-password');
-    const errEl = document.getElementById('auth-error');
-    const showErr = msg => {
-      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-    };
-
-    const username = (uEl ? uEl.value : '').trim();
-    const password = pEl ? pEl.value : '';
-    const key = username.toLowerCase();
-
-    if (username.length < 3) { showErr('Username must be at least 3 characters.'); return; }
-    if (password.length < 4) { showErr('Password must be at least 4 characters.'); return; }
-
-    const users = _authLoadUsers();
-
-    if (_authModalMode === 'signup') {
-      if (users[key]) { showErr('Username already exists. Please login.'); return; }
-      const salt = _authGenerateSalt();
-      const hash = await _authHashPassword(password, salt);
-      users[key] = { username, salt, hash, createdAt: Date.now() };
-      _authSaveUsers(users);
-      _authActivateUser(key);
-      closeAuthModal();
-      showToast(`✓ Account @${username} created & signed in!`, 'success');
-    } else {
-      const rec = users[key];
-      if (!rec) { showErr('Account not found. Switch to Create Account.'); return; }
-      const hash = await _authHashPassword(password, rec.salt);
-      if (hash !== rec.hash) { showErr('Incorrect password.'); return; }
-      _authActivateUser(key);
-      closeAuthModal();
-      showToast(`✓ Signed in as @${rec.username}`, 'success');
-    }
-  }
-
-  function authSignOut() {
-    _authCurrentUser = null;
-    localStorage.removeItem(AUTH_SESSION_KEY);
-    _authRestoreMasterSongs();
-    _spHistoryBySong = null;
-    spEnsureHistoryLoaded();
-    spRenderHistoryForCurrentSong();
-    _authUpdateUi();
-    showToast('Signed out — master database restored', 'info');
-  }
-
-  function authExportUserBackup() {
-    if (!_authCurrentUser) return;
-    const users = _authLoadUsers();
-    const payload = {
-      version: 1,
-      user: users[_authCurrentUser] || { username: _authCurrentUser },
-      songs: _authLoadUserSongs(_authCurrentUser),
-      history: _authLoadUserHistory(_authCurrentUser)
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${_authCurrentUser}-presenter-backup.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    showToast('✓ Profile backup downloaded', 'success');
-  }
-
-  function authImportUserBackup(input) {
-    const file = input && input.files && input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(String(reader.result || '{}'));
-        if (!data.user || !data.user.username || !data.user.salt || !data.user.hash) {
-          showToast('Invalid profile backup file', 'error');
-          return;
-        }
-        const key = String(data.user.username).trim().toLowerCase();
-        const users = _authLoadUsers();
-        users[key] = data.user;
-        _authSaveUsers(users);
-        if (data.songs && typeof data.songs === 'object') {
-          localStorage.setItem(AUTH_SONGS_PREFIX + key, JSON.stringify(data.songs));
-        }
-        if (data.history && typeof data.history === 'object') {
-          localStorage.setItem(AUTH_HISTORY_PREFIX + key, JSON.stringify(spNormalizeHistoryMap(data.history)));
-        }
-        _authActivateUser(key);
-        closeAuthModal();
-        showToast(`✓ Imported & signed in as @${data.user.username}`, 'success');
-      } catch (_) {
-        showToast('Failed to read backup file', 'error');
-      } finally {
-        input.value = '';
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  (function authInit() {
-    if (IS_ONLINE_HOSTED) {
-      const fb = document.getElementById('footer-bar');
-      if (fb) fb.style.display = 'none';
-    }
-    const saved = localStorage.getItem(AUTH_SESSION_KEY);
-    const users = _authLoadUsers();
-    if (saved && users[saved] && (IS_ONLINE_HOSTED || location.protocol === 'http:' || location.protocol === 'https:')) {
-      _authActivateUser(saved);
-    } else {
-      _authUpdateUi();
-    }
-  })();

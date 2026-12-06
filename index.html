@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Slide Presenter</title>
   <!-- Offline-safe: no external font CDN needed -->
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261206">
 </head>
 
 <body>
@@ -51,15 +51,13 @@
     <button id="btn-song-panel" class="song-btn" onclick="toggleSongPanel()">🎵 பாடல் புத்தகம்</button>
     <button class="shortcuts-btn" onclick="openShortcutsModal()" title="View Keyboard Shortcuts">⌨ Shortcuts</button>
     <button class="shortcuts-btn" onclick="openSettingsModal()" title="Presenter Settings">⚙ Settings</button>
-    <div id="local-auth-wrap" style="display:none;align-items:center;gap:6px;">
+    <div id="local-auth-wrap" style="display:flex;align-items:center;gap:6px;">
       <button id="local-signin-btn" class="shortcuts-btn" onclick="openAuthModal('login')"
         title="Login or Sign up to save your own songs & history"
         style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">🔐 Login</button>
       <div id="local-user-pill" style="display:none;align-items:center;gap:6px;">
         <span id="local-user-name"
           style="font-size:11px;color:#6ee7b7;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-        <button class="shortcuts-btn" onclick="authExportUserBackup()" title="Download your songs & history backup"
-          style="padding:3px 7px;font-size:10px;">⬇ Backup</button>
         <button class="shortcuts-btn" onclick="authSignOut()" title="Sign out"
           style="padding:3px 8px;font-size:10px;">Sign out</button>
       </div>
@@ -463,6 +461,7 @@
       <div id="sp-song-preview">
         <div id="sp-preview-empty">பாடல் தேர்ந்தெடுக்கவும்</div>
         <div id="sp-preview-title" style="display:none;"></div>
+        <div id="sp-version-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:4px 0;"></div>
         <div id="sp-preview-artist" style="display:none;"></div>
         <div id="sp-preview-text" style="display:none;"></div>
         <div id="sp-preview-ref" style="display:none;"></div>
@@ -561,6 +560,7 @@
           <div id="sp-fs-header">
             <div id="sp-fs-title-text">Queue</div>
           </div>
+          <div id="sp-fs-version-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:0 12px 8px;"></div>
 
           <!-- Song Picker (Hidden by CSS) -->
           <div id="sp-fs-picker-wrap">
@@ -757,6 +757,15 @@
         <button onclick="closeAuthModal()"
           style="background:none;border:none;color:#9ca3af;font-size:18px;cursor:pointer;line-height:1;">✕</button>
       </div>
+      <div id="auth-google-section" style="display:none;flex-direction:column;align-items:center;gap:8px;">
+        <div id="auth-google-btn"></div>
+        <div id="auth-google-note" style="display:none;font-size:11px;color:#9ca3af;text-align:center;"></div>
+        <div style="width:100%;display:flex;align-items:center;gap:8px;color:#52525b;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">
+          <span style="flex:1;height:1px;background:#27272a;"></span>
+          <span>or</span>
+          <span style="flex:1;height:1px;background:#27272a;"></span>
+        </div>
+      </div>
       <div style="display:flex;gap:8px;">
         <button id="auth-tab-login" type="button" onclick="setAuthModalMode('login')"
           style="flex:1;padding:7px;border-radius:6px;border:1px solid #34d399;background:rgba(52,211,153,0.16);color:#6ee7b7;font-size:12px;font-weight:600;cursor:pointer;">Login</button>
@@ -773,12 +782,8 @@
       <div id="auth-error" style="display:none;font-size:11px;color:#f87171;"></div>
       <button id="auth-submit-btn" type="button" onclick="submitAuthModal()"
         style="padding:10px;border-radius:8px;border:none;background:#34d399;color:#052e16;font-size:13px;font-weight:700;cursor:pointer;">Login</button>
-      <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #27272a;padding-top:10px;font-size:11px;color:#9ca3af;">
-        <span>Salted PBKDF2-SHA256 in browser</span>
-        <label style="color:#7dd3fc;cursor:pointer;text-decoration:underline;">
-          Import Backup
-          <input type="file" accept=".json" style="display:none;" onchange="authImportUserBackup(this)">
-        </label>
+      <div id="auth-footer-note" style="font-size:11px;color:#9ca3af;text-align:center;border-top:1px solid #27272a;padding-top:10px;">
+        Salted PBKDF2-SHA256 stored in browser
       </div>
     </div>
   </div>
@@ -1016,11 +1021,13 @@
   <div id="transition-veil"></div>
   <div id="toast"></div>
 
-  <script src="ai_config.js"></script>
-  <script src="ai_handler.js"></script>
+  <script src="ai_config.js?v=20261206"></script>
+  <script src="ai_handler.js?v=20261206"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js"></script>
-  <script src="bible_content.js"></script>
+  <script src="app.js?v=20261206c"></script>
+  <script src="auth.js?v=20261206c"></script>
+  <script src="bible_content.js?v=20261206"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
 
 </html>
