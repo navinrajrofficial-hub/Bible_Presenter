@@ -222,7 +222,6 @@ function closeExportModal() {
 }
 
 document.addEventListener('keydown', function (e) {
-  if (e.key !== 'Escape') return;
   const modalCloseMap = [
     ['file-exists-modal', () => typeof closeFileExistsModal === 'function' && closeFileExistsModal()],
     ['export-modal', () => typeof closeExportModal === 'function' && closeExportModal()],
@@ -240,6 +239,29 @@ document.addEventListener('keydown', function (e) {
     ['extract-verses-modal', () => typeof closeExtractVersesModal === 'function' && closeExtractVersesModal()],
     ['remote-modal', () => typeof closeRemoteModal === 'function' && closeRemoteModal()]
   ];
+
+  // 'P' shortcut to start presentation when not typing or in a modal
+  if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const target = e.target || document.activeElement;
+    const isEditable = typeof _isEditableTarget === 'function'
+      ? _isEditableTarget(target)
+      : !!(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
+    if (!isEditable) {
+      const anyModalOpen = modalCloseMap.some(([id]) => {
+        const el = document.getElementById(id);
+        return el && getComputedStyle(el).display !== 'none';
+      });
+      const overlay = document.getElementById('present-overlay');
+      const isPresenting = overlay && overlay.classList.contains('active');
+      if (!anyModalOpen && !isPresenting && typeof startPresent === 'function') {
+        e.preventDefault();
+        startPresent();
+        return;
+      }
+    }
+  }
+
+  if (e.key !== 'Escape') return;
   for (const [id, closeFn] of modalCloseMap) {
     const el = document.getElementById(id);
     if (el && getComputedStyle(el).display !== 'none') {

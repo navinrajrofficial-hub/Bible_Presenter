@@ -49,7 +49,7 @@
     <button class="export-btn" onclick="openCloudSaveModal()" title="Save slides to cloud (.json.gz)" style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">☁ Save Slides</button>
     <button class="import-btn" onclick="openCloudListModal()" title="Load saved slides from cloud" style="border-color:rgba(96,165,250,0.45);color:#93c5fd;">☁ Cloud Slides</button>
     <div class="tb-sep"></div>
-    <button class="primary" onclick="startPresent()">▶ Present</button>
+    <button class="primary" onclick="startPresent()" title="Start Presentation (Shortcut: P)">▶ Present</button>
     <button id="voice-btn" class="voice-btn has-beta" onclick="toggleVoiceControl()" title="Voice control (offline)" style="display:none;">🎤
       Voice <span class="beta-badge">BETA</span></button>
     <button id="btn-bible-panel" class="bible-btn" onclick="toggleBiblePanel()">📖 பரிசுத்த வேதாகமம்</button>
@@ -937,6 +937,9 @@
           <div
             style="color:#a1a1aa;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;border-bottom:1px solid #2a2a2e;padding-bottom:2px;">
             Presentation Mode</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;"><span>Start
+              Presentation</span> <span
+              style="background:#2a2a2e;padding:2px 6px;border-radius:4px;color:#34d399;font-weight:bold;">P</span></div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;"><span>Next
               Slide</span> <span style="background:#2a2a2e;padding:2px 6px;border-radius:4px;color:#fff;">Right Arrow /
               Space</span></div>
