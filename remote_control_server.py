@@ -124,8 +124,8 @@ class RemoteHandler(BaseHTTPRequestHandler):
 
             # Safety: keep filename flat (no path traversal)
             filename = os.path.basename(filename)
-            if not filename.endswith(".prsn"):
-                filename += ".prsn"
+            if not filename.endswith((".json", ".prsn", ".json.gz")):
+                filename += ".json"
 
             os.makedirs(CHURCH_BACKUP, exist_ok=True)
             dest = os.path.join(CHURCH_BACKUP, filename)
@@ -145,12 +145,15 @@ class RemoteHandler(BaseHTTPRequestHandler):
                 except OSError:
                     pass  # If can't read, proceed to save
             
-            # Find non-conflicting filename if forceSave: file.prsn → file(1).prsn → file(2).prsn
+            # Find non-conflicting filename if forceSave: file.json → file(1).json → file(2).json
             if force_save and os.path.exists(dest):
-                base_name = filename[:-5]  # Remove .prsn
+                if filename.endswith(".json.gz"):
+                    base_name, ext = filename[:-8], ".json.gz"
+                else:
+                    base_name, ext = os.path.splitext(filename)
                 counter = 1
                 while os.path.exists(dest):
-                    filename = f"{base_name}({counter}).prsn"
+                    filename = f"{base_name}({counter}){ext}"
                     dest = os.path.join(CHURCH_BACKUP, filename)
                     counter += 1
             

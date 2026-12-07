@@ -112,6 +112,44 @@ function normalizeSlides(arr) {
   return arr.map(normalizeSlide);
 }
 
+function serializeSlides(arr) {
+  return (arr || []).map(s => {
+    const { id, type, name, bookmarked } = s;
+    if (type === 'html') {
+      const htmlSlide = { id, type, name, html: s.html || '', bookmarked: !!bookmarked };
+      if (s.songGroupId) {
+        htmlSlide.songGroupId = s.songGroupId;
+        htmlSlide.songGroupIndex = s.songGroupIndex;
+        htmlSlide.songGroupTotal = s.songGroupTotal;
+        htmlSlide.songGroupName = s.songGroupName;
+      }
+      return htmlSlide;
+    }
+    if (type === 'media') {
+      return {
+        id,
+        type,
+        name,
+        mediaKind: s.mediaKind === 'video' ? 'video' : 'image',
+        mediaSrc: s.mediaSrc || '',
+        bookmarked: !!bookmarked
+      };
+    }
+    return {
+      id,
+      type: 'simple',
+      name,
+      title: s.title,
+      body: s.body,
+      bg: s.bg,
+      color: s.color,
+      layout: s.layout,
+      font: s.font,
+      bookmarked: !!bookmarked
+    };
+  });
+}
+
 function scheduleSave() {
   if (_tempBackupSlides) return; // Prevent overwriting DB with temporary presentation slides
 
@@ -122,42 +160,7 @@ function scheduleSave() {
     const doSave = () => {
       try {
         // Serialise only the fields we need; runtime-only props (_thumbHtml etc.) are excluded
-        const payload = slides.map(s => {
-          const { id, type, name, bookmarked } = s;
-          if (type === 'html') {
-            const htmlSlide = { id, type, name, html: s.html || '', bookmarked: !!bookmarked };
-            // Include song group metadata if present
-            if (s.songGroupId) {
-              htmlSlide.songGroupId = s.songGroupId;
-              htmlSlide.songGroupIndex = s.songGroupIndex;
-              htmlSlide.songGroupTotal = s.songGroupTotal;
-              htmlSlide.songGroupName = s.songGroupName;
-            }
-            return htmlSlide;
-          }
-          if (type === 'media') {
-            return {
-              id,
-              type,
-              name,
-              mediaKind: s.mediaKind === 'video' ? 'video' : 'image',
-              mediaSrc: s.mediaSrc || '',
-              bookmarked: !!bookmarked
-            };
-          }
-          return {
-            id,
-            type: 'simple',
-            name,
-            title: s.title,
-            body: s.body,
-            bg: s.bg,
-            color: s.color,
-            layout: s.layout,
-            font: s.font,
-            bookmarked: !!bookmarked
-          };
-        });
+        const payload = serializeSlides(slides);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ slides: payload, currentIdx }));
         const ind = document.getElementById('save-indicator');
         ind.classList.add('show');
@@ -221,6 +224,8 @@ document.addEventListener('keydown', function (e) {
     ['file-exists-modal', () => typeof closeFileExistsModal === 'function' && closeFileExistsModal()],
     ['export-modal', () => typeof closeExportModal === 'function' && closeExportModal()],
     ['import-modal', () => typeof closeImportModal === 'function' && closeImportModal()],
+    ['cloud-save-modal', () => typeof closeCloudSaveModal === 'function' && closeCloudSaveModal()],
+    ['cloud-list-modal', () => typeof closeCloudListModal === 'function' && closeCloudListModal()],
     ['insert-modal', () => typeof closeInsertModal === 'function' && closeInsertModal()],
     ['delete-range-modal', () => typeof closeDeleteRangeModal === 'function' && closeDeleteRangeModal()],
     ['vasanam-modal', () => typeof closeVasanamModal === 'function' && closeVasanamModal()],
@@ -412,21 +417,58 @@ async function doExport() {
   }
   if (!subset.length) { showToast('No slides in selected range!', 'error'); return; }
 
+  const cleanSlides = serializeSlides(subset);
   const bookmarks = [];
-  subset.forEach((s, i) => { if (s && s.bookmarked) bookmarks.push(i + 1); });
-  const content = JSON.stringify({ version: 1, slides: subset, bookmarks }, null, 2);
+  cleanSlides.forEach((s, i) => { if (s && s.bookmarked) bookmarks.push(i + 1); });
+  const content = JSON.stringify({ version: 1, slides: cleanSlides, bookmarks }, null, 2);
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const yyyy = now.getFullYear();
-  const fileName = `presentation_${dd}_${mm}_${yyyy}.prsn`;
+  const fileName = `presentation_${dd}_${mm}_${yyyy}.json`;
 
   await performExport(fileName, content, false);
 }
 
+// ── Gzip & Base64 helpers (for .json.gz import & cloud backup) ──
+function uint8ToBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function compressToGzipBytes(text) {
+  if (typeof CompressionStream === 'undefined') {
+    throw new Error('Browser does not support gzip CompressionStream');
+  }
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function decompressGzipBytes(bytes) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Browser does not support gzip DecompressionStream');
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).text();
+}
+
 // ══════════════════════════════════════════════════
-//  IMPORT  (load from .prsn / .json file)
+//  IMPORT  (load from .prsn / .json / .json.gz file)
 // ══════════════════════════════════════════════════
 let _pendingImport = null; // holds parsed slides while modal is open
 
@@ -438,8 +480,20 @@ document.getElementById('file-import-input').addEventListener('change', function
   const file = this.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => processImport(e.target.result, file.name);
-  reader.readAsText(file);
+  reader.onload = async e => {
+    try {
+      const bytes = new Uint8Array(e.target.result);
+      const isGzip = (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b)
+        || file.name.toLowerCase().endsWith('.gz');
+      const text = isGzip
+        ? await decompressGzipBytes(bytes)
+        : new TextDecoder('utf-8').decode(bytes);
+      processImport(text, file.name);
+    } catch (err) {
+      showToast('Import error: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
   this.value = ''; // reset so same file can be re-imported
 });
 
@@ -529,6 +583,269 @@ function confirmImport() {
     });
   }
   showToast(`\u2713 ${mode === 'replace' ? 'Replaced with' : 'Appended'} ${imported.length} slide${imported.length > 1 ? 's' : ''}`, 'success');
+}
+
+// ══════════════════════════════════════════════════
+//  CLOUD SAVE & LOAD (Firebase Firestore .json.gz)
+// ══════════════════════════════════════════════════
+let _cloudPreparedSave = null;
+let _cloudListCache = [];
+
+function _cloudFormatBytes(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function _cloudEsc(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resetCloudSaveConflict() {
+  document.getElementById('cloud-save-conflict').style.display = 'none';
+  document.getElementById('cloud-overwrite-btn').style.display = 'none';
+  document.getElementById('cloud-save-new-btn').style.display = 'none';
+  document.getElementById('cloud-save-btn').style.display = '';
+}
+
+function closeCloudSaveModal() {
+  document.getElementById('cloud-save-modal').style.display = 'none';
+  _cloudPreparedSave = null;
+}
+
+async function openCloudSaveModal() {
+  if (!slides.length) {
+    showToast('No slides to save!', 'error');
+    return;
+  }
+  try {
+    const ctx = await _authGetCloudContext();
+    if (!ctx) {
+      showToast('Please sign in to save slides to the cloud', 'info');
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+    return;
+  }
+
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+
+  document.getElementById('cloud-save-name').value = `presentation_${dd}_${mm}_${yyyy}`;
+  document.getElementById('cloud-save-stats').textContent = 'Compressing slides (.json.gz)...';
+  resetCloudSaveConflict();
+  _cloudPreparedSave = null;
+  document.getElementById('cloud-save-modal').style.display = 'flex';
+
+  try {
+    const cleanSlides = serializeSlides(slides);
+    const bookmarks = [];
+    cleanSlides.forEach((s, i) => { if (s && s.bookmarked) bookmarks.push(i + 1); });
+    const jsonStr = JSON.stringify({ version: 1, slides: cleanSlides, bookmarks });
+    const rawBytes = new TextEncoder().encode(jsonStr).length;
+    const gzBytesArr = await compressToGzipBytes(jsonStr);
+    const b64 = uint8ToBase64(gzBytesArr);
+    const chunks = Math.max(1, Math.ceil(b64.length / CLOUD_CHUNK_SIZE));
+    _cloudPreparedSave = {
+      b64,
+      slideCount: cleanSlides.length,
+      rawBytes,
+      gzBytes: gzBytesArr.length
+    };
+    document.getElementById('cloud-save-stats').innerHTML =
+      `${cleanSlides.length} slide${cleanSlides.length > 1 ? 's' : ''} · Raw: ${_cloudFormatBytes(rawBytes)} → ` +
+      `<span style="color:#34d399;font-weight:600;">.json.gz: ${_cloudFormatBytes(gzBytesArr.length)}</span>` +
+      (chunks > 1 ? ` <span style="color:#a1a1aa;">(${chunks} chunks)</span>` : '');
+  } catch (err) {
+    document.getElementById('cloud-save-stats').textContent = 'Compression error: ' + err.message;
+  }
+}
+
+async function doCloudSave(overwrite = false) {
+  if (!_cloudPreparedSave) {
+    showToast('Still preparing backup, please wait...', 'info');
+    return;
+  }
+  const name = document.getElementById('cloud-save-name').value.trim();
+  if (!name) {
+    showToast('Please enter a presentation name', 'error');
+    return;
+  }
+
+  const saveBtn = document.getElementById('cloud-save-btn');
+  const owBtn = document.getElementById('cloud-overwrite-btn');
+  saveBtn.disabled = true;
+  owBtn.disabled = true;
+
+  try {
+    const res = await authCloudSavePresentation({
+      name,
+      b64: _cloudPreparedSave.b64,
+      slideCount: _cloudPreparedSave.slideCount,
+      rawBytes: _cloudPreparedSave.rawBytes,
+      gzBytes: _cloudPreparedSave.gzBytes,
+      overwrite
+    });
+
+    if (res.needsAuth) {
+      closeCloudSaveModal();
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+
+    if (res.exists) {
+      document.getElementById('cloud-save-conflict').style.display = 'block';
+      document.getElementById('cloud-save-btn').style.display = 'none';
+      document.getElementById('cloud-overwrite-btn').style.display = '';
+      document.getElementById('cloud-save-new-btn').style.display = '';
+      return;
+    }
+
+    if (res.ok) {
+      closeCloudSaveModal();
+      showToast(`✓ Saved "${res.name}.json.gz" to cloud`, 'success');
+    }
+  } catch (err) {
+    showToast('Cloud save error: ' + err.message, 'error');
+  } finally {
+    saveBtn.disabled = false;
+    owBtn.disabled = false;
+  }
+}
+
+async function doCloudSaveAsNew() {
+  const baseName = document.getElementById('cloud-save-name').value.trim() || 'presentation';
+  try {
+    const existing = await authCloudListPresentations();
+    const existingIds = new Set((existing || []).map(p => p.id));
+    let counter = 1;
+    let candidate = `${baseName} (${counter})`;
+    while (existingIds.has(_cloudDocIdFromName(candidate))) {
+      counter++;
+      candidate = `${baseName} (${counter})`;
+    }
+    document.getElementById('cloud-save-name').value = candidate;
+    resetCloudSaveConflict();
+    await doCloudSave(true);
+  } catch (err) {
+    showToast('Cloud save error: ' + err.message, 'error');
+  }
+}
+
+function closeCloudListModal() {
+  document.getElementById('cloud-list-modal').style.display = 'none';
+}
+
+async function openCloudListModal() {
+  try {
+    const ctx = await _authGetCloudContext();
+    if (!ctx) {
+      showToast('Please sign in to view your cloud slides', 'info');
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+    return;
+  }
+  document.getElementById('cloud-list-modal').style.display = 'flex';
+  await refreshCloudList();
+}
+
+async function refreshCloudList() {
+  const body = document.getElementById('cloud-list-body');
+  body.innerHTML = '<div style="font-size:12px;color:#a1a1aa;padding:24px;text-align:center;">Loading cloud backups...</div>';
+  try {
+    const items = await authCloudListPresentations();
+    if (items === null) {
+      closeCloudListModal();
+      if (typeof openAuthModal === 'function') openAuthModal('login');
+      return;
+    }
+    _cloudListCache = items;
+    if (!items.length) {
+      body.innerHTML = '<div style="font-size:12px;color:#6b6b75;padding:28px;text-align:center;">No saved cloud presentations yet.<br>Click <b>☁ Save Slides</b> to back up your current deck.</div>';
+      return;
+    }
+    body.innerHTML = items.map(item => {
+      const dt = item.updatedAt ? new Date(item.updatedAt).toLocaleString() : 'Unknown date';
+      const sizeStr = _cloudFormatBytes(item.gzBytes);
+      const safeId = _cloudEsc(item.id);
+      const safeName = _cloudEsc(item.name);
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #2a2a2e;border-radius:6px;background:#121216;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12px;color:#f0ede8;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName}.json.gz</div>
+            <div style="font-size:10px;color:#8b8b96;margin-top:3px;">${item.slideCount} slide${item.slideCount !== 1 ? 's' : ''} · ${sizeStr} · ${_cloudEsc(dt)}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button onclick="loadFromCloud('${safeId}')" class="apply-btn" style="padding:5px 10px;font-size:11px;background:#60a5fa;color:#000;">Load</button>
+            <button onclick="downloadFromCloud('${safeId}')" class="shortcuts-btn" style="padding:5px 8px;font-size:11px;" title="Download .json.gz">⬇</button>
+            <button onclick="deleteFromCloud('${safeId}')" class="danger" style="padding:5px 8px;font-size:11px;" title="Delete from cloud">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  } catch (err) {
+    body.innerHTML = `<div style="font-size:12px;color:#f87171;padding:20px;text-align:center;">Failed to load: ${_cloudEsc(err.message)}</div>`;
+  }
+}
+
+async function loadFromCloud(docId) {
+  const item = _cloudListCache.find(i => i.id === docId);
+  const label = item ? `${item.name}.json.gz` : `${docId}.json.gz`;
+  try {
+    showToast('Downloading from cloud...', 'info');
+    const { b64 } = await authCloudLoadPresentation(docId);
+    const bytes = base64ToUint8(b64);
+    const text = await decompressGzipBytes(bytes);
+    closeCloudListModal();
+    processImport(text, label);
+  } catch (err) {
+    showToast('Cloud load error: ' + err.message, 'error');
+  }
+}
+
+async function downloadFromCloud(docId) {
+  const item = _cloudListCache.find(i => i.id === docId);
+  const fileName = (item ? item.name : docId) + '.json.gz';
+  try {
+    const { b64 } = await authCloudLoadPresentation(docId);
+    const bytes = base64ToUint8(b64);
+    const blob = new Blob([bytes], { type: 'application/gzip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast(`✓ Downloaded ${fileName}`, 'success');
+  } catch (err) {
+    showToast('Download error: ' + err.message, 'error');
+  }
+}
+
+async function deleteFromCloud(docId) {
+  const item = _cloudListCache.find(i => i.id === docId);
+  const name = item ? item.name : docId;
+  if (!confirm(`Delete "${name}.json.gz" from cloud?`)) return;
+  try {
+    await authCloudDeletePresentation(docId);
+    showToast(`Deleted "${name}" from cloud`, 'info');
+    await refreshCloudList();
+  } catch (err) {
+    showToast('Delete error: ' + err.message, 'error');
+  }
 }
 
 // Simple text splitter for long verses
@@ -1381,6 +1698,31 @@ function buildThumb(s) {
     selectSlide(Number(thumb.dataset.idx));
   });
 
+  // Allow dragging from anywhere on the slide card after a 5px threshold
+  thumb.addEventListener('mousedown', (downEvt) => {
+    if (downEvt.button !== 0) return;
+    const startX = downEvt.clientX;
+    const startY = downEvt.clientY;
+    let started = false;
+
+    function onPreMove(mvEvt) {
+      if (started) return;
+      const dx = mvEvt.clientX - startX;
+      const dy = mvEvt.clientY - startY;
+      if (Math.hypot(dx, dy) >= 5) {
+        started = true;
+        cleanupPre();
+        startThumbDrag(downEvt, Number(thumb.dataset.idx), mvEvt);
+      }
+    }
+    function cleanupPre() {
+      document.removeEventListener('mousemove', onPreMove);
+      document.removeEventListener('mouseup', cleanupPre);
+    }
+    document.addEventListener('mousemove', onPreMove);
+    document.addEventListener('mouseup', cleanupPre);
+  });
+
   const fr = document.createElement('iframe');
   fr.sandbox = 'allow-scripts allow-same-origin';
   // Defer the srcdoc write; _thumbObserver triggers it once visible
@@ -1527,28 +1869,29 @@ function renderAll() {
     const pi = thumb.querySelector('.thumb-pos-input');
     if (pi && document.activeElement !== pi) pi.value = i + 1;
 
-    // Only call insertBefore if thumb is not already in the correct position.
-    // Skipping unnecessary DOM moves prevents browsers from resetting srcdoc
-    // on iframes that are moved within the same parent.
-    // NEW thumbs (not yet in the DOM) always need insertBefore — their
-    // nextSibling is null and the next slide's thumb may not exist yet,
-    // so the `nextSibling !== expectedNext` check would incorrectly skip them.
-    const expectedNext = (i + 1 < slides.length)
-      ? (thumbCache[String(slides[i + 1].id)] || null)
-      : addBtn;
-    if (isNew || thumb.nextSibling !== expectedNext) {
+    if (isNew) {
       list.insertBefore(thumb, addBtn);
-      // Re-assert srcdoc for already-loaded thumbs whose content may have been
-      // cleared by the browser during the DOM move.
-      if (!isNew && fr._loaded && fr._pendingHtml) {
-        fr._lastSrcdoc = fr._pendingHtml;
-        fr.srcdoc = fr._pendingHtml;
-      }
     }
 
     // Start observing after the element is in the DOM (observer needs it mounted)
     if (isNew) _thumbObserver.observe(thumb);
   });
+
+  // Reconcile from the end so each thumb is placed relative to a neighbor
+  // that is already in its final position, without moving unchanged thumbs.
+  let nextThumb = addBtn;
+  for (let i = slides.length - 1; i >= 0; i--) {
+    const thumb = thumbCache[String(slides[i].id)];
+    if (thumb.nextSibling !== nextThumb) {
+      list.insertBefore(thumb, nextThumb);
+      const fr = thumb.querySelector('iframe');
+      if (fr._loaded && fr._pendingHtml) {
+        fr._lastSrcdoc = fr._pendingHtml;
+        fr.srcdoc = fr._pendingHtml;
+      }
+    }
+    nextThumb = thumb;
+  }
 
   document.getElementById('slide-counter').textContent =
     slides.length ? `${currentIdx + 1} / ${slides.length}` : '— / —';
@@ -1805,44 +2148,81 @@ function moveSlideToPos(fromIdx, targetPos) {
 // ══════════════════════════════════════════════════
 //  LIVE GRIP DRAG-AND-DROP
 // ══════════════════════════════════════════════════
-function startThumbDrag(startEvt, srcIdx) {
+function startThumbDrag(startEvt, srcIdx, currentEvt) {
   const list = document.getElementById('slide-list');
-  let liveIdx = srcIdx;  // current position of the dragged slide in the live list
-
-  // Mark the source thumb
   function getThumbs() { return Array.from(list.querySelectorAll('.thumb')); }
-  getThumbs()[srcIdx].classList.add('dnd-moving');
+  const thumbs0 = getThumbs();
+  const srcThumb = thumbs0[srcIdx];
+  if (!srcThumb) return;
 
-  // Full-page cover so nothing else steals mouse events (esp. iframes in center panel)
+  let liveIdx = srcIdx;
+  const rect = srcThumb.getBoundingClientRect();
+  const offsetX = startEvt.clientX - rect.left;
+  const offsetY = startEvt.clientY - rect.top;
+
+  // Create floating ghost card that follows the cursor smoothly in all directions
+  const ghost = srcThumb.cloneNode(true);
+  ghost.classList.remove('active', 'dnd-moving', 'dnd-target-above', 'dnd-target-below');
+  ghost.classList.add('dnd-ghost');
+  ghost.style.width = rect.width + 'px';
+  ghost.style.height = rect.height + 'px';
+  // Copy the CSS scale variables so the cloned iframe renders at the exact thumbnail size
+  const listStyle = getComputedStyle(list);
+  ghost.style.setProperty('--thumb-scale', listStyle.getPropertyValue('--thumb-scale') || '0.245');
+  ghost.style.setProperty('--thumb-ui-scale', listStyle.getPropertyValue('--thumb-ui-scale') || '1');
+  const srcFr = srcThumb.querySelector('iframe');
+  const ghostFr = ghost.querySelector('iframe');
+  if (srcFr && ghostFr) {
+    const html = srcFr._lastSrcdoc || srcFr._pendingHtml || '';
+    if (html) ghostFr.srcdoc = html;
+  }
+  document.body.appendChild(ghost);
+
+  srcThumb.classList.add('dnd-moving');
+
+  // Full-page cover so iframes never steal mouse events
   const cover = document.createElement('div');
-  cover.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:grabbing;';
+  cover.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;';
   document.body.appendChild(cover);
 
-  function clearHighlights() {
-    getThumbs().forEach(t => t.classList.remove('dnd-target-above', 'dnd-target-below'));
-  }
+  const initEvt = currentEvt || startEvt;
+  let lastClientX = initEvt.clientX;
+  let lastClientY = initEvt.clientY;
+  let rafId = null;
 
-  function onMove(ev) {
-    clearHighlights();
+  function positionGhost() {
+    const x = lastClientX - offsetX;
+    const y = lastClientY - offsetY;
+    ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.04) rotate(1deg)`;
+  }
+  positionGhost();
+
+  function updateDropTarget(clientY) {
     const thumbs = getThumbs();
     let hoverIdx = -1;
     let hoverHalf = 'above';
     for (let i = 0; i < thumbs.length; i++) {
       const r = thumbs[i].getBoundingClientRect();
-      if (ev.clientY >= r.top && ev.clientY <= r.bottom) {
+      if (clientY >= r.top && clientY <= r.bottom) {
         hoverIdx = i;
-        hoverHalf = ev.clientY < (r.top + r.height / 2) ? 'above' : 'below';
+        hoverHalf = clientY < (r.top + r.height / 2) ? 'above' : 'below';
         break;
+      }
+    }
+    if (hoverIdx === -1) {
+      if (thumbs.length > 0) {
+        const firstR = thumbs[0].getBoundingClientRect();
+        const lastR = thumbs[thumbs.length - 1].getBoundingClientRect();
+        if (clientY < firstR.top) { hoverIdx = 0; hoverHalf = 'above'; }
+        else if (clientY > lastR.bottom) { hoverIdx = thumbs.length - 1; hoverHalf = 'below'; }
       }
     }
     if (hoverIdx === -1 || hoverIdx === liveIdx) return;
 
-    // Work out target position
     let targetIdx = hoverHalf === 'above' ? hoverIdx : hoverIdx + 1;
-    if (targetIdx > liveIdx) targetIdx--;   // compensate for moving source
+    if (targetIdx > liveIdx) targetIdx--;
     if (targetIdx === liveIdx) return;
 
-    // Live-move in slides[]
     const moved = slides.splice(liveIdx, 1)[0];
     slides.splice(targetIdx, 0, moved);
     if (currentIdx === liveIdx) currentIdx = targetIdx;
@@ -1850,24 +2230,47 @@ function startThumbDrag(startEvt, srcIdx) {
     else if (currentIdx < liveIdx && currentIdx >= targetIdx) currentIdx++;
     liveIdx = targetIdx;
 
-    // Lightweight re-render of just the list (no preview reload)
     renderList();
-    getThumbs()[liveIdx].classList.add('dnd-moving');
+    const updatedThumbs = getThumbs();
+    updatedThumbs.forEach(t => t.classList.remove('dnd-moving'));
+    if (updatedThumbs[liveIdx]) updatedThumbs[liveIdx].classList.add('dnd-moving');
+  }
 
-    // Auto-scroll
+  function tickScroll() {
     const lr = list.getBoundingClientRect();
-    if (ev.clientY < lr.top + 40) list.scrollTop -= 10;
-    if (ev.clientY > lr.bottom - 40) list.scrollTop += 10;
+    const edge = 52;
+    let delta = 0;
+    if (lastClientY < lr.top + edge) {
+      delta = -Math.ceil(((lr.top + edge) - lastClientY) / 4);
+    } else if (lastClientY > lr.bottom - edge) {
+      delta = Math.ceil((lastClientY - (lr.bottom - edge)) / 4);
+    }
+    if (delta !== 0) {
+      list.scrollTop += delta;
+      updateDropTarget(lastClientY);
+    }
+    rafId = requestAnimationFrame(tickScroll);
+  }
+  rafId = requestAnimationFrame(tickScroll);
+
+  function onMove(ev) {
+    lastClientX = ev.clientX;
+    lastClientY = ev.clientY;
+    positionGhost();
+    updateDropTarget(ev.clientY);
   }
 
   function onUp() {
     document.removeEventListener('mousemove', onMove);
     document.removeEventListener('mouseup', onUp);
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    ghost.remove();
     cover.remove();
-    clearHighlights();
-    getThumbs().forEach(t => t.classList.remove('dnd-moving'));
-    thumbDragged = liveIdx !== srcIdx;
-    if (thumbDragged) {
+    getThumbs().forEach(t => t.classList.remove('dnd-moving', 'dnd-target-above', 'dnd-target-below'));
+    const changed = liveIdx !== srcIdx;
+    thumbDragged = true;
+    setTimeout(() => { thumbDragged = false; }, 50);
+    if (changed) {
       scheduleSave();
       renderAll();
       renderEditor();

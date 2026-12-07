@@ -737,6 +737,175 @@ function _authUpdateVersionBars(songId) {
   });
 }
 
+// ══════════════════════════════════════════════════════════════════
+//  CLOUD PRESENTATIONS (Firestore users/{uid}/presentations/{id})
+//  Stores .json.gz as base64; auto-chunks > 700 KB into subcollection
+// ══════════════════════════════════════════════════════════════════
+const CLOUD_CHUNK_SIZE = 700000;
+
+async function _authGetCloudContext() {
+  if (!_authIsHttp()) {
+    throw new Error('Cloud storage requires http:// or https:// (not file://)');
+  }
+  const ok = await _authEnsureFirebase();
+  if (!ok || !_fbDb || !_fbAuth) {
+    throw new Error('Firebase is unavailable');
+  }
+  const user = _fbAuth.currentUser;
+  if (!user) {
+    return null;
+  }
+  return { db: _fbDb, uid: user.uid };
+}
+
+function _cloudDocIdFromName(name) {
+  const clean = String(name || '')
+    .trim()
+    .replace(/\.json\.gz$/i, '')
+    .replace(/\.json$/i, '')
+    .replace(/\.prsn$/i, '')
+    .replace(/[\/\\#?\[\]]+/g, '_')
+    .slice(0, 120);
+  return clean || `presentation_${Date.now()}`;
+}
+
+async function _cloudDeleteSubcollectionChunks(presRef) {
+  const chunksSnap = await presRef.collection('chunks').get();
+  if (chunksSnap.empty) return;
+  let batch = _fbDb.batch();
+  let ops = 0;
+  for (const doc of chunksSnap.docs) {
+    batch.delete(doc.ref);
+    ops++;
+    if (ops >= 450) {
+      await batch.commit();
+      batch = _fbDb.batch();
+      ops = 0;
+    }
+  }
+  if (ops > 0) await batch.commit();
+}
+
+async function authCloudListPresentations() {
+  const ctx = await _authGetCloudContext();
+  if (!ctx) return null;
+  const snap = await ctx.db
+    .collection('users')
+    .doc(ctx.uid)
+    .collection('presentations')
+    .orderBy('updatedAt', 'desc')
+    .get();
+  const list = [];
+  snap.forEach(doc => {
+    const d = doc.data() || {};
+    list.push({
+      id: doc.id,
+      name: String(d.name || doc.id),
+      format: String(d.format || 'json.gz'),
+      slideCount: Number(d.slideCount || 0),
+      rawBytes: Number(d.rawBytes || 0),
+      gzBytes: Number(d.gzBytes || 0),
+      chunkCount: Number(d.chunkCount || 1),
+      createdAt: Number(d.createdAt || d.updatedAt || 0),
+      updatedAt: Number(d.updatedAt || 0)
+    });
+  });
+  return list;
+}
+
+async function authCloudSavePresentation({ name, b64, slideCount, rawBytes, gzBytes, overwrite = false }) {
+  const ctx = await _authGetCloudContext();
+  if (!ctx) return { needsAuth: true };
+
+  const docId = _cloudDocIdFromName(name);
+  const presRef = ctx.db.collection('users').doc(ctx.uid).collection('presentations').doc(docId);
+  const existing = await presRef.get();
+
+  if (existing.exists && !overwrite) {
+    return { exists: true, docId, name: (existing.data() && existing.data().name) || docId };
+  }
+
+  const now = Date.now();
+  const createdAt = existing.exists ? Number((existing.data() || {}).createdAt || now) : now;
+
+  const chunks = [];
+  for (let i = 0; i < b64.length; i += CLOUD_CHUNK_SIZE) {
+    chunks.push(b64.slice(i, i + CLOUD_CHUNK_SIZE));
+  }
+  if (!chunks.length) chunks.push('');
+
+  // Clean up any prior chunks before writing new layout
+  await _cloudDeleteSubcollectionChunks(presRef);
+
+  const meta = {
+    name: String(name || docId).trim() || docId,
+    format: 'json.gz',
+    slideCount: Number(slideCount || 0),
+    rawBytes: Number(rawBytes || 0),
+    gzBytes: Number(gzBytes || 0),
+    chunkCount: chunks.length,
+    data: chunks.length === 1 ? chunks[0] : null,
+    createdAt,
+    updatedAt: now
+  };
+
+  await presRef.set(meta);
+
+  if (chunks.length > 1) {
+    let batch = ctx.db.batch();
+    let ops = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      const chunkRef = presRef.collection('chunks').doc(String(i));
+      batch.set(chunkRef, { index: i, data: chunks[i] });
+      ops++;
+      if (ops >= 450) {
+        await batch.commit();
+        batch = ctx.db.batch();
+        ops = 0;
+      }
+    }
+    if (ops > 0) await batch.commit();
+  }
+
+  return { ok: true, docId, name: meta.name, chunkCount: chunks.length };
+}
+
+async function authCloudLoadPresentation(docId) {
+  const ctx = await _authGetCloudContext();
+  if (!ctx) return { needsAuth: true };
+
+  const presRef = ctx.db.collection('users').doc(ctx.uid).collection('presentations').doc(docId);
+  const snap = await presRef.get();
+  if (!snap.exists) {
+    throw new Error('Presentation not found in cloud');
+  }
+  const meta = snap.data() || {};
+  let b64 = '';
+  if (Number(meta.chunkCount || 1) <= 1 && typeof meta.data === 'string') {
+    b64 = meta.data;
+  } else {
+    const chunksSnap = await presRef.collection('chunks').get();
+    const parts = [];
+    chunksSnap.forEach(d => {
+      const cd = d.data() || {};
+      parts.push({ index: Number(cd.index || 0), data: String(cd.data || '') });
+    });
+    parts.sort((a, b) => a.index - b.index);
+    b64 = parts.map(p => p.data).join('');
+  }
+  return { meta, b64 };
+}
+
+async function authCloudDeletePresentation(docId) {
+  const ctx = await _authGetCloudContext();
+  if (!ctx) return { needsAuth: true };
+
+  const presRef = ctx.db.collection('users').doc(ctx.uid).collection('presentations').doc(docId);
+  await _cloudDeleteSubcollectionChunks(presRef);
+  await presRef.delete();
+  return { ok: true };
+}
+
 (function authInit() {
   if (typeof IS_ONLINE_HOSTED !== 'undefined' && IS_ONLINE_HOSTED) {
     const fb = document.getElementById('footer-bar');

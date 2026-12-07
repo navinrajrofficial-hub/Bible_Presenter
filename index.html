@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Slide Presenter</title>
   <!-- Offline-safe: no external font CDN needed -->
-  <link rel="stylesheet" href="styles.css?v=20261206">
+  <link rel="stylesheet" href="styles.css?v=20261207">
 </head>
 
 <body>
@@ -21,7 +21,7 @@
   </div>
 
   <!-- HIDDEN FILE INPUT for import -->
-  <input type="file" id="file-import-input" accept=".prsn,.json" style="display:none">
+  <input type="file" id="file-import-input" accept=".prsn,.json,.gz,.json.gz" style="display:none">
   <input type="file" id="media-file-input" accept="image/*,video/*" style="display:none">
 
   <!-- TOP BAR -->
@@ -41,8 +41,10 @@
       </div>
     </div>
     <div class="tb-sep"></div>
-    <button class="export-btn" onclick="openExportModal()" title="Export slides to a .prsn file">⬇ Export</button>
-    <button class="import-btn" onclick="triggerImport()" title="Import slides from a .prsn file">⬆ Import</button>
+    <button class="export-btn" onclick="openExportModal()" title="Export slides to a .json file">⬇ Export</button>
+    <button class="import-btn" onclick="triggerImport()" title="Import slides from .json, .json.gz, or .prsn">⬆ Import</button>
+    <button class="export-btn" onclick="openCloudSaveModal()" title="Save slides to cloud (.json.gz)" style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">☁ Save Slides</button>
+    <button class="import-btn" onclick="openCloudListModal()" title="Load saved slides from cloud" style="border-color:rgba(96,165,250,0.45);color:#93c5fd;">☁ Cloud Slides</button>
     <div class="tb-sep"></div>
     <button class="primary" onclick="startPresent()">▶ Present</button>
     <button id="voice-btn" class="voice-btn has-beta" onclick="toggleVoiceControl()" title="Voice control (offline)">🎤
@@ -324,6 +326,56 @@
     </div>
   </div>
 
+  <!-- CLOUD SAVE MODAL -->
+  <div id="cloud-save-modal"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:10000;align-items:center;justify-content:center;">
+    <div
+      style="background:#18181b;border:1px solid #2a2a2e;border-radius:10px;width:410px;max-width:95vw;padding:24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="font-family:'Playfair Display',serif;font-size:16px;color:#34d399;letter-spacing:0.04em;">☁ Save
+        Slides to Cloud</div>
+      <div id="cloud-save-stats" style="font-size:11px;color:#a1a1aa;line-height:1.5;">Preparing compressed backup...</div>
+      <div>
+        <div class="field-label">Presentation Name</div>
+        <input type="text" id="cloud-save-name" class="field-input" placeholder="presentation_07_12_2026"
+          oninput="resetCloudSaveConflict()">
+      </div>
+      <div id="cloud-save-conflict"
+        style="display:none;font-size:11px;padding:10px 12px;border-radius:6px;border:1px solid #f59e0b;background:#1f1508;color:#fde68a;line-height:1.5;">
+        A cloud backup with this name already exists. Choose <b>Overwrite</b> or <b>Save as New</b>.
+      </div>
+      <div id="cloud-save-actions" style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
+        <button id="cloud-save-btn" class="apply-btn" style="flex:1;background:#34d399;color:#000;"
+          onclick="doCloudSave(false)">☁ Save (.json.gz)</button>
+        <button id="cloud-overwrite-btn" class="apply-btn"
+          style="display:none;flex:1;background:#f59e0b;color:#000;" onclick="doCloudSave(true)">↻ Overwrite</button>
+        <button id="cloud-save-new-btn" class="apply-btn"
+          style="display:none;flex:1;background:#60a5fa;color:#000;" onclick="doCloudSaveAsNew()">+ Save as New</button>
+        <button onclick="closeCloudSaveModal()"
+          style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD SLIDES MODAL -->
+  <div id="cloud-list-modal"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:10000;align-items:center;justify-content:center;">
+    <div
+      style="background:#18181b;border:1px solid #2a2a2e;border-radius:10px;width:540px;max-width:95vw;max-height:85vh;padding:24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-family:'Playfair Display',serif;font-size:16px;color:#60a5fa;letter-spacing:0.04em;">☁ Saved
+          Cloud Slides</div>
+        <button onclick="refreshCloudList()" class="shortcuts-btn" style="font-size:11px;padding:4px 10px;">↻ Refresh</button>
+      </div>
+      <div id="cloud-list-body"
+        style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:140px;max-height:55vh;padding-right:4px;">
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button onclick="closeCloudListModal()"
+          style="background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px 16px;border-radius:4px;cursor:pointer;">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- VASANAM MODAL -->
   <div id="vasanam-modal"
     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;align-items:center;justify-content:center;">
@@ -415,8 +467,8 @@
     </div>
     <div id="bible-panel-footer">
       <button id="bp-listen-btn" class="bp-btn listen-btn has-beta" disabled
-        title="Voice listen is currently in BETA (disabled)"
-        style="opacity:0.5;cursor:not-allowed;">🎤 Listen <span class="beta-badge">BETA</span></button>
+        title="Voice listen is currently in BETA (disabled)" style="opacity:0.5;cursor:not-allowed;">🎤 Listen <span
+          class="beta-badge">BETA</span></button>
       <div id="bp-listen-status">Voice status: idle</div>
       <button class="bp-btn present-btn" onclick="bpShowFullscreen()">▶ Show Fullscreen</button>
       <button class="bp-btn add-btn" onclick="bpAddAsSlide()">✦ Add as Slide</button>
@@ -435,8 +487,8 @@
       <div class="sp-search-container">
         <div class="sp-search-row" style="position:relative;">
           <input type="text" class="sp-search" id="sp-search" placeholder="பாடல் பெயர் / எண் தேடுக..."
-            autocomplete="off" onfocus="spShowSearchHistory()" onclick="spShowSearchHistory()"
-            oninput="spOnSearch()" onkeydown="spOnSearchKeydown(event)">
+            autocomplete="off" onfocus="spShowSearchHistory()" onclick="spShowSearchHistory()" oninput="spOnSearch()"
+            onkeydown="spOnSearchKeydown(event)">
           <div id="sp-search-history" class="sp-search-history" style="display:none;"></div>
           <button type="button" id="sp-tamil-btn" title="Tamil letters" onclick="spToggleTamilKeys()">
             <span class="sp-tamil-icon">கீ</span>
@@ -462,7 +514,9 @@
       <div id="sp-song-preview">
         <div id="sp-preview-empty">பாடல் தேர்ந்தெடுக்கவும்</div>
         <div id="sp-preview-title" style="display:none;"></div>
-        <div id="sp-version-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:4px 0;"></div>
+        <div id="sp-version-bar"
+          style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:4px 0;">
+        </div>
         <div id="sp-preview-artist" style="display:none;"></div>
         <div id="sp-preview-text" style="display:none;"></div>
         <div id="sp-preview-ref" style="display:none;"></div>
@@ -561,7 +615,9 @@
           <div id="sp-fs-header">
             <div id="sp-fs-title-text">Queue</div>
           </div>
-          <div id="sp-fs-version-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:0 12px 8px;"></div>
+          <div id="sp-fs-version-bar"
+            style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:11px;margin:0 12px 8px;">
+          </div>
 
           <!-- Song Picker (Hidden by CSS) -->
           <div id="sp-fs-picker-wrap">
@@ -579,7 +635,8 @@
             <div class="sp-fs-section-label" style="display:flex;align-items:center;justify-content:space-between;">
               <span>QUEUE (<span id="sp-fs-queue-count">0</span>)</span>
               <button type="button" id="sp-fs-clear-queue-btn" onclick="spClearQueue()" title="Clear all queued slides"
-                style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;font-family:inherit;">✕ Clear</button>
+                style="display:none;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;font-family:inherit;">✕
+                Clear</button>
             </div>
             <div id="sp-fs-queue">
               <div class="sp-fs-empty">No slides queued yet</div>
@@ -658,11 +715,10 @@
               <div class="sp-fs-label-row">
                 <label for="sp-custom-main">Main Chorus (optional custom text)</label>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" onclick="spQueueAddChorus('main')"
-                    title="Add Main Chorus as a slide to queue"
+                  <button type="button" onclick="spQueueAddChorus('main')" title="Add Main Chorus as a slide to queue"
                     style="background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.45);color:#c4b5fd;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;">✦+</button>
-                  <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-main-row', this)"
-                    title="Toggle Main Chorus">-</button>
+                  <button type="button" class="sp-fs-collapse-btn"
+                    onclick="spToggleFsSection('sp-chorus-main-row', this)" title="Toggle Main Chorus">-</button>
                 </div>
               </div>
               <textarea id="sp-custom-main" class="sp-fs-chorus-ta tamil"
@@ -672,11 +728,10 @@
               <div class="sp-fs-label-row">
                 <label for="sp-custom-sub">Sub Chorus (optional custom text)</label>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" onclick="spQueueAddChorus('sub')"
-                    title="Add Sub Chorus as a slide to queue"
+                  <button type="button" onclick="spQueueAddChorus('sub')" title="Add Sub Chorus as a slide to queue"
                     style="background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.45);color:#c4b5fd;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer;font-family:inherit;">✦+</button>
-                  <button type="button" class="sp-fs-collapse-btn" onclick="spToggleFsSection('sp-chorus-sub-row', this)"
-                    title="Toggle Sub Chorus">-</button>
+                  <button type="button" class="sp-fs-collapse-btn"
+                    onclick="spToggleFsSection('sp-chorus-sub-row', this)" title="Toggle Sub Chorus">-</button>
                 </div>
               </div>
               <textarea id="sp-custom-sub" class="sp-fs-chorus-ta tamil"
@@ -767,7 +822,8 @@
     <div
       style="background:#18181b;border:1px solid #2a2a2e;border-radius:12px;padding:24px 28px;width:390px;max-width:92vw;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,0.65);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div id="auth-modal-title" style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#6ee7b7;">🔐
+        <div id="auth-modal-title" style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#6ee7b7;">
+          🔐
           Sign In</div>
         <button onclick="closeAuthModal()"
           style="background:none;border:none;color:#9ca3af;font-size:18px;cursor:pointer;line-height:1;">✕</button>
@@ -775,7 +831,8 @@
       <div id="auth-google-section" style="display:none;flex-direction:column;align-items:center;gap:8px;">
         <div id="auth-google-btn"></div>
         <div id="auth-google-note" style="display:none;font-size:11px;color:#9ca3af;text-align:center;"></div>
-        <div style="width:100%;display:flex;align-items:center;gap:8px;color:#52525b;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">
+        <div
+          style="width:100%;display:flex;align-items:center;gap:8px;color:#52525b;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;">
           <span style="flex:1;height:1px;background:#27272a;"></span>
           <span>or</span>
           <span style="flex:1;height:1px;background:#27272a;"></span>
@@ -797,7 +854,8 @@
       <div id="auth-error" style="display:none;font-size:11px;color:#f87171;"></div>
       <button id="auth-submit-btn" type="button" onclick="submitAuthModal()"
         style="padding:10px;border-radius:8px;border:none;background:#34d399;color:#052e16;font-size:13px;font-weight:700;cursor:pointer;">Login</button>
-      <div id="auth-footer-note" style="font-size:11px;color:#9ca3af;text-align:center;border-top:1px solid #27272a;padding-top:10px;">
+      <div id="auth-footer-note"
+        style="font-size:11px;color:#9ca3af;text-align:center;border-top:1px solid #27272a;padding-top:10px;">
         Salted PBKDF2-SHA256 stored in browser
       </div>
     </div>
@@ -1039,7 +1097,7 @@
   <script src="ai_config.js?v=20261206"></script>
   <script src="ai_handler.js?v=20261206"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js?v=20261206e"></script>
+  <script src="app.js?v=20261207"></script>
   <script src="auth.js?v=20261206d"></script>
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
