@@ -126,12 +126,15 @@ function serializeSlides(arr) {
       return htmlSlide;
     }
     if (type === 'media') {
+      const rawSrc = String(s.mediaSrc || '');
+      // Never persist base64 data: or session-only blob: URLs to storage
+      const persistedSrc = (rawSrc.startsWith('data:') || rawSrc.startsWith('blob:')) ? '' : rawSrc;
       return {
         id,
         type,
         name,
         mediaKind: s.mediaKind === 'video' ? 'video' : 'image',
-        mediaSrc: s.mediaSrc || '',
+        mediaSrc: persistedSrc,
         bookmarked: !!bookmarked
       };
     }
@@ -226,6 +229,7 @@ document.addEventListener('keydown', function (e) {
     ['import-modal', () => typeof closeImportModal === 'function' && closeImportModal()],
     ['cloud-save-modal', () => typeof closeCloudSaveModal === 'function' && closeCloudSaveModal()],
     ['cloud-list-modal', () => typeof closeCloudListModal === 'function' && closeCloudListModal()],
+    ['media-notice-modal', () => typeof closeMediaNoticeModal === 'function' && closeMediaNoticeModal()],
     ['insert-modal', () => typeof closeInsertModal === 'function' && closeInsertModal()],
     ['delete-range-modal', () => typeof closeDeleteRangeModal === 'function' && closeDeleteRangeModal()],
     ['vasanam-modal', () => typeof closeVasanamModal === 'function' && closeVasanamModal()],
@@ -428,7 +432,50 @@ async function doExport() {
   const yyyy = now.getFullYear();
   const fileName = `presentation_${dd}_${mm}_${yyyy}.json`;
 
+  if (hasMediaInSlides(subset)) {
+    closeExportModal();
+    showMediaNotice('export', () => performExport(fileName, content, false));
+    return;
+  }
+
   await performExport(fileName, content, false);
+}
+
+let _pendingMediaNoticeAction = null;
+
+function hasMediaInSlides(arr) {
+  return (arr || []).some(s => {
+    if (!s) return false;
+    if (s.type === 'media') return true;
+    if (s.type === 'html' && typeof s.html === 'string') {
+      return /<(img|video)\b/i.test(s.html);
+    }
+    return false;
+  });
+}
+
+function showMediaNotice(context, onContinue) {
+  _pendingMediaNoticeAction = onContinue;
+  const textEl = document.getElementById('media-notice-text');
+  if (context === 'cloud') {
+    textEl.textContent =
+      'Only your presentation slides will be saved to the cloud. Images and videos are not saved to cloud storage due to storage limits—please keep those media files on your device.';
+  } else {
+    textEl.textContent =
+      'Only your presentation slides are exported. Images and videos are not bundled inside the file due to storage size—please keep those media files on your device.';
+  }
+  document.getElementById('media-notice-modal').style.display = 'flex';
+}
+
+function closeMediaNoticeModal() {
+  _pendingMediaNoticeAction = null;
+  document.getElementById('media-notice-modal').style.display = 'none';
+}
+
+async function confirmMediaNotice() {
+  const fn = _pendingMediaNoticeAction;
+  closeMediaNoticeModal();
+  if (typeof fn === 'function') await fn();
 }
 
 // ── Gzip & Base64 helpers (for .json.gz import & cloud backup) ──
@@ -618,7 +665,7 @@ function closeCloudSaveModal() {
   _cloudPreparedSave = null;
 }
 
-async function openCloudSaveModal() {
+async function openCloudSaveModal(skipMediaNotice = false) {
   if (!slides.length) {
     showToast('No slides to save!', 'error');
     return;
@@ -635,6 +682,11 @@ async function openCloudSaveModal() {
     return;
   }
 
+  if (!skipMediaNotice && hasMediaInSlides(slides)) {
+    showMediaNotice('cloud', () => openCloudSaveModal(true));
+    return;
+  }
+
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -647,7 +699,14 @@ async function openCloudSaveModal() {
   document.getElementById('cloud-save-modal').style.display = 'flex';
 
   try {
-    const cleanSlides = serializeSlides(slides);
+    const cloudSourceSlides = slides.filter(s => s && s.type !== 'media');
+    const skippedMediaCount = slides.length - cloudSourceSlides.length;
+    if (!cloudSourceSlides.length) {
+      document.getElementById('cloud-save-stats').textContent =
+        'No HTML/text slides to save (images & videos are kept local only).';
+      return;
+    }
+    const cleanSlides = serializeSlides(cloudSourceSlides);
     const bookmarks = [];
     cleanSlides.forEach((s, i) => { if (s && s.bookmarked) bookmarks.push(i + 1); });
     const jsonStr = JSON.stringify({ version: 1, slides: cleanSlides, bookmarks });
@@ -661,10 +720,14 @@ async function openCloudSaveModal() {
       rawBytes,
       gzBytes: gzBytesArr.length
     };
+    const skippedNote = skippedMediaCount > 0
+      ? ` <span style="color:#f59e0b;">(${skippedMediaCount} media slide${skippedMediaCount > 1 ? 's' : ''} excluded)</span>`
+      : '';
     document.getElementById('cloud-save-stats').innerHTML =
       `${cleanSlides.length} slide${cleanSlides.length > 1 ? 's' : ''} · Raw: ${_cloudFormatBytes(rawBytes)} → ` +
       `<span style="color:#34d399;font-weight:600;">.json.gz: ${_cloudFormatBytes(gzBytesArr.length)}</span>` +
-      (chunks > 1 ? ` <span style="color:#a1a1aa;">(${chunks} chunks)</span>` : '');
+      (chunks > 1 ? ` <span style="color:#a1a1aa;">(${chunks} chunks)</span>` : '') +
+      skippedNote;
   } catch (err) {
     document.getElementById('cloud-save-stats').textContent = 'Compression error: ' + err.message;
   }
@@ -2718,8 +2781,6 @@ function applyHtml() {
 }
 
 function applyMedia() {
-  if (!slides.length) return;
-  const s = slides[currentIdx];
   const kind = document.getElementById('media-kind').value === 'video' ? 'video' : 'image';
   const src = document.getElementById('media-src').value.trim();
   if (!src) {
@@ -2727,6 +2788,18 @@ function applyMedia() {
     return;
   }
 
+  let createdNew = false;
+  if (!slides.length || currentIdx < 0 || !slides[currentIdx]) {
+    slides.push(createSlide('media'));
+    currentIdx = slides.length - 1;
+    createdNew = true;
+  }
+
+  const s = slides[currentIdx];
+  const mediaNameEl = document.getElementById('media-slide-name');
+  if (mediaNameEl && mediaNameEl.value.trim()) {
+    s.name = mediaNameEl.value.trim();
+  }
   s.type = 'media';
   s.mediaKind = kind;
   s.mediaSrc = src;
@@ -2736,7 +2809,12 @@ function applyMedia() {
   }
 
   bumpSlideRevision(s);
-  updateThumb(currentIdx);
+  if (createdNew) {
+    renderAll();
+    renderEditor();
+  } else {
+    updateThumb(currentIdx);
+  }
   renderPreview();
   scheduleSave();
 }
@@ -2790,23 +2868,11 @@ document.getElementById('media-file-input').addEventListener('change', function 
   const srcEl = document.getElementById('media-src');
   if (kindEl) kindEl.value = kind;
 
-  if (file.size > MEDIA_EMBED_MAX_BYTES) {
-    const blobUrl = URL.createObjectURL(file);
-    srcEl.value = blobUrl;
-    showToast('File is large; using temporary blob URL for this session.', 'error', 3800);
-    this.value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    srcEl.value = String(e.target.result || '');
-    showToast('Media file selected. Click Apply to save it on this slide.', 'success', 2600);
-  };
-  reader.onerror = () => {
-    showToast('Could not read selected media file.', 'error');
-  };
-  reader.readAsDataURL(file);
+  // Stream directly from local file without base64-encoding into storage
+  const blobUrl = URL.createObjectURL(file);
+  srcEl.value = blobUrl;
+  applyMedia();
+  showToast(`Loaded "${file.name}" from disk (kept local, not saved to cloud).`, 'success', 2600);
   this.value = '';
 });
 

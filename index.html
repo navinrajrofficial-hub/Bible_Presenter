@@ -4,7 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Slide Presenter</title>
+  <title>Church Presenter</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="favicon.png?v=2">
+  <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+  <link rel="apple-touch-icon" href="favicon.png?v=2">
   <!-- Offline-safe: no external font CDN needed -->
   <link rel="stylesheet" href="styles.css?v=20261207">
 </head>
@@ -27,8 +30,8 @@
   <!-- TOP BAR -->
   <div id="topbar">
     <div class="logo">
-      <span class="logo-icon">†</span>
-      <span class="logo-text">Presenter</span>
+      <img src="church_logo.png" alt="Church Presenter" style="height:24px;width:auto;object-fit:contain;display:block;">
+      <span class="logo-text">Church Presenter</span>
     </div>
     <div class="tb-sep"></div>
     <div class="legacy-dropdown">
@@ -372,6 +375,22 @@
       <div style="display:flex;justify-content:flex-end;">
         <button onclick="closeCloudListModal()"
           style="background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px 16px;border-radius:4px;cursor:pointer;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEDIA NOT SAVED NOTICE MODAL -->
+  <div id="media-notice-modal"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:10002;align-items:center;justify-content:center;">
+    <div
+      style="background:#18181b;border:1px solid #f59e0b;border-radius:10px;width:420px;max-width:95vw;padding:24px;display:flex;flex-direction:column;gap:14px;">
+      <div style="font-family:'Playfair Display',serif;font-size:16px;color:#f59e0b;letter-spacing:0.04em;">ℹ Media
+        Files Stay Local</div>
+      <div id="media-notice-text" style="font-size:12px;color:#f0ede8;line-height:1.6;"></div>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="apply-btn" style="flex:1;background:#34d399;color:#000;" onclick="confirmMediaNotice()">Continue →</button>
+        <button onclick="closeMediaNoticeModal()"
+          style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
       </div>
     </div>
   </div>
