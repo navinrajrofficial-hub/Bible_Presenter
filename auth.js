@@ -110,6 +110,7 @@ async function _authEnsureFirebase() {
           _authActivateUser(user.uid);
         } else if (_authCurrentUser && _authIsFirebaseUid(_authCurrentUser)) {
           _authCurrentUser = null;
+          _authCloudGeminiKey = '';
           localStorage.removeItem(AUTH_SESSION_KEY);
           _authRestoreMasterSongs();
           _spHistoryBySong = null;
@@ -161,6 +162,18 @@ async function _authSyncFromFirestore(uid) {
           JSON.stringify(spNormalizeHistoryMap(hData.map))
         );
       }
+    }
+
+    try {
+      const aiDoc = await _fbDb.collection('app_config').doc('ai').get();
+      if (aiDoc.exists) {
+        const aiData = aiDoc.data();
+        if (aiData && typeof aiData.geminiApiKey === 'string') {
+          _authCloudGeminiKey = aiData.geminiApiKey.trim();
+        }
+      }
+    } catch (_) {
+      // app_config/ai not yet configured or rules not published
     }
   } catch (_) {
     // Offline or Firestore rules not yet published — keep localStorage cache
@@ -291,6 +304,143 @@ function _authLoadUserHistory(usernameKey) {
   }
 }
 
+const AUTH_UNLIMITED_AI_EMAILS = ['navinrajr1998@gmail.com'];
+const AUTH_AI_DAILY_LIMIT = 10;
+const AUTH_AI_USAGE_PREFIX = 'bp_ai_usage_v1_';
+let _authCloudGeminiKey = '';
+
+function _authGetCurrentEmail() {
+  if (!_authCurrentUser) return '';
+  const users = _authLoadUsers();
+  const rec = users[_authCurrentUser];
+  return rec && (rec.email || rec.username) ? String(rec.email || rec.username).trim().toLowerCase() : '';
+}
+
+function authIsUnlimitedAiUser() {
+  return AUTH_UNLIMITED_AI_EMAILS.includes(_authGetCurrentEmail());
+}
+
+function authIsExtractVersesAllowed() {
+  return !!_authCurrentUser;
+}
+
+function authGetCloudGeminiKey() {
+  return _authCloudGeminiKey || '';
+}
+
+async function authSaveCloudGeminiKey(apiKey) {
+  if (!authIsUnlimitedAiUser()) {
+    throw new Error('Only the admin account can update the shared API key.');
+  }
+  const ok = await _authEnsureFirebase();
+  if (!ok || !_fbDb || !_fbAuth || !_fbAuth.currentUser) {
+    throw new Error('Firebase is not connected. Sign in online first.');
+  }
+  const cleaned = String(apiKey || '').trim();
+  await _fbDb.collection('app_config').doc('ai').set({
+    geminiApiKey: cleaned,
+    updatedAt: Date.now(),
+    updatedBy: _authGetCurrentEmail()
+  }, { merge: true });
+  _authCloudGeminiKey = cleaned;
+  return true;
+}
+
+function _authTodayDateStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function _authUsageStorageKey() {
+  const id = _authGetCurrentEmail() || _authCurrentUser || 'anon';
+  return AUTH_AI_USAGE_PREFIX + id;
+}
+
+function _authReadLocalAiUsage() {
+  const today = _authTodayDateStr();
+  try {
+    const raw = JSON.parse(localStorage.getItem(_authUsageStorageKey()) || 'null');
+    if (raw && raw.date === today && typeof raw.count === 'number') {
+      return { date: today, count: Math.max(0, raw.count) };
+    }
+  } catch (_) {}
+  return { date: today, count: 0 };
+}
+
+function _authWriteLocalAiUsage(usage) {
+  try {
+    localStorage.setItem(_authUsageStorageKey(), JSON.stringify(usage));
+  } catch (_) {}
+}
+
+async function authGetAiQuotaStatus() {
+  if (!_authCurrentUser) {
+    return { allowed: false, unlimited: false, used: 0, remaining: 0, limit: AUTH_AI_DAILY_LIMIT };
+  }
+  if (authIsUnlimitedAiUser()) {
+    return { allowed: true, unlimited: true, used: 0, remaining: Infinity, limit: Infinity };
+  }
+
+  const today = _authTodayDateStr();
+  let usage = _authReadLocalAiUsage();
+
+  if (_fbDb && _fbAuth && _fbAuth.currentUser && _authIsFirebaseUid(_authCurrentUser)) {
+    try {
+      const doc = await _fbDb.collection('users').doc(_fbAuth.currentUser.uid).collection('meta').doc('ai_usage').get();
+      if (doc.exists) {
+        const d = doc.data();
+        if (d && d.date === today && typeof d.count === 'number') {
+          usage = { date: today, count: Math.max(usage.count, d.count) };
+          _authWriteLocalAiUsage(usage);
+        }
+      }
+    } catch (_) {}
+  }
+
+  const remaining = Math.max(0, AUTH_AI_DAILY_LIMIT - usage.count);
+  return {
+    allowed: remaining > 0,
+    unlimited: false,
+    used: usage.count,
+    remaining,
+    limit: AUTH_AI_DAILY_LIMIT
+  };
+}
+
+async function authConsumeAiPromptQuota() {
+  const status = await authGetAiQuotaStatus();
+  if (!status.allowed) return status;
+  if (status.unlimited) return status;
+
+  const today = _authTodayDateStr();
+  const nextCount = status.used + 1;
+  const nextUsage = { date: today, count: nextCount };
+  _authWriteLocalAiUsage(nextUsage);
+
+  if (_fbDb && _fbAuth && _fbAuth.currentUser && _authIsFirebaseUid(_authCurrentUser)) {
+    try {
+      await _fbDb.collection('users').doc(_fbAuth.currentUser.uid).collection('meta').doc('ai_usage').set({
+        date: today,
+        count: nextCount,
+        email: _authGetCurrentEmail(),
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (_) {}
+  }
+
+  const remaining = Math.max(0, AUTH_AI_DAILY_LIMIT - nextCount);
+  return {
+    allowed: true,
+    unlimited: false,
+    used: nextCount,
+    remaining,
+    limit: AUTH_AI_DAILY_LIMIT
+  };
+}
+
 function _authUpdateUi() {
   const wrap = document.getElementById('local-auth-wrap');
   const signInBtn = document.getElementById('local-signin-btn');
@@ -314,6 +464,14 @@ function _authUpdateUi() {
   } else {
     if (signInBtn) signInBtn.style.display = '';
     if (userPill) userPill.style.display = 'none';
+  }
+  const extractBtn = document.getElementById('btn-extract-verses');
+  if (extractBtn) {
+    extractBtn.style.display = authIsExtractVersesAllowed() ? '' : 'none';
+  }
+  const extractSongsBtn = document.getElementById('btn-extract-songs');
+  if (extractSongsBtn) {
+    extractSongsBtn.style.display = authIsUnlimitedAiUser() ? '' : 'none';
   }
   if (typeof spSetFsEditorMode === 'function') {
     spSetFsEditorMode(_spFsEditorMode);

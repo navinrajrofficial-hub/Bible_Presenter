@@ -2783,6 +2783,28 @@ function confirmDeleteRange() {
   showToast(`Deleted ${count} slide(s).`);
 }
 
+function confirmDeleteAllSlides() {
+  const count = slides.length;
+  if (count === 0) {
+    closeDeleteRangeModal();
+    showToast("No slides to delete.");
+    return;
+  }
+  if (!confirm(`Are you sure you want to delete all ${count} slide(s)?`)) {
+    return;
+  }
+
+  slides.length = 0;
+  currentIdx = 0;
+
+  closeDeleteRangeModal();
+  renderAll();
+  renderPreview();
+  renderEditor();
+  scheduleSave();
+  showToast(`Deleted all ${count} slide(s).`);
+}
+
 function deleteCurrentSlide() {
   if (!slides.length) return;
   if (!confirm(`Delete "${slides[currentIdx].name}"?`)) return;
@@ -4719,13 +4741,13 @@ window.addEventListener('resize', autoFit);
 function _spBuildPageHtml() {
   if (_spSongId === null || !songContent[_spSongId]) return null;
   const song = songContent[_spSongId];
-  const cleaned = song.content
-    .replace(/\r\n/g, '\n')
-    .replace(/[ \t]+$/gm, '')
-    .replace(/\n{3,}/g, '\n\n');
-  const escaped = cleaned
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br>');
+  const verses = _spSplitVerses(song.content || '');
+  const verseHtml = verses.length > 0
+    ? verses.map((v, idx) => {
+        const lines = v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        return `<div class="verse-block" data-verse-idx="${idx}">${lines}</div>`;
+      }).join('')
+    : `<div class="verse-block">${(song.content || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</div>`;
   const artistLine = song.artist ? `<div class="artist">Artist: ${song.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>` : '';
   return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
     @font-face{font-family:'Noto Serif Tamil';src:local('Noto Serif Tamil'),local('Nirmala UI'),local('Vijaya'),local('Latha'),local('Tamil Sangam MN');font-weight:400 900;}
@@ -4738,12 +4760,12 @@ function _spBuildPageHtml() {
     .page {
       width: 100%;
       height: 100%;
-      padding: 18px 26px 14px;
+      padding: 16px 22px 64px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    h1 { color: #34d399; font-size: 24px; line-height: 1.25; flex-shrink: 0; }
+    h1 { color: #34d399; font-size: 22px; line-height: 1.25; flex-shrink: 0; }
     .artist { font-size: 13px; color: #9ca3af; flex-shrink: 0; }
     .content-wrap {
       flex: 1;
@@ -4755,18 +4777,34 @@ function _spBuildPageHtml() {
     }
     .content-wrap::-webkit-scrollbar { width: 6px; }
     .content-wrap::-webkit-scrollbar-thumb { background: rgba(52,211,153,0.3); border-radius: 3px; }
-    .content { width: 100%; line-height: 1.45; word-break: break-word; }
-    .ref { text-align: right; color: #34d399; font-size: 12px; padding-top: 8px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; flex-shrink: 0; }
+    .content { width: 100%; line-height: 1.38; overflow-wrap: break-word; word-break: normal; }
+    .verse-block {
+      padding: 3px 6px;
+      border-radius: 6px;
+      border-left: 3px solid transparent;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .verse-block + .verse-block { margin-top: 0.55em; }
+    .verse-block.sp-hover {
+      background: rgba(52, 211, 153, 0.10);
+      border-left-color: rgba(52, 211, 153, 0.65);
+    }
+    .verse-block.sp-active {
+      background: rgba(52, 211, 153, 0.18);
+      border-left-color: #34d399;
+    }
+    .ref { text-align: right; color: #34d399; font-size: 12px; padding-top: 6px; border-top: 1px solid rgba(52,211,153,0.25); font-family: monospace; flex-shrink: 0; }
   </style></head><body>
     <div class="page">
       <h1 id="song-title">${spFormatSongTitle(song).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>
       ${artistLine}
       <div class="content-wrap" id="content-wrap">
-        <div class="content" id="song-content">${escaped}</div>
+        <div class="content" id="song-content">${verseHtml}</div>
       </div>
       <div class="ref">Song #${_spSongId}</div>
     </div>
     <script>
+      var _fitRaf = null;
       function autoFit() {
         var wrap = document.getElementById('content-wrap');
         var content = document.getElementById('song-content');
@@ -4775,21 +4813,57 @@ function _spBuildPageHtml() {
         var availW = wrap.clientWidth;
         var availH = wrap.clientHeight;
         if (availH < 20 || availW < 20) { setTimeout(autoFit, 80); return; }
-        var lo = 13, hi = 56;
+        var lo = 12, hi = 64;
         for (var i = 0; i < 24; i++) {
           var mid = (lo + hi) / 2;
           content.style.fontSize = mid + 'px';
-          if (content.scrollHeight > availH || content.scrollWidth > availW + 1) {
+          if (content.scrollHeight > availH) {
             hi = mid;
           } else {
             lo = mid;
           }
         }
-        content.style.fontSize = lo + 'px';
-        if (title) title.style.fontSize = Math.min(34, Math.max(18, lo * 1.25)) + 'px';
+        var finalSize = Math.floor(lo * 10) / 10;
+        content.style.fontSize = finalSize + 'px';
+        if (title) title.style.fontSize = Math.min(32, Math.max(18, finalSize * 1.15)) + 'px';
+        // Re-check after title resize since title shares flex column height
+        var guard = 0;
+        while (content.scrollHeight > wrap.clientHeight && finalSize > 12 && guard++ < 20) {
+          finalSize -= 0.5;
+          content.style.fontSize = finalSize + 'px';
+        }
       }
+      function scheduleFit() {
+        if (_fitRaf) cancelAnimationFrame(_fitRaf);
+        _fitRaf = requestAnimationFrame(autoFit);
+      }
+      function _normText(t) {
+        return String(t || '').replace(/\s+/g, ' ').trim();
+      }
+      window._spHighlightVerse = function(verseText, mode) {
+        var blocks = document.querySelectorAll('.verse-block');
+        var targetNorm = _normText(verseText);
+        var cls = mode === 'active' ? 'sp-active' : 'sp-hover';
+        blocks.forEach(function(b) { b.classList.remove(cls); });
+        if (!targetNorm) return;
+        for (var i = 0; i < blocks.length; i++) {
+          var bNorm = _normText(blocks[i].innerText);
+          if (bNorm === targetNorm || bNorm.indexOf(targetNorm) !== -1 || targetNorm.indexOf(bNorm) !== -1) {
+            blocks[i].classList.add(cls);
+            if (mode === 'active') {
+              blocks[i].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            break;
+          }
+        }
+      };
       document.fonts ? document.fonts.ready.then(autoFit) : window.addEventListener('load', autoFit);
-      window.addEventListener('resize', autoFit);
+      window.addEventListener('resize', scheduleFit);
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(scheduleFit);
+        var wrapEl = document.getElementById('content-wrap');
+        if (wrapEl) ro.observe(wrapEl);
+      }
     </script>
   </body></html>`;
 }
@@ -5793,8 +5867,34 @@ function spQueueAddChorus(type) {
 function spClearQueue() {
   if (_spQueue.length === 0) return;
   _spQueue = [];
+  _spActiveQueueIdx = -1;
+  _spHighlightPreviewVerse('', 'hover');
+  _spHighlightPreviewVerse('', 'active');
   _spRenderQueue();
   showToast('Queue cleared', 'info');
+}
+
+let _spActiveQueueIdx = -1;
+
+function _spHighlightPreviewVerse(text, mode) {
+  try {
+    const pif = document.getElementById('present-iframe');
+    if (pif && pif.contentWindow && typeof pif.contentWindow._spHighlightVerse === 'function') {
+      pif.contentWindow._spHighlightVerse(text || '', mode || 'hover');
+    }
+  } catch (e) {}
+}
+
+function _spSelectQueueItem(idx) {
+  _spActiveQueueIdx = idx;
+  const container = document.getElementById('sp-fs-queue');
+  if (container) {
+    container.querySelectorAll('.sp-fs-item').forEach((node, nIdx) => {
+      node.classList.toggle('active', nIdx === idx);
+    });
+  }
+  const item = _spQueue[idx];
+  _spHighlightPreviewVerse(item ? item.text : '', 'active');
 }
 
 function _spRenderQueue() {
@@ -5805,16 +5905,21 @@ function _spRenderQueue() {
   if (clearBtn) clearBtn.style.display = _spQueue.length > 0 ? 'inline-block' : 'none';
   container.innerHTML = '';
   if (_spQueue.length === 0) {
+    _spActiveQueueIdx = -1;
     container.innerHTML = '<div class="sp-fs-empty">No slides queued yet</div>';
     return;
   }
+  if (_spActiveQueueIdx >= _spQueue.length) _spActiveQueueIdx = _spQueue.length - 1;
   _spQueue.forEach((item, i) => {
     const el = document.createElement('div');
-    el.className = 'sp-fs-item';
+    el.className = 'sp-fs-item' + (i === _spActiveQueueIdx ? ' active' : '');
     el.id = 'sp-fs-item-' + i;
-    const preview = item.text.length > 60 ? item.text.slice(0, 60).replace(/\n/g, ' ') + '…' : item.text.replace(/\n/g, ' ');
+    el.dataset.qIdx = String(i);
+    const preview = item.text.length > 250 ? item.text.slice(0, 250) + '…' : item.text;
     el.innerHTML =
       '<div class="sp-fs-item-row">' +
+      '<span class="sp-fs-item-grip" title="Drag to reorder">⠿</span>' +
+      '<span class="sp-fs-item-idx">#' + (i + 1) + '</span>' +
       '<span class="sp-fs-item-name">' + _esc(preview) + '</span>' +
       '<div class="sp-fs-item-btns">' +
       '<button onclick="spQueueMove(' + i + ',-1)" title="Move up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -5824,8 +5929,154 @@ function _spRenderQueue() {
       '<button class="sp-fs-remove" onclick="spQueueRemove(' + i + ')" title="Remove">✕</button>' +
       '</div>' +
       '</div>';
+
+    el.addEventListener('mouseenter', () => {
+      _spHighlightPreviewVerse(item.text, 'hover');
+    });
+    el.addEventListener('mouseleave', () => {
+      _spHighlightPreviewVerse('', 'hover');
+    });
+    el.addEventListener('mousedown', (downEvt) => {
+      if (downEvt.button !== 0) return;
+      if (downEvt.target.closest('button, textarea, input, .sp-fs-editor')) return;
+      if (el.classList.contains('editing')) return;
+      const startX = downEvt.clientX;
+      const startY = downEvt.clientY;
+      let startedDrag = false;
+
+      function onPreMove(mvEvt) {
+        if (Math.hypot(mvEvt.clientX - startX, mvEvt.clientY - startY) > 5) {
+          startedDrag = true;
+          cleanupPre();
+          spStartQueueDrag(downEvt, Number(el.dataset.qIdx), mvEvt);
+        }
+      }
+      function onPreUp() {
+        cleanupPre();
+        if (!startedDrag) {
+          _spSelectQueueItem(Number(el.dataset.qIdx));
+        }
+      }
+      function cleanupPre() {
+        document.removeEventListener('mousemove', onPreMove);
+        document.removeEventListener('mouseup', onPreUp);
+      }
+      document.addEventListener('mousemove', onPreMove);
+      document.addEventListener('mouseup', onPreUp);
+    });
+
     container.appendChild(el);
   });
+}
+
+function spStartQueueDrag(startEvt, srcIdx, currentEvt) {
+  const list = document.getElementById('sp-fs-queue');
+  if (!list) return;
+  function getItems() { return Array.from(list.querySelectorAll('.sp-fs-item')); }
+  const items0 = getItems();
+  const srcEl = items0[srcIdx];
+  if (!srcEl) return;
+
+  let liveIdx = srcIdx;
+  const rect = srcEl.getBoundingClientRect();
+  const offsetX = startEvt.clientX - rect.left;
+  const offsetY = startEvt.clientY - rect.top;
+
+  const ghost = srcEl.cloneNode(true);
+  ghost.classList.remove('active', 'dnd-moving');
+  ghost.classList.add('sp-fs-dnd-ghost');
+  ghost.style.width = rect.width + 'px';
+  ghost.style.height = rect.height + 'px';
+  document.body.appendChild(ghost);
+
+  srcEl.classList.add('dnd-moving');
+
+  const cover = document.createElement('div');
+  cover.style.cssText = 'position:fixed;inset:0;z-index:10009;cursor:grabbing;user-select:none;';
+  document.body.appendChild(cover);
+
+  const initEvt = currentEvt || startEvt;
+  let lastClientX = initEvt.clientX;
+  let lastClientY = initEvt.clientY;
+  let rafId = null;
+
+  function positionGhost() {
+    const x = lastClientX - offsetX;
+    const y = lastClientY - offsetY;
+    ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.02)`;
+  }
+  positionGhost();
+
+  function updateDropTarget(clientY) {
+    const items = getItems();
+    let hoverIdx = -1;
+    let hoverHalf = 'above';
+    for (let i = 0; i < items.length; i++) {
+      const r = items[i].getBoundingClientRect();
+      if (clientY >= r.top && clientY <= r.bottom) {
+        hoverIdx = i;
+        hoverHalf = clientY < (r.top + r.height / 2) ? 'above' : 'below';
+        break;
+      }
+    }
+    if (hoverIdx === -1 && items.length > 0) {
+      const firstR = items[0].getBoundingClientRect();
+      const lastR = items[items.length - 1].getBoundingClientRect();
+      if (clientY < firstR.top) { hoverIdx = 0; hoverHalf = 'above'; }
+      else if (clientY > lastR.bottom) { hoverIdx = items.length - 1; hoverHalf = 'below'; }
+    }
+    if (hoverIdx === -1 || hoverIdx === liveIdx) return;
+
+    let targetIdx = hoverHalf === 'above' ? hoverIdx : hoverIdx + 1;
+    if (targetIdx > liveIdx) targetIdx--;
+    if (targetIdx === liveIdx) return;
+
+    const moved = _spQueue.splice(liveIdx, 1)[0];
+    _spQueue.splice(targetIdx, 0, moved);
+    if (_spActiveQueueIdx === liveIdx) _spActiveQueueIdx = targetIdx;
+    else if (_spActiveQueueIdx > liveIdx && _spActiveQueueIdx <= targetIdx) _spActiveQueueIdx--;
+    else if (_spActiveQueueIdx < liveIdx && _spActiveQueueIdx >= targetIdx) _spActiveQueueIdx++;
+    liveIdx = targetIdx;
+
+    _spRenderQueue();
+    const updated = getItems();
+    updated.forEach(t => t.classList.remove('dnd-moving'));
+    if (updated[liveIdx]) updated[liveIdx].classList.add('dnd-moving');
+  }
+
+  function tickScroll() {
+    const lr = list.getBoundingClientRect();
+    const edge = 44;
+    let delta = 0;
+    if (lastClientY < lr.top + edge) delta = -Math.ceil(((lr.top + edge) - lastClientY) / 4);
+    else if (lastClientY > lr.bottom - edge) delta = Math.ceil((lastClientY - (lr.bottom - edge)) / 4);
+    if (delta !== 0) {
+      list.scrollTop += delta;
+      updateDropTarget(lastClientY);
+    }
+    rafId = requestAnimationFrame(tickScroll);
+  }
+  rafId = requestAnimationFrame(tickScroll);
+
+  function onMove(ev) {
+    lastClientX = ev.clientX;
+    lastClientY = ev.clientY;
+    positionGhost();
+    updateDropTarget(ev.clientY);
+  }
+
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    cancelAnimationFrame(rafId);
+    ghost.remove();
+    cover.remove();
+    getItems().forEach(t => t.classList.remove('dnd-moving'));
+    _spHighlightPreviewVerse('', 'hover');
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
 }
 
 function spQueueMove(idx, dir) {
@@ -5834,11 +6085,15 @@ function spQueueMove(idx, dir) {
   const temp = _spQueue[idx];
   _spQueue[idx] = _spQueue[target];
   _spQueue[target] = temp;
+  if (_spActiveQueueIdx === idx) _spActiveQueueIdx = target;
+  else if (_spActiveQueueIdx === target) _spActiveQueueIdx = idx;
   _spRenderQueue();
 }
 
 function spQueueRemove(idx) {
   _spQueue.splice(idx, 1);
+  if (_spActiveQueueIdx === idx) _spActiveQueueIdx = -1;
+  else if (_spActiveQueueIdx > idx) _spActiveQueueIdx--;
   _spRenderQueue();
 }
 
@@ -7348,9 +7603,9 @@ function handlePresentHotkeys(e) {
 
     if (_fireworkGraphicTimeout) clearTimeout(_fireworkGraphicTimeout);
     container.style.display = 'block';
-    container.style.backdropFilter = 'blur(4px) saturate(1.15)';
-    container.style.webkitBackdropFilter = 'blur(4px) saturate(1.15)';
-    container.style.background = 'rgba(255,255,255,0.04)';
+    container.style.backdropFilter = '';
+    container.style.webkitBackdropFilter = '';
+    container.style.background = 'rgba(4,8,20,0.22)';
 
     const html = `<!DOCTYPE html>
 <html>
@@ -7369,13 +7624,13 @@ function handlePresentHotkeys(e) {
   <canvas id="fw"></canvas>
   <script>
     const canvas = document.getElementById('fw');
-    const ctx = canvas.getContext('2d');
-    const DPR = Math.min(1.35, window.devicePixelRatio || 1);
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const DPR = 1;
     const colors = ['#FFD84D', '#FF7A66', '#61E8FF', '#74FF8A', '#FFB347', '#FDFDFD', '#7EE8FA', '#F9F871'];
     const cheerWords = ['ஸ்தோத்திரம்', 'அல்லேலூயா', 'ஆமென்', 'துதியுங்கள்'];
-    const MAX_PARTICLES = 760;
-    const MAX_RINGS = 10;
-    const MAX_FLASHES = 8;
+    const MAX_PARTICLES = 260;
+    const MAX_RINGS = 8;
+    const MAX_FLASHES = 6;
 
     const rockets = [];
     const particles = [];
@@ -7386,6 +7641,7 @@ function handlePresentHotkeys(e) {
     let lastSlotIdx = -1;
     let quality = 1;
     let lastFrameTs = 0;
+    let alive = true;
     const WORD_SLOTS = [
       { x: 0.24, y: 0.28 },
       { x: 0.50, y: 0.26 },
@@ -7396,7 +7652,7 @@ function handlePresentHotkeys(e) {
     ];
 
     function pushParticle(p) {
-      if (particles.length >= (MAX_PARTICLES * quality) | 0) return;
+      if (particles.length >= ((MAX_PARTICLES * quality) | 0)) return;
       particles.push(p);
     }
 
@@ -7460,12 +7716,11 @@ function handlePresentHotkeys(e) {
         }
       }
 
-      const fallback = {
+      return {
         x: Math.max(window.innerWidth * 0.2, Math.min(window.innerWidth * 0.8, window.innerWidth * (0.3 + Math.random() * 0.4))),
         y: Math.max(window.innerHeight * 0.28, Math.min(window.innerHeight * 0.62, window.innerHeight * (0.34 + Math.random() * 0.2))),
         slotIdx: -1
       };
-      return fallback;
     }
 
     function resize() {
@@ -7475,8 +7730,10 @@ function handlePresentHotkeys(e) {
     }
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('pagehide', () => { alive = false; });
 
     function launchRocket() {
+      if (!alive) return;
       const x = window.innerWidth * 0.16 + Math.random() * window.innerWidth * 0.68;
       rockets.push({
         x,
@@ -7490,9 +7747,9 @@ function handlePresentHotkeys(e) {
     }
 
     function createBurst(x, y, color) {
-      const total = ((92 + (Math.random() * 34)) * quality) | 0;
+      const total = ((44 + (Math.random() * 16)) * quality) | 0;
       for (let i = 0; i < total; i++) {
-        const angle = (Math.PI * 2 * i) / total + Math.random() * 0.07;
+        const angle = (Math.PI * 2 * i) / total + Math.random() * 0.08;
         const speed = 3.2 + Math.random() * 8.5;
         pushParticle({
           x, y,
@@ -7500,14 +7757,13 @@ function handlePresentHotkeys(e) {
           vy: Math.sin(angle) * speed,
           color: Math.random() < 0.75 ? color : colors[(Math.random() * colors.length) | 0],
           alpha: 1,
-          decay: 0.008 + Math.random() * 0.015,
-          size: 2.1 + Math.random() * 2.8,
+          decay: 0.011 + Math.random() * 0.015,
+          size: 2.0 + Math.random() * 2.4,
           drag: 0.97
         });
       }
 
-      // White crackle at center for a stronger pop effect.
-      const crackleCount = ((20 + Math.random() * 10) * quality) | 0;
+      const crackleCount = ((10 + Math.random() * 6) * quality) | 0;
       for (let k = 0; k < crackleCount; k++) {
         const a = Math.random() * Math.PI * 2;
         const s = 1.2 + Math.random() * 4.5;
@@ -7517,33 +7773,33 @@ function handlePresentHotkeys(e) {
           vy: Math.sin(a) * s,
           color: '#FFFFFF',
           alpha: 1,
-          decay: 0.02 + Math.random() * 0.03,
-          size: 1.6 + Math.random() * 1.8,
+          decay: 0.024 + Math.random() * 0.025,
+          size: 1.5 + Math.random() * 1.5,
           drag: 0.95
         });
       }
 
-      pushRing({ x, y, r: 8, alpha: 1, color });
-      pushFlash({ x, y, r: 30, alpha: 0.55, color: '#FFF7CC' });
+      pushRing({ x, y, r: 8, alpha: 0.9, color });
+      pushFlash({ x, y, r: 28, alpha: 0.5, color: '#FFF7CC' });
 
-      // Diwali circle-cracker ring that expands as a clear circular burst.
       setTimeout(() => {
-        const count = ((34 + Math.random() * 12) * quality) | 0;
+        if (!alive) return;
+        const count = ((22 + Math.random() * 6) * quality) | 0;
         for (let i = 0; i < count; i++) {
           const angle = (Math.PI * 2 * i) / count;
-          const speed = 6.8 + Math.random() * 2.4;
+          const speed = 6.6 + Math.random() * 2.2;
           pushParticle({
             x, y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             color: colors[(Math.random() * colors.length) | 0],
             alpha: 1,
-            decay: 0.015 + Math.random() * 0.012,
-            size: 2.2 + Math.random() * 2.2,
+            decay: 0.017 + Math.random() * 0.012,
+            size: 2.0 + Math.random() * 1.8,
             drag: 0.975
           });
         }
-        pushRing({ x, y, r: 12, alpha: 0.95, color: '#FFFFFF' });
+        pushRing({ x, y, r: 12, alpha: 0.85, color: '#FFFFFF' });
       }, 90);
 
       if (Math.random() < 0.72 && textPops.length < 2 && Date.now() - lastWordAt > 1000) {
@@ -7572,7 +7828,6 @@ function handlePresentHotkeys(e) {
           size,
           scale,
           popSpeed: 0.012 + Math.random() * 0.01,
-          depth: 6 + Math.random() * 4,
           wobble: Math.random() * Math.PI * 2,
           maxScale,
           slotIdx: pos.slotIdx
@@ -7584,32 +7839,34 @@ function handlePresentHotkeys(e) {
     launchPlan.forEach((ms) => setTimeout(launchRocket, ms));
 
     function drawRocket(r) {
-      ctx.save();
-      ctx.globalAlpha = r.life;
-      ctx.shadowBlur = 22;
-      ctx.shadowColor = r.color;
+      ctx.globalAlpha = r.life * 0.3;
       ctx.fillStyle = r.color;
       ctx.beginPath();
-      ctx.arc(r.x, r.y, 3.8, 0, Math.PI * 2);
+      ctx.arc(r.x, r.y, 7.5, 0, Math.PI * 2);
       ctx.fill();
 
-      for (let t = 0; t < 3; t++) {
+      ctx.globalAlpha = r.life;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let t = 0; t < 2; t++) {
         pushParticle({
           x: r.x + (Math.random() - 0.5) * 2,
           y: r.y + 3 + Math.random() * 5,
           vx: (Math.random() - 0.5) * 1.4,
           vy: 1.8 + Math.random() * 1.8,
           color: '#FFB347',
-          alpha: 0.75,
-          decay: 0.05 + Math.random() * 0.02,
-          size: 1.4 + Math.random() * 1.4,
+          alpha: 0.7,
+          decay: 0.06 + Math.random() * 0.02,
+          size: 1.4 + Math.random() * 1.2,
           drag: 0.92
         });
       }
-      ctx.restore();
     }
 
     function animate(ts) {
+      if (!alive) return;
       if (!lastFrameTs) lastFrameTs = ts;
       const delta = ts - lastFrameTs;
       if (delta < 16) {
@@ -7618,17 +7875,14 @@ function handlePresentHotkeys(e) {
       }
       lastFrameTs = ts;
 
-      // Adaptive quality for slower machines.
-      if (delta > 28 && quality > 0.72) quality -= 0.04;
-      if (delta < 19 && quality < 1) quality += 0.02;
-      if (quality < 0.58) quality = 0.58;
+      if (delta > 28 && quality > 0.65) quality -= 0.05;
+      else if (delta < 20 && quality < 1) quality += 0.02;
+      if (quality < 0.5) quality = 0.5;
       if (quality > 1) quality = 1;
 
       ctx.globalCompositeOperation = 'source-over';
-      // Keep the presenter visible: only a very light fade for sparkle trails.
+      ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      ctx.fillStyle = 'rgba(255,255,255,0.02)';
-      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
       ctx.globalCompositeOperation = 'lighter';
 
@@ -7659,62 +7913,57 @@ function handlePresentHotkeys(e) {
           continue;
         }
 
-        ctx.globalAlpha = p.alpha;
-        ctx.shadowBlur = p.size > 2 ? 10 : 0;
-        ctx.shadowColor = p.color;
         ctx.fillStyle = p.color;
+        if (p.size > 2.4) {
+          ctx.globalAlpha = p.alpha * 0.22;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = p.alpha;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.shadowBlur = 0;
 
       for (let i = rings.length - 1; i >= 0; i--) {
         const ring = rings[i];
         ring.r += 7.8;
-        ring.alpha -= 0.04;
+        ring.alpha -= 0.045;
         if (ring.alpha <= 0) {
           rings.splice(i, 1);
           continue;
         }
-        ctx.save();
         ctx.globalAlpha = ring.alpha;
         ctx.strokeStyle = ring.color;
-        ctx.lineWidth = 3.2;
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = ring.color;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
       }
 
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i];
         f.r += 12;
-        f.alpha -= 0.07;
+        f.alpha -= 0.08;
         if (f.alpha <= 0) {
           flashes.splice(i, 1);
           continue;
         }
-        ctx.save();
-        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
-        g.addColorStop(0, 'rgba(255,255,255,' + (f.alpha * 0.95) + ')');
-        g.addColorStop(0.35, 'rgba(255,245,190,' + (f.alpha * 0.7) + ')');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = g;
+        ctx.globalAlpha = f.alpha * 0.45;
+        ctx.fillStyle = f.color;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
 
+      ctx.globalCompositeOperation = 'source-over';
       for (let i = textPops.length - 1; i >= 0; i--) {
         const t = textPops[i];
         t.y += t.vy;
         t.scale += t.popSpeed;
         t.wobble += 0.09;
-        t.alpha -= 0.006;
+        t.alpha -= 0.0065;
         if (t.alpha <= 0) {
           textPops.splice(i, 1);
           continue;
@@ -7738,42 +7987,21 @@ function handlePresentHotkeys(e) {
         ctx.font = '800 ' + t.size + 'px "Noto Sans Tamil", "Nirmala UI", "Latha", sans-serif';
         ctx.textAlign = 'center';
 
-        // Soft depth shadow for a cleaner natural text look.
-        for (let z = t.depth; z >= 2; z -= 3) {
-          const zAlpha = 0.09 + (z / t.depth) * 0.1;
-          ctx.fillStyle = 'rgba(14, 20, 40, ' + zAlpha + ')';
-          ctx.fillText(t.text, z * 0.32, z * 0.48);
-        }
-        ctx.fillStyle = 'rgba(10, 18, 34, 0.45)';
-        ctx.fillText(t.text, t.depth * 0.12, t.depth * 0.2);
+        ctx.fillStyle = 'rgba(10, 18, 34, 0.55)';
+        ctx.fillText(t.text, 2, 3);
 
-        const wordGrad = ctx.createLinearGradient(0, -t.size * 0.95, 0, t.size * 0.4);
-        wordGrad.addColorStop(0, '#FFFFFF');
-        wordGrad.addColorStop(0.38, '#FFF2B8');
-        wordGrad.addColorStop(0.75, '#FFD37B');
-        wordGrad.addColorStop(1, '#FFC46A');
-        ctx.fillStyle = wordGrad;
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = 'rgba(255, 190, 95, 0.75)';
+        ctx.fillStyle = '#FFE08A';
         ctx.fillText(t.text, 0, 0);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 1;
         ctx.strokeText(t.text, 0, 0);
-
-        // Gentle highlight pass.
-        ctx.globalCompositeOperation = 'screen';
-        const hiGrad = ctx.createLinearGradient(0, -t.size * 0.9, 0, 0);
-        hiGrad.addColorStop(0, 'rgba(255,255,255,0.75)');
-        hiGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = hiGrad;
-        ctx.fillText(t.text, 0, -t.size * 0.02);
         ctx.restore();
       }
 
       requestAnimationFrame(animate);
     }
-    animate();
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>`;

@@ -4,10 +4,10 @@
 const AI_CONFIG = {
   // Your Google AI Studio API Key
   // Example: 'AIzaSyA...'
-  apiKey: "",
-  
+  apiKey: "AQ.Ab8RN6IO5966MaxjY4pQT7rUrnyfU5kqlssQ60Pr1H6H4G28Aw",
+
   // Model name. Use a v1 model that is available on free tier.
-  model: "gemini-2.0-flash",
+  model: "gemini-3.8-flash",
 
   // OpenAI API configuration
   // Example: 'sk-...'
@@ -29,7 +29,7 @@ const AI_CONFIG = {
   // ══════════════════════════════════════════════════
   // FEATURE FLAGS
   // ══════════════════════════════════════════════════
-  
+
   // Phone Remote QR Code Feature
   // Set to true to show QR code for phone remote access
   // Set to false to hide the QR code feature completely

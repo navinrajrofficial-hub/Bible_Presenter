@@ -67,8 +67,10 @@
           style="padding:3px 8px;font-size:10px;">Sign out</button>
       </div>
     </div>
-    <button class="extract-btn has-beta" onclick="openExtractVersesModal()" title="Extract verses from image" style="display:none;">🖼 Extract
+    <button id="btn-extract-verses" class="extract-btn has-beta" onclick="openExtractVersesModal()" title="Extract verses from image" style="display:none;">🖼 Extract
       Verses <span class="beta-badge">BETA</span></button>
+    <button id="btn-extract-songs" class="extract-btn has-beta" onclick="openExtractSongsModal()" title="Extract songs from screenshots" style="display:none;margin-left:4px;">🎵 Extract
+      Songs <span class="beta-badge">BETA</span></button>
     <button class="danger" onclick="deleteCurrentSlide()">✕ Delete</button>
     <button class="danger" style="background:#b91c1c;color:#fff;" onclick="openDeleteRangeModal()">✕ Delete
       Range</button>
@@ -805,8 +807,9 @@
         </div>
       </div>
       <div id="delete-range-error" style="font-size:11px;color:#ef4444;display:none;">Invalid range.</div>
-      <div style="display:flex;gap:10px;margin-top:2px;">
+      <div style="display:flex;gap:8px;margin-top:2px;">
         <button class="apply-btn" style="flex:1;background:#ef4444;" onclick="confirmDeleteRange()">Delete →</button>
+        <button class="apply-btn" style="flex:1;background:#991b1b;color:#fff;" onclick="confirmDeleteAllSlides()">Delete All</button>
         <button onclick="closeDeleteRangeModal()"
           style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
       </div>
@@ -993,19 +996,21 @@
   <!-- START: AI CHAT MODAL -->
   <div id="extract-verses-modal"
     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;align-items:center;justify-content:center;">
-    <div
-      style="background:#18181b;border:1px solid #2a2a2e;border-radius:12px;width:500px;height:80vh;max-width:95vw;max-height:800px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+    <div id="ai-modal-dialog"
+      style="background:#18181b;border:1px solid #2a2a2e;border-radius:12px;width:min(540px,95vw);height:min(82vh,800px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.5);transition:width 0.2s,height 0.2s;">
       <!-- Header -->
       <div
         style="padding:16px 20px;border-bottom:1px solid #2a2a2e;display:flex;justify-content:space-between;align-items:center;background:#1e1e22;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:20px;">✨</span>
+          <span id="ai-modal-icon" style="font-size:20px;">✨</span>
           <div>
-            <h3 style="margin:0;font-size:16px;color:#fff;font-weight:600;">AI Verse Assistant</h3>
-            <div style="color:#a1a1aa;font-size:12px;">Paste image (Ctrl+V) or text to extract verses</div>
+            <h3 style="margin:0;font-size:16px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;"><span id="ai-modal-title">AI Verse Assistant</span> <span id="ai-quota-badge" style="font-size:10px;padding:2px 7px;border-radius:999px;background:#27272a;color:#a1a1aa;font-weight:500;"></span></h3>
+            <div id="ai-modal-subtitle" style="color:#a1a1aa;font-size:12px;">Paste image (Ctrl+V) or text to extract verses</div>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="ai-cloud-key-btn" onclick="toggleAICloudKeyBar()" title="Set shared Gemini API key in Firebase"
+            style="display:none;background:#0f172a;border:1px solid #2a2a2e;color:#fbbf24;font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;">🔑 Key</button>
           <select id="ai-provider-select"
             style="background:#0f172a;border:1px solid #2a2a2e;color:#e5e7eb;font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;">
             <option value="gemini">Gemini</option>
@@ -1019,6 +1024,15 @@
           <button onclick="closeExtractVersesModal()"
             style="background:none;border:none;color:#a1a1aa;cursor:pointer;font-size:20px;padding:4px;line-height:1;">✕</button>
         </div>
+      </div>
+
+      <!-- Admin-only Firebase Shared Key Bar -->
+      <div id="ai-cloud-key-bar"
+        style="display:none;padding:10px 16px;border-bottom:1px solid #2a2a2e;background:#111827;gap:8px;align-items:center;">
+        <input id="ai-cloud-key-input" type="password" placeholder="Paste Gemini API key (syncs to Firebase for logged-in users)..."
+          style="flex:1;background:#09090b;border:1px solid #3f3f46;color:#fff;padding:7px 10px;border-radius:6px;font-size:12px;outline:none;">
+        <button onclick="saveAICloudKeyFromModal()"
+          style="background:#22c55e;color:#18181b;border:none;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">Save to Firebase</button>
       </div>
 
       <!-- Chat History / Messages -->
@@ -1053,15 +1067,15 @@
         style="padding:16px 20px;border-top:1px solid #2a2a2e;background:#1e1e22;display:flex;gap:10px;align-items:flex-end;">
         <div
           style="flex:1;position:relative;background:#09090b;border:1px solid #3f3f46;border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:8px;">
-          <div id="ai-input-preview-container" style="display:none;position:relative;width:fit-content;">
-            <img id="ai-input-image-preview" style="height:60px;border-radius:4px;border:1px solid #3f3f46;" />
-            <button onclick="clearAIImage()"
-              style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:white;border:none;border-radius:50%;width:20px;height:20px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-          </div>
-          <textarea id="ai-chat-input" placeholder="Paste image or text here (Ctrl+V)..."
+          <div id="ai-input-preview-container" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+          <textarea id="ai-chat-input" placeholder="Paste image (Ctrl+V), upload screenshot, or type a message..."
             style="width:100%;background:none;border:none;color:#fff;resize:none;outline:none;font-family:inherit;font-size:14px;min-height:24px;max-height:120px;line-height:1.4;"
             rows="1" oninput="this.style.height='';this.style.height=this.scrollHeight+'px'"></textarea>
         </div>
+        <input type="file" id="ai-image-file-input" accept="image/*" multiple style="display:none;" onchange="handleAIImageFileSelect(event)">
+        <button onclick="document.getElementById('ai-image-file-input').click()" title="Upload screenshot"
+          style="background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;width:40px;height:40px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;"
+          type="button">🖼</button>
         <button onclick="processAIInput()"
           style="background:#2563eb;color:#fff;border:none;width:40px;height:40px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:0.2s;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -1116,11 +1130,11 @@
   <div id="transition-veil"></div>
   <div id="toast"></div>
 
-  <script src="ai_config.js?v=20261206"></script>
-  <script src="ai_handler.js?v=20261206"></script>
+  <script src="ai_config.js?v=20261213d"></script>
+  <script src="ai_handler.js?v=20261213g"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js?v=20261207"></script>
-  <script src="auth.js?v=20261206d"></script>
+  <script src="app.js?v=20261213"></script>
+  <script src="auth.js?v=20261213d"></script>
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </body>
