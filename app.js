@@ -4805,37 +4805,52 @@ function _spBuildPageHtml() {
     </div>
     <script>
       var _fitRaf = null;
-      function autoFit() {
+      var _isFitting = false;
+      var _lastAvailW = 0;
+      var _lastAvailH = 0;
+      function autoFit(force) {
+        if (_isFitting) return;
         var wrap = document.getElementById('content-wrap');
         var content = document.getElementById('song-content');
         var title = document.getElementById('song-title');
         if (!wrap || !content) return;
         var availW = wrap.clientWidth;
         var availH = wrap.clientHeight;
-        if (availH < 20 || availW < 20) { setTimeout(autoFit, 80); return; }
-        var lo = 12, hi = 64;
-        for (var i = 0; i < 24; i++) {
-          var mid = (lo + hi) / 2;
-          content.style.fontSize = mid + 'px';
-          if (content.scrollHeight > availH) {
-            hi = mid;
-          } else {
-            lo = mid;
+        if (availH < 20 || availW < 20) { setTimeout(function() { autoFit(true); }, 80); return; }
+        if (!force && Math.abs(availW - _lastAvailW) < 3 && Math.abs(availH - _lastAvailH) < 3) return;
+        _isFitting = true;
+        _lastAvailW = availW;
+        _lastAvailH = availH;
+        try {
+          var lo = 12, hi = 64;
+          for (var i = 0; i < 24; i++) {
+            var mid = (lo + hi) / 2;
+            content.style.fontSize = mid + 'px';
+            if (content.scrollHeight > availH) {
+              hi = mid;
+            } else {
+              lo = mid;
+            }
           }
-        }
-        var finalSize = Math.floor(lo * 10) / 10;
-        content.style.fontSize = finalSize + 'px';
-        if (title) title.style.fontSize = Math.min(32, Math.max(18, finalSize * 1.15)) + 'px';
-        // Re-check after title resize since title shares flex column height
-        var guard = 0;
-        while (content.scrollHeight > wrap.clientHeight && finalSize > 12 && guard++ < 20) {
-          finalSize -= 0.5;
+          var finalSize = Math.floor(lo * 10) / 10;
           content.style.fontSize = finalSize + 'px';
+          if (title) title.style.fontSize = Math.min(32, Math.max(18, finalSize * 1.15)) + 'px';
+          // Re-check after title resize since title shares flex column height
+          var guard = 0;
+          while (content.scrollHeight > wrap.clientHeight && finalSize > 12 && guard++ < 20) {
+            finalSize -= 0.5;
+            content.style.fontSize = finalSize + 'px';
+          }
+          _lastAvailW = wrap.clientWidth;
+          _lastAvailH = wrap.clientHeight;
+        } finally {
+          setTimeout(function() { _isFitting = false; }, 50);
         }
       }
       function scheduleFit() {
+        if (_isFitting) return;
         if (_fitRaf) cancelAnimationFrame(_fitRaf);
-        _fitRaf = requestAnimationFrame(autoFit);
+        _fitRaf = requestAnimationFrame(function() { autoFit(false); });
       }
       function _normText(t) {
         return String(t || '').replace(/\s+/g, ' ').trim();

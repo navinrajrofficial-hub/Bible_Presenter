@@ -321,7 +321,17 @@ function authIsUnlimitedAiUser() {
 }
 
 function authIsExtractVersesAllowed() {
+  if (typeof IS_ONLINE_HOSTED !== 'undefined' && !IS_ONLINE_HOSTED && !_authCurrentUser) {
+    return true;
+  }
   return !!_authCurrentUser;
+}
+
+function authIsExtractSongsAllowed() {
+  if (typeof IS_ONLINE_HOSTED !== 'undefined' && !IS_ONLINE_HOSTED && !_authCurrentUser) {
+    return true;
+  }
+  return authIsUnlimitedAiUser();
 }
 
 function authGetCloudGeminiKey() {
@@ -471,7 +481,7 @@ function _authUpdateUi() {
   }
   const extractSongsBtn = document.getElementById('btn-extract-songs');
   if (extractSongsBtn) {
-    extractSongsBtn.style.display = authIsUnlimitedAiUser() ? '' : 'none';
+    extractSongsBtn.style.display = authIsExtractSongsAllowed() ? '' : 'none';
   }
   if (typeof spSetFsEditorMode === 'function') {
     spSetFsEditorMode(_spFsEditorMode);

@@ -6,6 +6,12 @@ let uploadedImages = []; // [{ base64, mimeType, dataUrl }]
 let aiAssistantMode = "verses"; // 'verses' | 'songs'
 let extractedVersesData = []; // [{book, chapter, verse}]
 let aiChatHistory = []; // [{ role: 'user'|'model', text: string }]
+let _lastSongContext = null; // { songId, matchedBy, title, titleEn, rawStanzas }
+const aiChatStateByMode = {
+  verses: { nodes: [], chatHistory: [] },
+  songs: { nodes: [], chatHistory: [] }
+};
+let _aiLastRenderedMode = null;
 let cachedBookRegex = null;
 let cachedBookNames = null;
 
@@ -74,12 +80,43 @@ async function saveAICloudKeyFromModal() {
   }
 }
 
+function _saveCurrentAIChatModeState(mode) {
+  const historyEl = document.getElementById("ai-chat-history");
+  if (!historyEl || !aiChatStateByMode[mode]) return;
+  const savedNodes = [];
+  while (historyEl.children.length > 1) {
+    savedNodes.push(historyEl.removeChild(historyEl.children[1]));
+  }
+  aiChatStateByMode[mode].nodes = savedNodes;
+  aiChatStateByMode[mode].chatHistory = aiChatHistory.slice();
+}
+
+function _restoreAIChatModeState(mode) {
+  const historyEl = document.getElementById("ai-chat-history");
+  if (!historyEl || !aiChatStateByMode[mode]) return;
+  while (historyEl.children.length > 1) {
+    historyEl.removeChild(historyEl.lastChild);
+  }
+  aiChatStateByMode[mode].nodes.forEach((node) => historyEl.appendChild(node));
+  aiChatHistory = aiChatStateByMode[mode].chatHistory.slice();
+  historyEl.scrollTop = historyEl.scrollHeight;
+}
+
 function _openAIModalWithMode(mode) {
-  aiAssistantMode = mode === "songs" ? "songs" : "verses";
+  const nextMode = mode === "songs" ? "songs" : "verses";
+  if (_aiLastRenderedMode && _aiLastRenderedMode !== nextMode) {
+    _saveCurrentAIChatModeState(_aiLastRenderedMode);
+  }
+  aiAssistantMode = nextMode;
+
   const modal = document.getElementById("extract-verses-modal");
   if (!modal) return;
   modal.style.display = "flex";
-  resetAIChatState();
+
+  if (_aiLastRenderedMode !== nextMode) {
+    _restoreAIChatModeState(nextMode);
+    _aiLastRenderedMode = nextMode;
+  }
 
   const iconEl = document.getElementById("ai-modal-icon");
   const titleEl = document.getElementById("ai-modal-title");
@@ -129,7 +166,10 @@ function openExtractVersesModal() {
 }
 
 function openExtractSongsModal() {
-  if (typeof authIsUnlimitedAiUser === "function" && !authIsUnlimitedAiUser()) {
+  const allowed = typeof authIsExtractSongsAllowed === "function"
+    ? authIsExtractSongsAllowed()
+    : (typeof authIsUnlimitedAiUser === "function" && authIsUnlimitedAiUser());
+  if (!allowed) {
     if (typeof showToast === "function") {
       showToast("Extract Songs is currently restricted.", "error");
     }
@@ -160,6 +200,14 @@ function resetAIChatState() {
   const checklist = document.getElementById("ai-chat-checklist");
   if (actions) actions.style.display = "none";
   if (checklist) checklist.innerHTML = "";
+
+  if (aiChatStateByMode[aiAssistantMode]) {
+    aiChatStateByMode[aiAssistantMode].nodes = [];
+    aiChatStateByMode[aiAssistantMode].chatHistory = [];
+  }
+  if (aiAssistantMode === "songs") {
+    _lastSongContext = null;
+  }
 
   const history = document.getElementById("ai-chat-history");
   if (history && history.children.length > 1) {
@@ -344,7 +392,62 @@ function processAIInput() {
   }
 }
 
+function _ensureAILoaderStyles() {
+  if (document.getElementById("ai-loader-keyframes")) return;
+  const style = document.createElement("style");
+  style.id = "ai-loader-keyframes";
+  style.textContent = "@keyframes aiSpin { to { transform: rotate(360deg); } }";
+  document.head.appendChild(style);
+}
+
+function _showAILoadingBubble(labelText) {
+  const historyEl = document.getElementById("ai-chat-history");
+  if (!historyEl) return null;
+  _ensureAILoaderStyles();
+
+  const row = document.createElement("div");
+  row.className = "ai-chat-row assistant";
+
+  const bubble = document.createElement("div");
+  bubble.className = "ai-chat-bubble assistant";
+  bubble.style.display = "inline-flex";
+  bubble.style.alignItems = "center";
+  bubble.style.gap = "8px";
+  bubble.style.color = "#93c5fd";
+
+  const spinner = document.createElement("span");
+  spinner.style.width = "14px";
+  spinner.style.height = "14px";
+  spinner.style.border = "2px solid rgba(147,197,253,0.25)";
+  spinner.style.borderTopColor = "#60a5fa";
+  spinner.style.borderRadius = "50%";
+  spinner.style.display = "inline-block";
+  spinner.style.animation = "aiSpin 0.8s linear infinite";
+
+  const txt = document.createElement("span");
+  txt.textContent = labelText || "Processing...";
+
+  bubble.appendChild(spinner);
+  bubble.appendChild(txt);
+  row.appendChild(bubble);
+  historyEl.appendChild(row);
+  historyEl.scrollTop = historyEl.scrollHeight;
+  return row;
+}
+
+function _removeAILoadingBubble(row) {
+  if (row && row.parentNode) row.parentNode.removeChild(row);
+}
+
 function appendChatMessage(role, content, options) {
+  if (aiChatStateByMode[aiAssistantMode]) {
+    aiChatStateByMode[aiAssistantMode].nodes = [];
+    aiChatStateByMode[aiAssistantMode].chatHistory = [];
+  }
+  if (aiAssistantMode === "songs") {
+    _lastSongContext = null;
+  }
+
   const history = document.getElementById("ai-chat-history");
   if (!history) return;
 
@@ -851,10 +954,30 @@ async function chatWithGemini(userMessage) {
     parts: [{ text: msg.text }]
   }));
 
+  const systemText = aiAssistantMode === "songs"
+    ? `You are a helpful Tamil Christian Song Presenter assistant. You already have the extracted song(s) and DB match context from this session in the conversation history.
+When the user asks to restructure, edit, separate chorus/sub-chorus/stanzas, or save/add a song or version to the DB/history/slides, respond briefly AND include a single JSON code block at the end with this exact schema so the app can show a Save & Add to Slides confirmation button:
+\`\`\`json
+{
+  "action": "confirm_song",
+  "title": "Tamil Song Title",
+  "titleEn": "English Title",
+  "rawStanzas": ["stanza 1", "stanza 2"],
+  "orderedStanzas": [
+    { "label": "Main Chorus", "text": "..." },
+    { "label": "Sub Chorus", "text": "..." },
+    { "label": "Verse 1", "text": "..." }
+  ],
+  "youtubeUrl": ""
+}
+\`\`\`
+Keep the user's printed-book Tamil lyrics accurate unless they explicitly ask to edit a word.`
+    : "You are a helpful Tamil Bible Presenter assistant. Help the user find, clarify, or format Tamil Bible verse references (Book, Chapter/Adhigaram, Verse). When listing Bible verse references, write them clearly in standard Tamil format like 'யோவான் 3:16' or 'சங்கீதம் 23:1' so the app parser can detect them.";
+
   const requestBody = {
     systemInstruction: {
       parts: [{
-        text: "You are a helpful Tamil Bible Presenter assistant. Help the user find, clarify, or format Tamil Bible verse references (Book, Chapter/Adhigaram, Verse). When listing Bible verse references, write them clearly in standard Tamil format like 'யோவான் 3:16' or 'சங்கீதம் 23:1' so the app parser can detect them."
+        text: systemText
       }]
     },
     contents,
@@ -863,12 +986,17 @@ async function chatWithGemini(userMessage) {
     }
   };
 
+  // Show animated loading spinner while waiting for Gemini
+  const loadingRow = _showAILoadingBubble("Thinking...");
+
   try {
     const response = await fetch(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(requestBody)
     });
+
+    _removeAILoadingBubble(loadingRow);
 
     if (!response.ok) {
       const errData = await response.json();
@@ -886,14 +1014,73 @@ async function chatWithGemini(userMessage) {
     }
 
     aiChatHistory.push({ role: "model", text: reply });
+
+    if (aiAssistantMode === "songs") {
+      // Check if Gemini returned an actionable song JSON block
+      let songActionPlan = null;
+      const jsonBlocks = reply.match(/```json\s*([\s\S]*?)```/gi) || [];
+      for (let bi = jsonBlocks.length - 1; bi >= 0; bi--) {
+        try {
+          const parsedBlock = _safeParseAiJson(jsonBlocks[bi]);
+          if (parsedBlock && Array.isArray(parsedBlock.orderedStanzas) && parsedBlock.orderedStanzas.length > 0) {
+            songActionPlan = parsedBlock;
+            break;
+          }
+        } catch (_) {}
+      }
+      if (!songActionPlan) {
+        try {
+          const fallbackParsed = _safeParseAiJson(reply);
+          if (fallbackParsed && Array.isArray(fallbackParsed.orderedStanzas) && fallbackParsed.orderedStanzas.length > 0) {
+            songActionPlan = fallbackParsed;
+          }
+        } catch (_) {}
+      }
+
+      if (songActionPlan) {
+        const cleanNote = reply.replace(/```json[\s\S]*?```/gi, "").trim();
+        if (cleanNote) appendChatMessage("assistant", cleanNote);
+        const ctx = _lastSongContext || {};
+        const firstStanzaText = (Array.isArray(songActionPlan.rawStanzas) && songActionPlan.rawStanzas[0])
+          || (ctx.rawStanzas && ctx.rawStanzas[0])
+          || (songActionPlan.orderedStanzas[0] && songActionPlan.orderedStanzas[0].text)
+          || "";
+        const ytSearchLines = String(firstStanzaText).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 2).join(" ");
+        const ytQuery = ytSearchLines.length > (songActionPlan.title || ctx.title || "").length
+          ? ytSearchLines
+          : (songActionPlan.title || ctx.title || "Tamil Christian song");
+        const ytUrl = (songActionPlan.youtubeUrl && /^https?:\/\//i.test(songActionPlan.youtubeUrl))
+          ? songActionPlan.youtubeUrl
+          : `https://www.youtube.com/results?search_query=${encodeURIComponent(ytQuery + " Tamil Christian song")}`;
+        _renderSongOrderConfirmation(
+          {
+            title: songActionPlan.title || ctx.title || "Song",
+            titleEn: songActionPlan.titleEn || ctx.titleEn || "",
+            rawStanzas: Array.isArray(songActionPlan.rawStanzas) && songActionPlan.rawStanzas.length
+              ? songActionPlan.rawStanzas
+              : (ctx.rawStanzas || songActionPlan.orderedStanzas.map((s) => s.text)),
+            orderedStanzas: songActionPlan.orderedStanzas,
+            extraWebStanzas: Array.isArray(songActionPlan.extraWebStanzas) ? songActionPlan.extraWebStanzas : [],
+            youtubeUrl: ytUrl
+          },
+          ctx.songId !== undefined ? ctx.songId : null,
+          ctx.matchedBy || "none"
+        );
+        return;
+      }
+    }
+
     appendChatMessage("assistant", reply);
 
-    const detected = extractRefsFromText(reply);
-    if (detected.length > 0) {
-      extractedVersesData = detected;
-      renderExtractedVerses(detected);
+    if (aiAssistantMode === "verses") {
+      const detected = extractRefsFromText(reply);
+      if (detected.length > 0) {
+        extractedVersesData = detected;
+        renderExtractedVerses(detected);
+      }
     }
   } catch (error) {
+    _removeAILoadingBubble(loadingRow);
     appendChatMessage("assistant", `Error: ${error.message}`);
     console.error("Gemini Chat Error:", error);
   }
@@ -1204,6 +1391,14 @@ function isGroqVisionModel(modelName) {
 }
 
 function renderExtractedVerses(verses) {
+  if (aiChatStateByMode[aiAssistantMode]) {
+    aiChatStateByMode[aiAssistantMode].nodes = [];
+    aiChatStateByMode[aiAssistantMode].chatHistory = [];
+  }
+  if (aiAssistantMode === "songs") {
+    _lastSongContext = null;
+  }
+
   const history = document.getElementById("ai-chat-history");
   if (!history) return;
 
@@ -1485,20 +1680,79 @@ Return strictly a JSON object with these fields:
 {
   "title": "Main Tamil song title (first line or heading of the target song)",
   "titleEn": "English / Tanglish transliteration of the title if visible or easy to transliterate",
+  "subChorus": "Optional 1-3 line Sub-Chorus / Anupallavi (often indented or bolded and repeated after numbered stanzas), or empty string if none",
   "stanzas": [
-    "Stanza 1 full Tamil lines separated by \\n",
-    "Stanza 2 full Tamil lines separated by \\n"
+    "Main Chorus (Pallavi) Tamil lines separated by \\n",
+    "Verse 1 Tamil lines separated by \\n (WITHOUT the repeated sub-chorus lines)",
+    "Verse 2 Tamil lines separated by \\n (WITHOUT the repeated sub-chorus lines)"
   ]
 }
 
 Rules:
 1. Keep the exact Tamil lyrics as written in the screenshots (do not invent or alter words).
-2. Split into logical stanzas/choruses in the order they appear across the screenshots.
-3. Do not include any markdown, explanation, or text outside the JSON object.
+2. Ignore trailing single-word chorus repeat cues in parentheses at the right edge or end of a stanza (e.g., "(ஆராதனை)", "(பல்லவி)", "(யெகோவா)")—do NOT include those repeat cues in the stanza text.
+3. IMPORTANT: If an indented or bolded 1–3 line refrain/sub-chorus repeats at the bottom of numbered stanzas (for example, "அப்பா உமக்கு ஸ்தோத்திரம்\\nஅன்பே உமக்கு ஸ்தோத்திரம் - 2" after stanzas 1, 2, 3), extract it ONCE into "subChorus" and DO NOT include those repeated lines inside each stanza in "stanzas".
+4. If the opening chorus before Verse 1 is 4 lines where lines 3–4 are only indented for poetic layout (and do NOT repeat separately after verses), keep all 4 lines together as ONE single Main Chorus stanza.
+5. Keep each numbered stanza clean (typically 4 lines).
+6. Do not include any markdown, explanation, or text outside the JSON object.
 `;
+
+function _autoSeparateSubChorus(stanzas, explicitSubChorus) {
+  let cleanStanzas = (stanzas || []).map((s) => String(s || "").trim()).filter(Boolean);
+  let sub = String(explicitSubChorus || "").trim();
+
+  // If Gemini didn't separate subChorus, detect repeated 1-3 trailing lines across >= 2 stanzas
+  if (!sub && cleanStanzas.length >= 3) {
+    const candidates = cleanStanzas.slice(1); // skip Pallavi at index 0
+    for (let tailLen = 3; tailLen >= 1; tailLen--) {
+      const counts = {};
+      const rawMap = {};
+      candidates.forEach((st) => {
+        const lines = st.split("\n").map((l) => l.trim()).filter(Boolean);
+        if (lines.length <= tailLen + 1) return; // keep at least 2 lines in the stanza
+        const tail = lines.slice(-tailLen).join("\n");
+        const key = _normalizeSongText(tail);
+        if (!key || key.length < 8) return;
+        counts[key] = (counts[key] || 0) + 1;
+        if (!rawMap[key]) rawMap[key] = tail;
+      });
+      const bestKey = Object.keys(counts).find((k) => counts[k] >= 2);
+      if (bestKey) {
+        sub = rawMap[bestKey];
+        break;
+      }
+    }
+  }
+
+  // Strip subChorus lines from the end of any stanza that still contains them
+  if (sub) {
+    const subNorm = _normalizeSongText(sub);
+    const subLineCount = sub.split("\n").filter((l) => l.trim()).length;
+    cleanStanzas = cleanStanzas.map((st, idx) => {
+      if (idx === 0) return st;
+      const lines = st.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (lines.length > subLineCount) {
+        const tailNorm = _normalizeSongText(lines.slice(-subLineCount).join("\n"));
+        if (tailNorm === subNorm) {
+          return lines.slice(0, lines.length - subLineCount).join("\n").trim();
+        }
+      }
+      return st;
+    }).filter(Boolean);
+
+    // Insert subChorus right after Main Chorus (index 1) if not already there
+    const alreadyPresent = cleanStanzas.some((st) => _normalizeSongText(st) === subNorm);
+    if (!alreadyPresent && cleanStanzas.length >= 1) {
+      cleanStanzas.splice(1, 0, sub);
+    }
+  }
+
+  return { stanzas: cleanStanzas, subChorus: sub };
+}
 
 function _normalizeSongText(str) {
   return String(str || "")
+    .replace(/\([^)\n]{1,25}\)\s*$/gm, "") // ignore trailing repeat cues like (ஆராதனை)
     .replace(/[0-9௦-௯]+/g, "") // ignore numbers
     .replace(/[\s.,;:!?'"`~@#$%^&*()\-_=+\[\]{}|\\/<>—–•·]+/g, "") // ignore spaces & punctuation
     .toLowerCase();
@@ -1512,6 +1766,21 @@ function _splitSongStanzas(content) {
     .filter(Boolean);
 }
 
+function _computeWordOverlapRatio(screenshotStanzas, targetContentText) {
+  const shotWords = _tokenizeForDiffWithLines((screenshotStanzas || []).join("\n"))
+    .filter((t) => !t.isNewline)
+    .map((t) => t.norm);
+  if (!shotWords.length) return 0;
+  const targetWordSet = new Set(
+    _tokenizeForDiffWithLines(targetContentText || "")
+      .filter((t) => !t.isNewline)
+      .map((t) => t.norm)
+  );
+  let hits = 0;
+  shotWords.forEach((w) => { if (targetWordSet.has(w)) hits++; });
+  return hits / shotWords.length;
+}
+
 function _findSongMatchInDb(title, titleEn, stanzas) {
   if (typeof songContent === "undefined") return null;
   const normTitle = _normalizeSongText(title);
@@ -1519,29 +1788,32 @@ function _findSongMatchInDb(title, titleEn, stanzas) {
   const normFirstLine = _normalizeSongText((stanzas && stanzas[0] ? stanzas[0].split("\n")[0] : ""));
 
   const keys = Object.keys(songContent);
-  // Pass 1: exact normalized title match
+  const titleCandidates = [];
+
+  // Pass 1 & 2: collect all exact/substring title matches, and score them by content overlap
   for (let i = 0; i < keys.length; i++) {
     const id = Number(keys[i]);
     const s = songContent[id];
     if (!s) continue;
     const t = _normalizeSongText(s.title);
     const te = _normalizeSongText(s.titleEn);
-    if ((normTitle && t === normTitle) || (normTitleEn && te === normTitleEn) || (normFirstLine && t === normFirstLine)) {
-      return { id, song: s, matchedBy: "title" };
+    const isExact = (normTitle && t === normTitle) || (normTitleEn && te === normTitleEn) || (normFirstLine && t === normFirstLine);
+    const isSub = !isExact && normTitle && normTitle.length >= 5 && t && (t.includes(normTitle) || normTitle.includes(t));
+    if (isExact || isSub) {
+      const overlap = _computeWordOverlapRatio(stanzas, s.content || "");
+      titleCandidates.push({ id, song: s, matchedBy: "title", isExact, overlap });
     }
   }
 
-  // Pass 2: strong substring match on title
-  if (normTitle && normTitle.length >= 5) {
-    for (let i = 0; i < keys.length; i++) {
-      const id = Number(keys[i]);
-      const s = songContent[id];
-      if (!s) continue;
-      const t = _normalizeSongText(s.title);
-      if (t && (t.includes(normTitle) || normTitle.includes(t))) {
-        return { id, song: s, matchedBy: "title" };
-      }
+  if (titleCandidates.length > 0) {
+    titleCandidates.sort((a, b) => (b.overlap - a.overlap) || ((b.isExact ? 1 : 0) - (a.isExact ? 1 : 0)));
+    const best = titleCandidates[0];
+    // If content overlap is >= 30%, it's genuinely the same song (or a version of it)
+    if (best.overlap >= 0.30) {
+      return { id: best.id, song: best.song, matchedBy: "title" };
     }
+    // Otherwise keep reference to note that title existed for a completely different song
+    var unrelatedTitleMatch = best;
   }
 
   // Pass 3: partial/fuzzy title match first (e.g. நாயகன் vs நாயகர்), then verify by content
@@ -1597,7 +1869,11 @@ function _findSongMatchInDb(title, titleEn, stanzas) {
     }
   }
 
-  return bestContentMatch;
+  if (bestContentMatch) return bestContentMatch;
+  if (typeof unrelatedTitleMatch !== "undefined" && unrelatedTitleMatch) {
+    return { id: null, song: null, matchedBy: "none", unrelatedMatch: unrelatedTitleMatch };
+  }
+  return null;
 }
 
 /**
@@ -1639,7 +1915,173 @@ function _copyTextToClipboard(text, btnEl) {
   }
 }
 
-function _appendSongActionBubble(titleText, bodyText, buttons, isWarning = false, copyText = "") {
+function _tokenizeForDiff(str) {
+  return String(str || "")
+    .replace(/\([^)\n]{1,25}\)\s*$/gm, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function _findClosestStanza(targetStanzas, shotStanza) {
+  const shotWords = new Set(_tokenizeForDiff(shotStanza).map((w) => _normalizeSongText(w)).filter(Boolean));
+  let best = "";
+  let bestScore = 0;
+  (targetStanzas || []).forEach((cand) => {
+    const candWords = _tokenizeForDiff(cand).map((w) => _normalizeSongText(w)).filter(Boolean);
+    if (!candWords.length) return;
+    let hits = 0;
+    candWords.forEach((w) => { if (shotWords.has(w)) hits++; });
+    const score = hits / Math.max(candWords.length, shotWords.size || 1);
+    if (score > bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  });
+  return bestScore >= 0.35 ? best : "";
+}
+
+function _tokenizeForDiffWithLines(str) {
+  const lines = String(str || "")
+    .replace(/\([^)\n]{1,25}\)\s*$/gm, "")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+  const tokens = [];
+  lines.forEach((line, lineIdx) => {
+    const words = line.trim().split(/\s+/).filter(Boolean);
+    words.forEach((w) => {
+      const norm = _normalizeSongText(w);
+      if (norm) {
+        tokens.push({ raw: w, norm, isNewline: false });
+      }
+    });
+    if (lineIdx < lines.length - 1) {
+      tokens.push({ raw: "\n", norm: "", isNewline: true });
+    }
+  });
+  return tokens;
+}
+
+function _buildWordDiffNode(existingText, fetchedText, stanzaLabel) {
+  const box = document.createElement("div");
+  box.style.background = "#09090b";
+  box.style.border = "1px solid #27272a";
+  box.style.borderRadius = "6px";
+  box.style.padding = "8px 10px";
+  box.style.fontSize = "12px";
+  box.style.lineHeight = "1.6";
+
+  const title = document.createElement("div");
+  title.style.fontWeight = "600";
+  title.style.color = "#fbbf24";
+  title.style.marginBottom = "6px";
+  title.textContent = stanzaLabel;
+  box.appendChild(title);
+
+  if (!existingText) {
+    const tag = document.createElement("div");
+    tag.style.color = "#86efac";
+    tag.style.whiteSpace = "pre-wrap";
+    tag.textContent = `+ (Not in Existing)\n${fetchedText}`;
+    box.appendChild(tag);
+    return box;
+  }
+
+  const aAll = _tokenizeForDiffWithLines(existingText);
+  const bAll = _tokenizeForDiffWithLines(fetchedText);
+  const aWords = aAll.filter((t) => !t.isNewline);
+  const bWords = bAll.filter((t) => !t.isNewline);
+
+  // LCS on normalized word tokens (ignoring spaces, numbers, punctuation)
+  const m = aWords.length, n = bWords.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (aWords[i].norm === bWords[j].norm) {
+        dp[i][j] = 1 + dp[i + 1][j + 1];
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  const aMatched = new Array(m).fill(false);
+  const bMatched = new Array(n).fill(false);
+  let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (aWords[i].norm === bWords[j].norm) {
+      aMatched[i] = true;
+      bMatched[j] = true;
+      i++; j++;
+    } else if (dp[i][j + 1] >= dp[i + 1][j]) {
+      j++;
+    } else {
+      i++;
+    }
+  }
+
+  function _renderPane(paneTitle, paneTitleColor, allTokens, matchedFlags, hlBg, hlColor) {
+    const pane = document.createElement("div");
+    pane.style.background = "#111114";
+    pane.style.border = "1px solid #27272a";
+    pane.style.borderRadius = "6px";
+    pane.style.padding = "8px 10px";
+
+    const hdr = document.createElement("div");
+    hdr.style.fontSize = "11px";
+    hdr.style.fontWeight = "600";
+    hdr.style.color = paneTitleColor;
+    hdr.style.marginBottom = "4px";
+    hdr.textContent = paneTitle;
+    pane.appendChild(hdr);
+
+    const body = document.createElement("div");
+    body.style.whiteSpace = "pre-wrap";
+    let wIdx = 0;
+    allTokens.forEach((tok) => {
+      if (tok.isNewline) {
+        body.appendChild(document.createTextNode("\n"));
+        return;
+      }
+      const isMatch = matchedFlags[wIdx++];
+      if (isMatch) {
+        body.appendChild(document.createTextNode(tok.raw + " "));
+      } else {
+        const span = document.createElement("span");
+        span.textContent = tok.raw;
+        span.style.background = hlBg;
+        span.style.color = hlColor;
+        span.style.padding = "0 3px";
+        span.style.borderRadius = "3px";
+        span.style.marginRight = "4px";
+        span.style.fontWeight = "600";
+        body.appendChild(span);
+      }
+    });
+    pane.appendChild(body);
+    return pane;
+  }
+
+  const grid = document.createElement("div");
+  grid.style.display = "grid";
+  grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(220px, 1fr))";
+  grid.style.gap = "8px";
+  grid.appendChild(_renderPane("Existing (DB / History)", "#fca5a5", aAll, aMatched, "rgba(239,68,68,0.25)", "#fca5a5"));
+  grid.appendChild(_renderPane("Screenshot (Fetched)", "#86efac", bAll, bMatched, "rgba(34,197,94,0.25)", "#86efac"));
+
+  box.appendChild(grid);
+  return box;
+}
+
+function _appendSongActionBubble(titleText, bodyText, buttons, isWarning = false, copyText = "", extraNodes = []) {
+  if (aiChatStateByMode[aiAssistantMode]) {
+    aiChatStateByMode[aiAssistantMode].nodes = [];
+    aiChatStateByMode[aiAssistantMode].chatHistory = [];
+  }
+  if (aiAssistantMode === "songs") {
+    _lastSongContext = null;
+  }
+
   const history = document.getElementById("ai-chat-history");
   if (!history) return;
 
@@ -1686,9 +2128,19 @@ function _appendSongActionBubble(titleText, bodyText, buttons, isWarning = false
   const body = document.createElement("div");
   body.style.fontSize = "13px";
   body.style.whiteSpace = "pre-wrap";
-  body.style.marginBottom = buttons && buttons.length ? "10px" : "0";
+  body.style.marginBottom = (extraNodes && extraNodes.length) || (buttons && buttons.length) ? "10px" : "0";
   body.textContent = bodyText;
   bubble.appendChild(body);
+
+  if (extraNodes && extraNodes.length) {
+    const extraWrap = document.createElement("div");
+    extraWrap.style.display = "flex";
+    extraWrap.style.flexDirection = "column";
+    extraWrap.style.gap = "8px";
+    extraWrap.style.marginBottom = buttons && buttons.length ? "10px" : "0";
+    extraNodes.forEach((n) => extraWrap.appendChild(n));
+    bubble.appendChild(extraWrap);
+  }
 
   if (buttons && buttons.length) {
     const btnRow = document.createElement("div");
@@ -1731,6 +2183,21 @@ function _commitSongToMainWithId(songId, queueItems) {
   return true;
 }
 
+function _safeParseAiJson(rawText) {
+  const cleaned = String(rawText || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+  if (!cleaned) throw new Error("Empty JSON response from AI");
+  try {
+    return JSON.parse(cleaned);
+  } catch (_) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("Invalid or truncated JSON from AI");
+  }
+}
+
 async function extractSongFromImages(images, extraNote) {
   const geminiKey = getGeminiApiKey();
   if (!geminiKey) {
@@ -1747,7 +2214,7 @@ async function extractSongFromImages(images, extraNote) {
     }
   }
 
-  appendChatMessage("assistant", `Analyzing ${images.length} song screenshot(s) with Gemini AI...`);
+  const loadingRow = _showAILoadingBubble(`Analyzing ${images.length} song screenshot(s) with Gemini AI...`);
 
   const model = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.model) || "gemini-3.8-flash";
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
@@ -1767,48 +2234,92 @@ async function extractSongFromImages(images, extraNote) {
   });
 
   try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: { temperature: 0.1 }
-      })
-    });
+    let parsed = null;
+    let lastErr = null;
+    const maxAttempts = 3;
 
-    if (!response.ok) {
-      const errData = await response.json();
-      throw new Error(errData.error && errData.error.message ? errData.error.message : "Song extraction failed");
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error && errData.error.message ? errData.error.message : "Song extraction failed");
+        }
+
+        const data = await response.json();
+        const textResponse = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+          ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
+          : "";
+        parsed = _safeParseAiJson(textResponse);
+        if (parsed && parsed.title && Array.isArray(parsed.stanzas) && parsed.stanzas.length > 0) {
+          break;
+        }
+        throw new Error("Incomplete song data returned");
+      } catch (err) {
+        lastErr = err;
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      }
     }
 
-    const data = await response.json();
-    let textResponse = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
-      ? data.candidates[0].content.parts[0].text
-      : "";
-    textResponse = String(textResponse).replace(/```json/g, "").replace(/```/g, "").trim();
-
-    const parsed = JSON.parse(textResponse);
+    if (!parsed) {
+      throw lastErr || new Error("Failed to extract song after retries");
+    }
+    _removeAILoadingBubble(loadingRow);
     const title = String(parsed.title || "").trim();
     const titleEn = String(parsed.titleEn || "").trim();
-    const stanzas = Array.isArray(parsed.stanzas) ? parsed.stanzas.map((s) => String(s || "").trim()).filter(Boolean) : [];
+    const rawExtractedStanzas = Array.isArray(parsed.stanzas) ? parsed.stanzas.map((s) => String(s || "").trim()).filter(Boolean) : [];
+    const sep = _autoSeparateSubChorus(rawExtractedStanzas, parsed.subChorus);
+    const stanzas = sep.stanzas;
+    const subChorus = sep.subChorus;
 
     if (!title || stanzas.length === 0) {
       appendChatMessage("assistant", "Could not detect a clear song title and lyrics from the screenshot(s).");
       return;
     }
 
-    const extractedSong = { title, titleEn, stanzas };
+    const extractedSong = { title, titleEn, stanzas, subChorus };
     const extractedCopyText = `${title}\n\n${stanzas.join("\n\n")}`;
+    aiChatHistory.push({
+      role: "user",
+      text: extraNote ? `[Uploaded ${images.length} song screenshot(s)] ${extraNote}` : `[Uploaded ${images.length} song screenshot(s)]`
+    });
+    aiChatHistory.push({
+      role: "model",
+      text: JSON.stringify(extractedSong)
+    });
     const match = _findSongMatchInDb(title, titleEn, stanzas);
+    _lastSongContext = {
+      songId: (match && match.id !== null) ? match.id : null,
+      matchedBy: match ? match.matchedBy : "none",
+      title,
+      titleEn,
+      rawStanzas: stanzas
+    };
 
-    // CASE 4: Song NOT in DB
-    if (!match) {
+    // CASE 4: Song NOT in DB (or title matched a completely different song with <30% lyrics overlap)
+    if (!match || !match.song || match.id === null) {
+      const unrelatedNote = (match && match.unrelatedMatch)
+        ? `\n\n(Note: DB has #${match.unrelatedMatch.id} "${match.unrelatedMatch.song.title}", but its lyrics are completely different—so this will be added as a separate New Song.)`
+        : "";
       _appendSongActionBubble(
         "Case 4: New Song (Not in Song DB)",
-        `Detected song: "${title}" (${stanzas.length} stanza(s)).\nThis song is not in the Song DB. Can I add it to the Song DB, order the main chorus / sub chorus / stanzas with AI, populate history, and look up its YouTube video?`,
+        `Detected song: "${title}" (${stanzas.length} stanza(s)).\nThis song is not in the Song DB. Can I add it as a new song, order the main chorus / sub chorus / stanzas with AI, populate history, and look up its YouTube video?${unrelatedNote}`,
         [
           {
-            label: "Yes, Prepare New Song (AI)",
+            label: "Add as New Song (AI)",
             bg: "#3b82f6",
             color: "#ffffff",
             onClick: (btn) => {
@@ -1859,23 +2370,51 @@ async function extractSongFromImages(images, extraNote) {
         const actionLabel = matchedBy === "title"
           ? "Add My Version & Fetch Sing Order (AI)"
           : "Add New Song & Fetch Sing Order (AI)";
+        const diffNodes = cmp.unmatched.map((u) => {
+          const closest = _findClosestStanza(historyTexts, u.text);
+          return _buildWordDiffNode(closest, u.text, `Diff — Stanza ${u.index} (Red = Existing, Green = Screenshot)`);
+        });
+        const buttons = [
+          {
+            label: "Use Existing History & Add to Main Slide",
+            bg: "#22c55e",
+            color: "#18181b",
+            onClick: (btn) => {
+              _commitSongToMainWithId(songId, latestHistory.queue);
+              btn.disabled = true;
+              btn.textContent = "Added Existing History ✓";
+            }
+          },
+          {
+            label: actionLabel,
+            bg: "#f59e0b",
+            color: "#18181b",
+            onClick: (btn) => {
+              btn.disabled = true;
+              btn.textContent = "Preparing...";
+              prepareAiOrderedSong(extractedSong, songId, matchedBy);
+            }
+          }
+        ];
+        if (matchedBy === "title") {
+          buttons.push({
+            label: "Add as New Song (AI)",
+            bg: "#3b82f6",
+            color: "#ffffff",
+            onClick: (btn) => {
+              btn.disabled = true;
+              btn.textContent = "Preparing...";
+              prepareAiOrderedSong(extractedSong, null, "none");
+            }
+          });
+        }
         _appendSongActionBubble(
           `🚩 Red Flag: Screenshot has extra/different stanzas (#${songId}: ${song.title})`,
-          `${titleNote}Song is in DB and latest history exists, but ${cmp.unmatched.length} stanza(s) in your screenshot are not in the latest history (or differ by at least one word).`,
-          [
-            {
-              label: actionLabel,
-              bg: "#f59e0b",
-              color: "#18181b",
-              onClick: (btn) => {
-                btn.disabled = true;
-                btn.textContent = "Preparing...";
-                prepareAiOrderedSong(extractedSong, songId, matchedBy);
-              }
-            }
-          ],
+          `${titleNote}Song is in DB and latest history exists, but ${cmp.unmatched.length} stanza(s) differed. Review the diff below (you can also type a follow-up in chat):`,
+          buttons,
           true,
-          extractedCopyText
+          extractedCopyText,
+          diffNodes
         );
       }
       return;
@@ -1885,15 +2424,25 @@ async function extractSongFromImages(images, extraNote) {
     const dbStanzas = _splitSongStanzas(song.content);
     const dbCmp = _compareScreenshotToTarget(stanzas, dbStanzas);
 
-    if (dbCmp.allMatched) {
-      // CASE 2: DB content matches screenshot
+    // Also check Global Original (_masterSongBackup) if user has a custom My Version
+    const masterBackup = (typeof _masterSongBackup !== "undefined" && _masterSongBackup[String(songId)])
+      ? _masterSongBackup[String(songId)]
+      : null;
+    const masterStanzas = masterBackup ? _splitSongStanzas(masterBackup.content) : [];
+    const masterCmp = masterBackup ? _compareScreenshotToTarget(stanzas, masterStanzas) : { allMatched: false };
+
+    if (dbCmp.allMatched || masterCmp.allMatched) {
+      // CASE 2: DB content (My Version or Global Original) matches screenshot
+      const matchedSourceLabel = dbCmp.allMatched
+        ? (masterBackup ? "your saved My Version" : "the DB content")
+        : "the Global Original version (differs from your My Version)";
       const queueToSave = stanzas.map((text, idx) => ({
         text,
         name: idx === 0 ? "Pallavi" : `Stanza ${idx}`
       }));
       _appendSongActionBubble(
         `Case 2: DB Content Matched (#${songId}: ${song.title})`,
-        `${titleNote}Song is available in DB, history is not available yet, and the DB content matches your screenshot.\nClick below to save history and add to the main slide.`,
+        `${titleNote}Song is available in DB, history is not available yet, and ${matchedSourceLabel} matches your screenshot.\nClick below to save history and add to the main slide.`,
         [
           {
             label: "Save History & Add to Main Slide",
@@ -1914,26 +2463,59 @@ async function extractSongFromImages(images, extraNote) {
       const actionLabel = matchedBy === "title"
         ? "Add My Version & Fetch Sing Order (AI)"
         : "Add New Song & Fetch Sing Order (AI)";
+      const diffNodes = dbCmp.unmatched.map((u) => {
+        const closest = _findClosestStanza(dbStanzas, u.text);
+        return _buildWordDiffNode(closest, u.text, `Diff — Stanza ${u.index} (Red = Existing DB, Green = Screenshot)`);
+      });
+      const dbQueue = dbStanzas.map((text, idx) => ({
+        text,
+        name: idx === 0 ? "Pallavi" : `Stanza ${idx}`
+      }));
+      const case3Buttons = [
+        {
+          label: "Ignore Diff: Save DB History & Add to Main Slide",
+          bg: "#22c55e",
+          color: "#18181b",
+          onClick: (btn) => {
+            _commitSongToMainWithId(songId, dbQueue);
+            btn.disabled = true;
+            btn.textContent = "Saved DB History & Added ✓";
+          }
+        },
+        {
+          label: actionLabel,
+          bg: "#3b82f6",
+          color: "#ffffff",
+          onClick: (btn) => {
+            btn.disabled = true;
+            btn.textContent = "Preparing...";
+            prepareAiOrderedSong(extractedSong, songId, matchedBy);
+          }
+        }
+      ];
+      if (matchedBy === "title") {
+        case3Buttons.push({
+          label: "Add as New Song (AI)",
+          bg: "#6366f1",
+          color: "#ffffff",
+          onClick: (btn) => {
+            btn.disabled = true;
+            btn.textContent = "Preparing...";
+            prepareAiOrderedSong(extractedSong, null, "none");
+          }
+        });
+      }
       _appendSongActionBubble(
         `Case 3: Content Mismatch (#${songId}: ${song.title})`,
-        `${titleNote}Song is available in DB with no history, but the DB content does not match the uploaded screenshot (${dbCmp.unmatched.length} stanza(s) differ).`,
-        [
-          {
-            label: actionLabel,
-            bg: "#3b82f6",
-            color: "#ffffff",
-            onClick: (btn) => {
-              btn.disabled = true;
-              btn.textContent = "Preparing...";
-              prepareAiOrderedSong(extractedSong, songId, matchedBy);
-            }
-          }
-        ],
+        `${titleNote}Song is available in DB with no history, and ${dbCmp.unmatched.length} stanza(s) differ. Review the diff below:`,
+        case3Buttons,
         true,
-        extractedCopyText
+        extractedCopyText,
+        diffNodes
       );
     }
   } catch (error) {
+    _removeAILoadingBubble(loadingRow);
     appendChatMessage("assistant", `Error: ${error.message}`);
     console.error("Extract Song Error:", error);
   }
@@ -1946,7 +2528,7 @@ async function prepareAiOrderedSong(extractedSong, relatedSongId, matchedBy) {
     return;
   }
 
-  appendChatMessage("assistant", `Structuring sing order & searching YouTube for "${extractedSong.title}"...`);
+  const loadingRow = _showAILoadingBubble(`Structuring sing order & searching YouTube for "${extractedSong.title}"...`);
 
   const model = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.model) || "gemini-3.8-flash";
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
@@ -1955,14 +2537,14 @@ async function prepareAiOrderedSong(extractedSong, relatedSongId, matchedBy) {
 Given this Tamil Christian song extracted from the user's printed songbook screenshots:
 Title: ${extractedSong.title}
 English Title: ${extractedSong.titleEn || ""}
-Screenshot Stanzas:
+${extractedSong.subChorus ? `Detected Sub-Chorus:\n${extractedSong.subChorus}\n` : ""}Screenshot Stanzas:
 ${extractedSong.stanzas.map((s, i) => `[${i + 1}]\n${s}`).join("\n\n")}
 
 CRITICAL RULES:
 1. People in church sing from the printed book screenshot. NEVER alter, replace, or rewrite any Tamil words in the screenshot stanzas. Use the EXACT screenshot text verbatim inside "orderedStanzas".
 2. Use web search / knowledge ONLY to determine:
    - Which stanza is Main Chorus (Pallavi), Sub Chorus (Anupallavi, if any), and Stanzas (Charanam 1, 2, ...).
-   - The standard church singing order (e.g., Pallavi, Anupallavi, Charanam 1, Pallavi, Charanam 2, Pallavi...).
+   - The MOST COMMON real-world Tamil church/worship singing order for this specific song (including if a cue in the book or online worship recording repeats Anupallavi before Pallavi between stanzas, e.g., "Pallavi -> Anupallavi -> Charanam 1 -> Anupallavi -> Pallavi -> ..."). Always follow the authentic Tamil worship order.
    - If the web version has fewer stanzas or different wording, IGNORE web wording and keep ALL screenshot stanzas in the singing order.
 3. If the web has ADDITIONAL stanzas not present in the screenshot at all, put ONLY those extra stanzas in "extraWebStanzas" (do NOT mix them into "orderedStanzas").
 4. If you find an official/popular YouTube video URL for this Tamil song, put it in "youtubeUrl" (otherwise "").
@@ -1982,10 +2564,14 @@ Return strictly JSON:
 }
 `;
 
-  async function _callOrderApi(useSearchTool) {
+  async function _callOrderApi(useSearchTool, forceJsonMime) {
+    const generationConfig = { temperature: 0.2 };
+    if (forceJsonMime) {
+      generationConfig.responseMimeType = "application/json";
+    }
     const body = {
       contents: [{ parts: [{ text: orderPrompt }] }],
-      generationConfig: { temperature: 0.2 }
+      generationConfig
     };
     if (useSearchTool) {
       body.tools = [{ google_search: {} }];
@@ -2003,19 +2589,39 @@ Return strictly JSON:
   }
 
   try {
-    let data;
-    try {
-      data = await _callOrderApi(true);
-    } catch (_) {
-      data = await _callOrderApi(false);
+    // Attempt 1: with Google Search grounding; Attempts 2-3: guaranteed JSON mode without search tool
+    const attemptPlans = [
+      { useSearch: true, forceJson: false },
+      { useSearch: false, forceJson: true },
+      { useSearch: false, forceJson: true }
+    ];
+
+    let parsed = null;
+    let lastErr = null;
+    for (let i = 0; i < attemptPlans.length; i++) {
+      const plan = attemptPlans[i];
+      try {
+        const data = await _callOrderApi(plan.useSearch, plan.forceJson);
+        const raw = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+          ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
+          : "";
+        parsed = _safeParseAiJson(raw);
+        if (parsed && Array.isArray(parsed.orderedStanzas) && parsed.orderedStanzas.length > 0) {
+          break;
+        }
+        throw new Error("Incomplete song order JSON");
+      } catch (e) {
+        lastErr = e;
+        if (i < attemptPlans.length - 1) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      }
     }
 
-    let raw = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-      ? data.candidates[0].content.parts.map((p) => p.text || "").join("")
-      : "";
-    raw = raw.replace(/```json/g, "").replace(/```/g, "").trim();
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+    if (!parsed) {
+      throw lastErr || new Error("Failed to prepare song order after retries");
+    }
+    _removeAILoadingBubble(loadingRow);
 
     const ordered = Array.isArray(parsed.orderedStanzas) && parsed.orderedStanzas.length
       ? parsed.orderedStanzas
@@ -2025,9 +2631,33 @@ Return strictly JSON:
       ? parsed.extraWebStanzas.filter((x) => x && x.text && String(x.text).trim())
       : [];
 
+    const firstStanzaLines = String((extractedSong.stanzas && extractedSong.stanzas[0]) || "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(" ");
+    const ytSearchQuery = firstStanzaLines.length > extractedSong.title.length
+      ? firstStanzaLines
+      : extractedSong.title;
+
     const ytUrl = (parsed.youtubeUrl && /^https?:\/\//i.test(parsed.youtubeUrl))
       ? parsed.youtubeUrl
-      : `https://www.youtube.com/results?search_query=${encodeURIComponent(extractedSong.title + " Tamil Christian song")}`;
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(ytSearchQuery + " Tamil Christian song")}`;
+
+    aiChatHistory.push({
+      role: "user",
+      text: `Prepare sing order and YouTube link for "${extractedSong.title}".`
+    });
+    aiChatHistory.push({
+      role: "model",
+      text: JSON.stringify({
+        title: parsed.title || extractedSong.title,
+        orderedStanzas: ordered,
+        extraWebStanzas,
+        youtubeUrl: ytUrl
+      })
+    });
 
     _renderSongOrderConfirmation(
       {
@@ -2042,12 +2672,21 @@ Return strictly JSON:
       matchedBy
     );
   } catch (err) {
+    _removeAILoadingBubble(loadingRow);
     appendChatMessage("assistant", `Error preparing song order: ${err.message}`);
     console.error("prepareAiOrderedSong error:", err);
   }
 }
 
 function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
+  if (aiChatStateByMode[aiAssistantMode]) {
+    aiChatStateByMode[aiAssistantMode].nodes = [];
+    aiChatStateByMode[aiAssistantMode].chatHistory = [];
+  }
+  if (aiAssistantMode === "songs") {
+    _lastSongContext = null;
+  }
+
   const history = document.getElementById("ai-chat-history");
   if (!history) return;
 
@@ -2068,8 +2707,9 @@ function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
   const heading = document.createElement("div");
   heading.style.fontWeight = "600";
   heading.style.color = "#93c5fd";
+  const isLoggedIn = typeof _authCurrentUser !== "undefined" && !!_authCurrentUser;
   const saveModeNote = (relatedSongId !== null && relatedSongId !== undefined && matchedBy === "title")
-    ? " (My Version)"
+    ? (isLoggedIn ? " (My Version)" : " (Update song_content.js)")
     : " (New Song)";
   heading.textContent = `🎵 Confirm Song: ${songPlan.title}${saveModeNote}`;
   headerRow.appendChild(heading);
@@ -2114,42 +2754,192 @@ function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
   list.style.overflowY = "auto";
   list.style.marginBottom = "10px";
 
-  const items = [];
-  const combined = songPlan.orderedStanzas.map((s) => ({ ...s, isExtraWeb: false }))
-    .concat((songPlan.extraWebStanzas || []).map((s) => ({ ...s, isExtraWeb: true })));
+  const workingItems = songPlan.orderedStanzas.map((s) => ({ ...s, isExtraWeb: false, checked: true }))
+    .concat((songPlan.extraWebStanzas || []).map((s) => ({ ...s, isExtraWeb: true, checked: false })));
 
-  combined.forEach((st, idx) => {
-    const row = document.createElement("label");
-    row.style.display = "flex";
-    row.style.gap = "8px";
-    row.style.alignItems = "flex-start";
-    row.style.fontSize = "12px";
-    row.style.background = st.isExtraWeb ? "#1e1b2e" : "#18181b";
-    row.style.border = st.isExtraWeb ? "1px dashed #6366f1" : "1px solid transparent";
-    row.style.padding = "6px 8px";
-    row.style.borderRadius = "6px";
-    row.style.cursor = "pointer";
+  // Quick-insert chips (Main Chorus, Sub Chorus, Verses) for instant order flexibility
+  const quickBar = document.createElement("div");
+  quickBar.style.display = "flex";
+  quickBar.style.flexWrap = "wrap";
+  quickBar.style.gap = "6px";
+  quickBar.style.marginBottom = "8px";
 
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = !st.isExtraWeb; // Extra web stanzas unchecked by default
-    cb.style.marginTop = "3px";
-
-    const txt = document.createElement("div");
-    txt.style.whiteSpace = "pre-wrap";
-    const badgeHtml = st.isExtraWeb
-      ? ` <span style="font-size:10px;color:#a5b4fc;background:rgba(99,102,241,0.2);padding:1px 5px;border-radius:4px;">Extra from Web</span>`
-      : "";
-    txt.innerHTML = `<b style="color:#6ee7b7;">${idx + 1}. ${st.label || "Stanza"}</b>${badgeHtml}\n`;
-    const bodySpan = document.createElement("span");
-    bodySpan.textContent = st.text || "";
-    txt.appendChild(bodySpan);
-
-    row.appendChild(cb);
-    row.appendChild(txt);
-    list.appendChild(row);
-    items.push({ cb, st });
+  const seenQuick = new Set();
+  workingItems.forEach((st) => {
+    const lbl = String(st.label || "Stanza").trim();
+    if (seenQuick.has(lbl)) return;
+    seenQuick.add(lbl);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.textContent = `+ ${lbl}`;
+    chip.style.background = "#27272a";
+    chip.style.color = "#93c5fd";
+    chip.style.border = "1px solid #3f3f46";
+    chip.style.padding = "3px 8px";
+    chip.style.borderRadius = "5px";
+    chip.style.fontSize = "11px";
+    chip.style.cursor = "pointer";
+    chip.onclick = () => {
+      workingItems.push({ label: st.label, text: st.text, isExtraWeb: st.isExtraWeb, checked: true });
+      renderOrderRows();
+      list.scrollTop = list.scrollHeight;
+    };
+    quickBar.appendChild(chip);
   });
+  bubble.appendChild(quickBar);
+
+  let dragSrcIdx = null;
+  function renderOrderRows() {
+    list.innerHTML = "";
+    workingItems.forEach((st, idx) => {
+      const row = document.createElement("div");
+      row.draggable = true;
+      row.style.display = "flex";
+      row.style.gap = "8px";
+      row.style.alignItems = "flex-start";
+      row.style.fontSize = "12px";
+      row.style.background = st.isExtraWeb ? "#1e1b2e" : "#18181b";
+      row.style.border = st.isExtraWeb ? "1px dashed #6366f1" : "1px solid transparent";
+      row.style.padding = "6px 8px";
+      row.style.borderRadius = "6px";
+      row.style.cursor = "grab";
+
+      row.ondragstart = (e) => {
+        dragSrcIdx = idx;
+        row.style.opacity = "0.5";
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+      };
+      row.ondragend = () => {
+        dragSrcIdx = null;
+        row.style.opacity = "1";
+      };
+      row.ondragover = (e) => {
+        e.preventDefault();
+        row.style.borderColor = "#60a5fa";
+      };
+      row.ondragleave = () => {
+        row.style.borderColor = st.isExtraWeb ? "#6366f1" : "transparent";
+      };
+      row.ondrop = (e) => {
+        e.preventDefault();
+        row.style.borderColor = st.isExtraWeb ? "#6366f1" : "transparent";
+        if (dragSrcIdx === null || dragSrcIdx === idx) return;
+        const moved = workingItems.splice(dragSrcIdx, 1)[0];
+        workingItems.splice(idx, 0, moved);
+        dragSrcIdx = null;
+        renderOrderRows();
+      };
+
+      const grip = document.createElement("span");
+      grip.textContent = "⠿";
+      grip.title = "Drag to reorder";
+      grip.style.color = "#71717a";
+      grip.style.marginTop = "2px";
+      grip.style.userSelect = "none";
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!st.checked;
+      cb.style.marginTop = "3px";
+      cb.style.cursor = "pointer";
+      cb.onchange = () => { st.checked = cb.checked; };
+
+      const txt = document.createElement("div");
+      txt.style.flex = "1";
+      txt.style.whiteSpace = "pre-wrap";
+      const badgeHtml = st.isExtraWeb
+        ? ` <span style="font-size:10px;color:#a5b4fc;background:rgba(99,102,241,0.2);padding:1px 5px;border-radius:4px;">Extra from Web</span>`
+        : "";
+      txt.innerHTML = `<b style="color:#6ee7b7;">${idx + 1}. ${st.label || "Stanza"}</b>${badgeHtml}\n`;
+      const bodySpan = document.createElement("span");
+      bodySpan.textContent = st.text || "";
+      txt.appendChild(bodySpan);
+
+      const ctrls = document.createElement("div");
+      ctrls.style.display = "flex";
+      ctrls.style.gap = "3px";
+      ctrls.style.flexShrink = "0";
+
+      const mkBtn = (label, title, onClick) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.title = title;
+        b.style.background = "#27272a";
+        b.style.color = "#e4e4e7";
+        b.style.border = "1px solid #3f3f46";
+        b.style.borderRadius = "4px";
+        b.style.padding = "2px 6px";
+        b.style.fontSize = "11px";
+        b.style.cursor = "pointer";
+        b.onclick = onClick;
+        return b;
+      };
+
+      if (idx > 0) {
+        ctrls.appendChild(mkBtn("↑", "Move up", () => {
+          const tmp = workingItems[idx - 1];
+          workingItems[idx - 1] = workingItems[idx];
+          workingItems[idx] = tmp;
+          renderOrderRows();
+        }));
+      }
+      if (idx < workingItems.length - 1) {
+        ctrls.appendChild(mkBtn("↓", "Move down", () => {
+          const tmp = workingItems[idx + 1];
+          workingItems[idx + 1] = workingItems[idx];
+          workingItems[idx] = tmp;
+          renderOrderRows();
+        }));
+      }
+      ctrls.appendChild(mkBtn("✕", "Remove", () => {
+        workingItems.splice(idx, 1);
+        renderOrderRows();
+      }));
+
+      row.appendChild(grip);
+      row.appendChild(cb);
+      row.appendChild(txt);
+      row.appendChild(ctrls);
+      list.appendChild(row);
+
+      // "+" Merge button between two adjacent stanzas
+      if (idx < workingItems.length - 1) {
+        const mergeWrap = document.createElement("div");
+        mergeWrap.style.display = "flex";
+        mergeWrap.style.justifyContent = "center";
+        mergeWrap.style.margin = "-2px 0";
+
+        const mergeBtn = document.createElement("button");
+        mergeBtn.type = "button";
+        mergeBtn.textContent = "+ Merge";
+        mergeBtn.title = `Merge #${idx + 1} and #${idx + 2} into one slide`;
+        mergeBtn.style.background = "#1e293b";
+        mergeBtn.style.color = "#93c5fd";
+        mergeBtn.style.border = "1px solid #334155";
+        mergeBtn.style.borderRadius = "999px";
+        mergeBtn.style.padding = "1px 10px";
+        mergeBtn.style.fontSize = "10px";
+        mergeBtn.style.cursor = "pointer";
+        mergeBtn.onclick = () => {
+          const cur = workingItems[idx];
+          const nxt = workingItems[idx + 1];
+          workingItems[idx] = {
+            label: cur.label || nxt.label || "Stanza",
+            text: `${cur.text || ""}\n${nxt.text || ""}`.trim(),
+            isExtraWeb: cur.isExtraWeb && nxt.isExtraWeb,
+            checked: cur.checked || nxt.checked
+          };
+          workingItems.splice(idx + 1, 1);
+          renderOrderRows();
+        };
+
+        mergeWrap.appendChild(mergeBtn);
+        list.appendChild(mergeWrap);
+      }
+    });
+  }
+  renderOrderRows();
   bubble.appendChild(list);
 
   const confirmBtn = document.createElement("button");
@@ -2164,12 +2954,12 @@ function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
   confirmBtn.style.fontFamily = "'DM Mono', monospace";
   confirmBtn.style.fontWeight = "600";
 
-  confirmBtn.onclick = () => {
-    const selectedQueue = items
-      .filter((it) => it.cb.checked)
+  confirmBtn.onclick = async () => {
+    const selectedQueue = workingItems
+      .filter((it) => it.checked)
       .map((it) => ({
-        name: String(it.st.label || "Stanza"),
-        text: String(it.st.text || "")
+        name: String(it.label || "Stanza"),
+        text: String(it.text || "")
       }))
       .filter((q) => q.text.trim().length > 0);
 
@@ -2178,10 +2968,12 @@ function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
       return;
     }
 
-    const savedId = _saveSeparateAiSongAndCommit(songPlan, selectedQueue, relatedSongId, matchedBy);
     confirmBtn.disabled = true;
+    confirmBtn.textContent = "Saving...";
+    const savedId = await _saveSeparateAiSongAndCommit(songPlan, selectedQueue, relatedSongId, matchedBy);
+    const isLoggedIn = typeof _authCurrentUser !== "undefined" && !!_authCurrentUser;
     const modeMsg = (relatedSongId !== null && relatedSongId !== undefined && matchedBy === "title")
-      ? `Saved My Version on #${savedId}`
+      ? (isLoggedIn ? `Saved My Version on #${savedId}` : `Updated song_content.js #${savedId}`)
       : `Saved as Song #${savedId}`;
     confirmBtn.textContent = `${modeMsg} & Added ✓`;
     confirmBtn.style.background = "#3f3f46";
@@ -2195,9 +2987,9 @@ function _renderSongOrderConfirmation(songPlan, relatedSongId, matchedBy) {
   history.scrollTop = history.scrollHeight;
 }
 
-function _saveSeparateAiSongAndCommit(songPlan, queueItems, relatedSongId, matchedBy) {
-  const isVersionUpdate = relatedSongId !== null && relatedSongId !== undefined && matchedBy === "title";
-  const targetId = isVersionUpdate
+async function _saveSeparateAiSongAndCommit(songPlan, queueItems, relatedSongId, matchedBy) {
+  const isUpdateExisting = relatedSongId !== null && relatedSongId !== undefined && matchedBy === "title";
+  const targetId = isUpdateExisting
     ? relatedSongId
     : (Math.max(0, ...Object.keys(songContent).map(Number)) + 1);
 
@@ -2211,23 +3003,49 @@ function _saveSeparateAiSongAndCommit(songPlan, queueItems, relatedSongId, match
     content: fullContent
   };
 
-  if (isVersionUpdate) {
-    if (
-      typeof _masterSongBackup !== "undefined" &&
-      typeof _authAddedSongIds !== "undefined" &&
-      !_authAddedSongIds.has(targetId) &&
-      !Object.prototype.hasOwnProperty.call(_masterSongBackup, String(targetId)) &&
-      songContent[targetId]
-    ) {
-      _masterSongBackup[String(targetId)] = Object.assign({}, songContent[targetId]);
-    }
-  } else if (typeof _authAddedSongIds !== "undefined" && _authAddedSongIds) {
-    _authAddedSongIds.add(targetId);
-  }
+  const isLoggedIn = typeof _authCurrentUser !== "undefined" && !!_authCurrentUser;
 
-  songContent[targetId] = songData;
-  if (typeof _authCurrentUser !== "undefined" && _authCurrentUser && typeof _authSaveUserSong === "function") {
-    _authSaveUserSong(_authCurrentUser, targetId, songData, false);
+  if (isLoggedIn) {
+    // Logged-in mode: per-user versioning + Firestore history
+    if (isUpdateExisting) {
+      if (
+        typeof _masterSongBackup !== "undefined" &&
+        typeof _authAddedSongIds !== "undefined" &&
+        !_authAddedSongIds.has(targetId) &&
+        !Object.prototype.hasOwnProperty.call(_masterSongBackup, String(targetId)) &&
+        songContent[targetId]
+      ) {
+        _masterSongBackup[String(targetId)] = Object.assign({}, songContent[targetId]);
+      }
+    } else if (typeof _authAddedSongIds !== "undefined" && _authAddedSongIds) {
+      _authAddedSongIds.add(targetId);
+    }
+
+    songContent[targetId] = songData;
+    if (typeof _authSaveUserSong === "function") {
+      _authSaveUserSong(_authCurrentUser, targetId, songData, false);
+    }
+  } else if (typeof IS_ONLINE_HOSTED === "undefined" || !IS_ONLINE_HOSTED) {
+    // Local non-logged-in mode: update original song_content.js + local history via SongSaver (localhost:7777)
+    songContent[targetId] = songData;
+    try {
+      const endpoint = isUpdateExisting ? "http://localhost:7777/update" : "http://localhost:7777/append";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: targetId,
+          title: songData.title || "",
+          artist: songData.artist || "",
+          content: songData.content || ""
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      if (typeof showToast === "function") {
+        showToast("⚠ Start SongSaver.bat to persist changes to song_content.js", "info", 3500);
+      }
+    }
   }
 
   _commitSongToMainWithId(targetId, queueItems);
