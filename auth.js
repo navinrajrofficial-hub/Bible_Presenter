@@ -387,6 +387,10 @@ function _authWriteLocalAiUsage(usage) {
 }
 
 async function authGetAiQuotaStatus() {
+  // Local mode: always unlimited (with or without login)
+  if (typeof IS_ONLINE_HOSTED === 'undefined' || !IS_ONLINE_HOSTED) {
+    return { allowed: true, unlimited: true, used: 0, remaining: Infinity, limit: Infinity };
+  }
   if (!_authCurrentUser) {
     return { allowed: false, unlimited: false, used: 0, remaining: 0, limit: AUTH_AI_DAILY_LIMIT };
   }

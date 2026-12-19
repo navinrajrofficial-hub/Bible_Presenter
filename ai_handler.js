@@ -2198,6 +2198,48 @@ function _safeParseAiJson(rawText) {
   }
 }
 
+function _appendRetryBubble(errorText, retryFn) {
+  const history = document.getElementById("ai-chat-history");
+  if (!history) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "ai-chat-row assistant";
+
+  const bubble = document.createElement("div");
+  bubble.className = "ai-chat-bubble assistant";
+  bubble.style.border = "1px solid rgba(239,68,68,0.45)";
+
+  const msg = document.createElement("div");
+  msg.style.whiteSpace = "pre-wrap";
+  msg.style.marginBottom = retryFn ? "8px" : "0";
+  msg.textContent = errorText;
+  bubble.appendChild(msg);
+
+  if (retryFn) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "🔄 Retry";
+    btn.style.background = "#3b82f6";
+    btn.style.color = "#fff";
+    btn.style.border = "none";
+    btn.style.padding = "6px 12px";
+    btn.style.borderRadius = "6px";
+    btn.style.fontSize = "12px";
+    btn.style.fontWeight = "600";
+    btn.style.cursor = "pointer";
+    btn.onclick = () => {
+      btn.disabled = true;
+      btn.textContent = "Retrying...";
+      retryFn();
+    };
+    bubble.appendChild(btn);
+  }
+
+  wrapper.appendChild(bubble);
+  history.appendChild(wrapper);
+  history.scrollTop = history.scrollHeight;
+}
+
 async function extractSongFromImages(images, extraNote) {
   const geminiKey = getGeminiApiKey();
   if (!geminiKey) {
@@ -2325,7 +2367,7 @@ async function extractSongFromImages(images, extraNote) {
             onClick: (btn) => {
               btn.disabled = true;
               btn.textContent = "Preparing...";
-              prepareAiOrderedSong(extractedSong, null, "none");
+              prepareAiOrderedSong(extractedSong, null, "none", btn);
             }
           }
         ],
@@ -2392,7 +2434,7 @@ async function extractSongFromImages(images, extraNote) {
             onClick: (btn) => {
               btn.disabled = true;
               btn.textContent = "Preparing...";
-              prepareAiOrderedSong(extractedSong, songId, matchedBy);
+              prepareAiOrderedSong(extractedSong, songId, matchedBy, btn);
             }
           }
         ];
@@ -2404,7 +2446,7 @@ async function extractSongFromImages(images, extraNote) {
             onClick: (btn) => {
               btn.disabled = true;
               btn.textContent = "Preparing...";
-              prepareAiOrderedSong(extractedSong, null, "none");
+              prepareAiOrderedSong(extractedSong, null, "none", btn);
             }
           });
         }
@@ -2489,7 +2531,7 @@ async function extractSongFromImages(images, extraNote) {
           onClick: (btn) => {
             btn.disabled = true;
             btn.textContent = "Preparing...";
-            prepareAiOrderedSong(extractedSong, songId, matchedBy);
+            prepareAiOrderedSong(extractedSong, songId, matchedBy, btn);
           }
         }
       ];
@@ -2501,7 +2543,7 @@ async function extractSongFromImages(images, extraNote) {
           onClick: (btn) => {
             btn.disabled = true;
             btn.textContent = "Preparing...";
-            prepareAiOrderedSong(extractedSong, null, "none");
+            prepareAiOrderedSong(extractedSong, null, "none", btn);
           }
         });
       }
@@ -2516,12 +2558,12 @@ async function extractSongFromImages(images, extraNote) {
     }
   } catch (error) {
     _removeAILoadingBubble(loadingRow);
-    appendChatMessage("assistant", `Error: ${error.message}`);
+    _appendRetryBubble(`Error: ${error.message}`, () => extractSongFromImages(images, extraNote));
     console.error("Extract Song Error:", error);
   }
 }
 
-async function prepareAiOrderedSong(extractedSong, relatedSongId, matchedBy) {
+async function prepareAiOrderedSong(extractedSong, relatedSongId, matchedBy, triggerBtn) {
   const geminiKey = getGeminiApiKey();
   if (!geminiKey) {
     appendChatMessage("assistant", "Gemini API Key is not configured.");
@@ -2673,7 +2715,14 @@ Return strictly JSON:
     );
   } catch (err) {
     _removeAILoadingBubble(loadingRow);
-    appendChatMessage("assistant", `Error preparing song order: ${err.message}`);
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = "🔄 Retry";
+    }
+    _appendRetryBubble(
+      `Error preparing song order: ${err.message}`,
+      () => prepareAiOrderedSong(extractedSong, relatedSongId, matchedBy, triggerBtn)
+    );
     console.error("prepareAiOrderedSong error:", err);
   }
 }
