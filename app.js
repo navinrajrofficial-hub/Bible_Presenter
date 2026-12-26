@@ -1982,6 +1982,10 @@ function renderAll() {
     slides.length ? `${currentIdx + 1} / ${slides.length}` : '— / —';
 
   renderPresentBookmarks();
+  if (typeof dsRenderBookmarks === 'function') dsRenderBookmarks();
+  if (typeof dsHighlightLiveThumb === 'function') dsHighlightLiveThumb();
+  if (typeof dsRenderBar === 'function') dsRenderBar();
+  if (typeof dsRenderSongSwitcher === 'function') dsRenderSongSwitcher();
   buildVoiceIndex();
 }
 
@@ -2641,7 +2645,112 @@ function selectSlide(i) {
     slides.length ? `${currentIdx + 1} / ${slides.length}` : '— / —';
   renderPreview();
   renderEditor();
+  if (typeof _dualScreenActive !== 'undefined' && _dualScreenActive && typeof dsSendSlideToTv === 'function') {
+    dsSendSlideToTv(i);
+  }
+  if (typeof dsRenderSongSwitcher === 'function') dsRenderSongSwitcher();
 }
+
+(function _dsInitColumnResizers() {
+  const LS_BM_W = 'bp_ds_bm_w_v1';
+  const LS_ED_W = 'bp_ds_ed_w_v1';
+  const LS_SONG_ED_W = 'bp_ds_song_ed_w_v1';
+
+  function applySavedWidths() {
+    try {
+      const bmW = parseInt(localStorage.getItem(LS_BM_W) || '', 10);
+      const bmPanel = document.getElementById('dual-bookmarks-panel');
+      if (bmPanel && !isNaN(bmW) && bmW >= 120 && bmW <= 420) {
+        bmPanel.style.width = bmW + 'px';
+        bmPanel.style.maxWidth = 'none';
+      }
+      const edW = parseInt(localStorage.getItem(LS_ED_W) || '', 10);
+      if (!isNaN(edW) && edW >= 180 && edW <= 900) {
+        document.documentElement.style.setProperty('--ds-editor-w', edW + 'px');
+      }
+      const songEdW = parseInt(localStorage.getItem(LS_SONG_ED_W) || '', 10);
+      if (!isNaN(songEdW) && songEdW >= 260 && songEdW <= 1100) {
+        document.documentElement.style.setProperty('--ds-song-editor-w', songEdW + 'px');
+      }
+    } catch (_) {}
+  }
+
+  function bindResizer(handleId, onDrag) {
+    const handle = document.getElementById(handleId);
+    if (!handle || handle.dataset.dsBound) return;
+    handle.dataset.dsBound = '1';
+    handle.addEventListener('mousedown', (e) => {
+      if (!document.body.classList.contains('dual-presenting')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      document.body.classList.add('ds-col-resizing');
+      const state = onDrag.start ? onDrag.start() : {};
+      const move = (ev) => onDrag.move(ev.clientX - startX, state);
+      const up = () => {
+        document.body.classList.remove('ds-col-resizing');
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', up);
+        if (onDrag.end) onDrag.end(state);
+      };
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', up);
+    });
+  }
+
+  function init() {
+    applySavedWidths();
+
+    // Drag handle between Bookmarks & Editor/Song Switcher
+    bindResizer('resizer-bm', {
+      start: () => {
+        const bmPanel = document.getElementById('dual-bookmarks-panel');
+        return { w: bmPanel ? bmPanel.getBoundingClientRect().width : 190 };
+      },
+      move: (dx, st) => {
+        const bmPanel = document.getElementById('dual-bookmarks-panel');
+        if (!bmPanel) return;
+        const next = Math.max(120, Math.min(420, Math.round(st.w + dx)));
+        bmPanel.style.width = next + 'px';
+        bmPanel.style.maxWidth = 'none';
+        st.last = next;
+      },
+      end: (st) => {
+        if (st.last) try { localStorage.setItem(LS_BM_W, String(st.last)); } catch (_) {}
+      }
+    });
+
+    // Drag handle between Editor/Song Switcher & Live Preview (in Dual Screen mode)
+    bindResizer('resizer-right', {
+      start: () => {
+        const ed = document.getElementById('editor-panel');
+        const isSong = document.body.classList.contains('ds-song-active');
+        return { w: ed ? ed.getBoundingClientRect().width : (isSong ? 560 : 300), isSong };
+      },
+      move: (dx, st) => {
+        const maxW = Math.round(window.innerWidth * 0.72);
+        const minW = st.isSong ? 260 : 180;
+        const next = Math.max(minW, Math.min(maxW, Math.round(st.w + dx)));
+        const cssVar = st.isSong ? '--ds-song-editor-w' : '--ds-editor-w';
+        document.documentElement.style.setProperty(cssVar, next + 'px');
+        st.last = next;
+      },
+      end: (st) => {
+        if (st.last) {
+          try {
+            localStorage.setItem(st.isSong ? LS_SONG_ED_W : LS_ED_W, String(st.last));
+          } catch (_) {}
+        }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
 
 function toggleSlideBookmark(idx) {
   const s = slides[idx];
@@ -2656,6 +2765,7 @@ function toggleSlideBookmark(idx) {
   }
 
   renderPresentBookmarks();
+  if (typeof dsRenderBookmarks === 'function') dsRenderBookmarks();
   scheduleSave();
 }
 
@@ -2707,9 +2817,20 @@ function confirmInsertSlide() {
   if (isNaN(pos) || pos < 1) pos = 1;
   if (pos > total + 1) pos = total + 1;
   closeInsertModal();
+  const idx = pos - 1;
+  if (Array.isArray(_pendingSlides) && _pendingSlides.length > 0) {
+    const batch = _pendingSlides;
+    _pendingSlides = null;
+    _pendingSlide = null;
+    slides.splice(idx, 0, ...batch);
+    currentIdx = idx;
+    renderAll(); renderPreview(); renderEditor();
+    scheduleSave();
+    showToast(`✓ Added ${batch.length} verse slide(s)!`, 'success');
+    return;
+  }
   const s = _pendingSlide || createSlide(_pendingSlideType);
   _pendingSlide = null;
-  const idx = pos - 1;
   slides.splice(idx, 0, s);
   currentIdx = idx;
   renderAll(); renderPreview(); renderEditor();
@@ -3941,14 +4062,75 @@ function bpOnChapterSearchKeydown(e) {
   bpOnChapterChange();
 }
 
+let _bpMultiVerses = [];
+let _pendingSlides = null;
+
+function bpCleanVerseSearch(raw) {
+  return String(raw || '').replace(/[^\d,\-\s]+/g, '');
+}
+
+function bpParseVerseList(raw, maxVerse) {
+  const out = [];
+  const seen = new Set();
+  String(raw || '').split(',').forEach(part => {
+    const token = part.trim();
+    if (!token) return;
+    const rangeMatch = token.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      let a = parseInt(rangeMatch[1], 10);
+      let b = parseInt(rangeMatch[2], 10);
+      if (isNaN(a) || isNaN(b)) return;
+      if (a > b) { const t = a; a = b; b = t; }
+      for (let v = a; v <= b; v++) {
+        if (v >= 1 && (!maxVerse || v <= maxVerse) && !seen.has(v)) {
+          seen.add(v);
+          out.push(v);
+        }
+      }
+      return;
+    }
+    const n = parseInt(token, 10);
+    if (!isNaN(n) && n >= 1 && (!maxVerse || n <= maxVerse) && !seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+    }
+  });
+  return out;
+}
+
+function bpGetCurrentChapterMaxVerse() {
+  if (!_bpBook || !_bpChapter || !bibleData[_bpBook]) return 0;
+  const data = bibleData[_bpBook];
+  const content = (data.content && data.content[_bpChapter]) || null;
+  const vpcArr = data.versesPerChapter;
+  let verseCount = (vpcArr && vpcArr[_bpChapter - 1]) || 0;
+  if (!verseCount && content) verseCount = Object.keys(content).length;
+  return verseCount;
+}
+
 function bpOnVerseSearchInput() {
   const input = document.getElementById('bp-verse-search');
   const verseSel = document.getElementById('bp-verse');
   if (!input || !verseSel || verseSel.disabled) return;
-  const cleaned = bpCleanNumericSearch(input.value);
+  const cleaned = bpCleanVerseSearch(input.value);
   if (input.value !== cleaned) input.value = cleaned;
-  if (!cleaned) return;
-  const match = bpFindNumericOption(verseSel, cleaned);
+  if (!cleaned.trim()) {
+    _bpMultiVerses = [];
+    return;
+  }
+  if (cleaned.includes(',') || cleaned.includes('-')) {
+    const maxV = bpGetCurrentChapterMaxVerse();
+    const list = bpParseVerseList(cleaned, maxV);
+    _bpMultiVerses = list;
+    if (list.length > 0) {
+      _bpVerse = list[0];
+      verseSel.value = String(list[0]);
+      bpUpdatePreview();
+    }
+    return;
+  }
+  _bpMultiVerses = [];
+  const match = bpFindNumericOption(verseSel, cleaned.trim());
   if (match.exact) {
     verseSel.value = match.exact.value;
     bpOnVerseChange();
@@ -3961,8 +4143,19 @@ function bpOnVerseSearchKeydown(e) {
   const input = document.getElementById('bp-verse-search');
   const verseSel = document.getElementById('bp-verse');
   if (!input || !verseSel || verseSel.disabled) return;
-  const cleaned = bpCleanNumericSearch(input.value);
+  const cleaned = bpCleanVerseSearch(input.value).trim();
   if (!cleaned) return;
+  if (cleaned.includes(',') || cleaned.includes('-')) {
+    const maxV = bpGetCurrentChapterMaxVerse();
+    _bpMultiVerses = bpParseVerseList(cleaned, maxV);
+    if (_bpMultiVerses.length > 0) {
+      _bpVerse = _bpMultiVerses[0];
+      verseSel.value = String(_bpMultiVerses[0]);
+      bpUpdatePreview();
+    }
+    return;
+  }
+  _bpMultiVerses = [];
   const match = bpFindNumericOption(verseSel, cleaned);
   const target = match.exact || match.partial;
   if (!target) return;
@@ -3997,6 +4190,7 @@ function bpOnBookChange() {
   _bpBook = bookName || null;
   _bpChapter = null;
   _bpVerse = null;
+  _bpMultiVerses = [];
   const chapSel = document.getElementById('bp-chapter');
   const chapSearch = document.getElementById('bp-chapter-search');
   const verseSel = document.getElementById('bp-verse');
@@ -4036,6 +4230,7 @@ function bpOnChapterChange() {
   const chapNum = parseInt(chapSel.value);
   _bpChapter = chapNum || null;
   _bpVerse = null;
+  _bpMultiVerses = [];
   const verseSel = document.getElementById('bp-verse');
   const chapSearch = document.getElementById('bp-chapter-search');
   const verseSearch = document.getElementById('bp-verse-search');
@@ -4074,6 +4269,7 @@ function bpOnChapterChange() {
 }
 
 function bpOnVerseChange() {
+  _bpMultiVerses = [];
   _bpVerse = parseInt(document.getElementById('bp-verse').value) || null;
   const verseSearch = document.getElementById('bp-verse-search');
   if (verseSearch) verseSearch.value = _bpVerse ? String(_bpVerse) : '';
@@ -4093,7 +4289,13 @@ function bpUpdatePreview() {
   const data = bibleData[_bpBook];
   const content = (data.content && data.content[_bpChapter]) || null;
   let text = '', ref = `${_bpBook} ${_bpChapter}`;
-  if (_bpVerse && content && content[_bpVerse]) {
+  if (Array.isArray(_bpMultiVerses) && _bpMultiVerses.length > 1 && content) {
+    text = _bpMultiVerses
+      .filter(v => content[v])
+      .map(v => `${v}. ${content[v]}`)
+      .join('\n\n');
+    ref = `${_bpBook} ${_bpChapter}:${_bpMultiVerses.join(', ')} (${_bpMultiVerses.length} slides)`;
+  } else if (_bpVerse && content && content[_bpVerse]) {
     text = content[_bpVerse];
     ref = `${_bpBook} ${_bpChapter}:${_bpVerse}`;
   } else if (!_bpVerse && content) {
@@ -4181,9 +4383,29 @@ function bpFsNav(dir) {
 
 function bpShowFullscreen(startFlipped = false) {
   if (!_bpBook || !_bpChapter) { showToast('வசனம் தேர்ந்தெடுக்கவும்', 'error'); return; }
-  const html = _bpBuildSlideHtml(startFlipped);
+  const useDual = (typeof _dualScreenActive !== 'undefined' && _dualScreenActive)
+    || (typeof getDualScreenMode === 'function' && getDualScreenMode());
+  const html = _bpBuildSlideHtml(useDual ? true : startFlipped);
   if (!html) { showToast('Bible content not loaded yet — add verses first', 'error'); return; }
   const ref = document.getElementById('bp-preview-ref').textContent;
+
+  if (useDual) {
+    _dsEnsureChannel();
+    dsHookPreviewFlipSync();
+    _dualScreenActive = true;
+    document.body.classList.add('dual-presenting');
+    const bar = document.getElementById('dual-screen-bar');
+    if (bar) bar.classList.add('active');
+    dsFocusTvTab();
+    _dsSend({ type: 'show_slide', idx: -1, html, transition: 'fade', dir: 1 });
+    const pf = document.getElementById('preview-frame');
+    if (pf) pf.srcdoc = html;
+    const lbl = document.getElementById('ds-live-label');
+    if (lbl) lbl.textContent = `TV LIVE: ${ref}`;
+    dsRenderBookmarks();
+    showToast(`📺 Showing on TV: ${ref}`, 'success', 2500);
+    return;
+  }
 
   if (_bpOpen) toggleBiblePanel();
 
@@ -4200,6 +4422,51 @@ function bpShowFullscreen(startFlipped = false) {
 
 function bpAddAsSlide() {
   if (!_bpBook || !_bpChapter) { showToast('வசனம் தேர்ந்தெடுக்கவும்', 'error'); return; }
+
+  // Multi-verse comma-separated add (e.g. "1,6,9" or "1,3-5,9")
+  if (Array.isArray(_bpMultiVerses) && _bpMultiVerses.length > 1) {
+    const content = (bibleData[_bpBook] && bibleData[_bpBook].content && bibleData[_bpBook].content[_bpChapter]) || null;
+    if (!content) { showToast('Bible content not loaded yet — add verses first', 'error'); return; }
+    const batch = [];
+    _bpMultiVerses.forEach((v, idx) => {
+      const vText = content[v];
+      if (!vText) return;
+      const vRef = `${_bpBook} ${_bpChapter}:${v}`;
+      batch.push({
+        id: Date.now() + Math.random() + idx,
+        type: 'html',
+        name: vRef,
+        html: createAnimeVasanamHtml(vText, vRef, false),
+        bookmarked: true,
+        bibleBook: _bpBook,
+        bibleChapter: _bpChapter,
+        bibleVerse: v
+      });
+    });
+    if (!batch.length) { showToast('No matching verses found', 'error'); return; }
+    if (!slides.length) {
+      slides.push(...batch);
+      currentIdx = 0;
+      renderAll(); renderPreview(); renderEditor();
+      scheduleSave();
+      showToast(`✓ Added ${batch.length} verse slide(s)!`, 'success');
+      return;
+    }
+    _pendingSlides = batch;
+    _pendingSlide = null;
+    _pendingSlideType = null;
+    const defaultPos = currentIdx + 2;
+    const inp = document.getElementById('insert-position');
+    inp.value = defaultPos;
+    inp.max = slides.length + 1;
+    document.getElementById('insert-modal-info').textContent =
+      `Insert ${batch.length} verse slide(s) at position 1–${slides.length + 1}:`;
+    const modal = document.getElementById('insert-modal');
+    modal.style.display = 'flex';
+    inp.focus(); inp.select();
+    return;
+  }
+
   const html = _bpBuildSlideHtml();
   if (!html) { showToast('Bible content not loaded yet — add verses first', 'error'); return; }
   const ref = document.getElementById('bp-preview-ref').textContent;
@@ -4221,6 +4488,7 @@ function bpAddAsSlide() {
     showToast(`✓ Slide added: ${ref}`, 'success');
     return;
   }
+  _pendingSlides = null;
   _pendingSlide = slide;
   _pendingSlideType = null;
   const defaultPos = currentIdx + 2;
@@ -5738,11 +6006,43 @@ function _spRenderVerseList(verses) {
       '<div class="sp-fs-verse-ctrls">' +
       '<div class="sp-tag-group"><input type="checkbox" id="sp-m-' + i + '" name="sp-auto-main" value="' + i + '" onclick="spToggleExclusiveTag(\'sp-auto-main\', this)"><label for="sp-m-' + i + '" class="lbl-m" title="Set as Main Chorus">M</label></div>' +
       '<div class="sp-tag-group"><input type="checkbox" id="sp-s-' + i + '" name="sp-auto-sub" value="' + i + '" onclick="spToggleExclusiveTag(\'sp-auto-sub\', this)"><label for="sp-s-' + i + '" class="lbl-s" title="Set as Mid/Sub Chorus">m</label></div>' +
-      '<input type="number" id="sp-stz-' + i + '" class="sp-ord-in" min="1" placeholder="#" title="Stanza Order" onwheel="event.preventDefault(); this.blur();">' +
+      '<input type="number" id="sp-stz-' + i + '" class="sp-ord-in" min="1" placeholder="#" title="Stanza Order" onwheel="event.preventDefault(); this.blur();" oninput="spAutoFillStanzaOrder(' + i + ', this.value)" onkeydown="spHandleStanzaOrderKey(event, ' + i + ')">' +
       '<button class="sp-fs-verse-add" onclick="spQueueAdd(' + i + ')" title="Add to queue manually">➕</button>' +
       '</div>';
     container.appendChild(div);
   });
+}
+
+function spAutoFillStanzaOrder(startIdx, rawVal) {
+  const startNum = parseInt(rawVal, 10);
+  if (Number.isNaN(startNum) || startNum < 1) return;
+  let nextNum = startNum + 1;
+  for (let j = startIdx + 1; j < _spVerses.length; j++) {
+    const mEl = document.getElementById('sp-m-' + j);
+    const sEl = document.getElementById('sp-s-' + j);
+    if ((mEl && mEl.checked) || (sEl && sEl.checked)) continue;
+    const stzEl = document.getElementById('sp-stz-' + j);
+    if (stzEl) stzEl.value = String(nextNum++);
+  }
+}
+
+function spHandleStanzaOrderKey(e, idx) {
+  if (!e) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    const nextEl = document.getElementById('sp-stz-' + (idx + 1));
+    if (nextEl) {
+      nextEl.focus();
+      nextEl.select();
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    const prevEl = document.getElementById('sp-stz-' + (idx - 1));
+    if (prevEl) {
+      prevEl.focus();
+      prevEl.select();
+    }
+  }
 }
 
 function spToggleExclusiveTag(groupName, clickedEl) {
@@ -6237,8 +6537,12 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-function startPresent() {
+function startPresent(forceLocalOverlay = false) {
   if (!slides.length) return;
+  if (!forceLocalOverlay && typeof getDualScreenMode === 'function' && getDualScreenMode()) {
+    dsStartPresent();
+    return;
+  }
   _navHistory = []; // Clear navigation history
   _navSequenceStart = null; // Clear nav sequence tracking
   _presentNavTimer = null;
@@ -6694,6 +6998,482 @@ function getRandomTransition() {
 }
 
 const SLIDE_TRANSITION_STORAGE_KEY = 'bp_slide_transition_mode';
+const DUAL_SCREEN_STORAGE_KEY = 'bp_dual_screen_mode_v1';
+const DS_CHANNEL_NAME = 'bp_dual_screen_v1';
+const DS_STORAGE_MSG_KEY = 'bp_dual_screen_msg_v1';
+
+const IS_TV_DISPLAY = (typeof location !== 'undefined' && location.search && location.search.indexOf('tv=1') !== -1);
+let _dualScreenActive = false;
+let _dsForceRawEditor = false;
+let _dsTvWindow = null;
+let _dsChannel = null;
+let _dsLiveIdx = null;
+let _dsRainbowActive = false;
+
+function getDualScreenMode() {
+  try {
+    const saved = localStorage.getItem(DUAL_SCREEN_STORAGE_KEY);
+    if (saved === null) return true; // Enabled by default
+    return saved !== '0' && saved !== 'false';
+  } catch (_) {
+    return true;
+  }
+}
+
+function setDualScreenMode(enabled) {
+  try {
+    localStorage.setItem(DUAL_SCREEN_STORAGE_KEY, enabled ? '1' : '0');
+  } catch (_) {}
+  syncSettingsModalUi();
+}
+
+function _dsEnsureChannel() {
+  if (_dsChannel) return _dsChannel;
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      _dsChannel = new BroadcastChannel(DS_CHANNEL_NAME);
+      _dsChannel.onmessage = (e) => {
+        const msg = e && e.data;
+        if (!msg) return;
+        if (msg.type === 'tv_ready') {
+          _dsOnTvReady();
+        } else if (msg.type === 'tv_closed') {
+          _dsTvWindow = null;
+        }
+      };
+    } catch (_) {}
+  }
+  return _dsChannel;
+}
+
+function _dsSend(payload) {
+  const msg = Object.assign({}, payload, { ts: Date.now() + Math.random() });
+  // postMessage works reliably across tabs even on file:// opaque origins
+  try {
+    if (_dsTvWindow && !_dsTvWindow.closed) {
+      _dsTvWindow.postMessage(msg, '*');
+    }
+  } catch (_) {}
+  try {
+    if (_dsTvWindow && !_dsTvWindow.closed && typeof _dsTvWindow._tvHandleMsg === 'function') {
+      _dsTvWindow._tvHandleMsg(msg);
+    }
+  } catch (_) {}
+  const ch = _dsEnsureChannel();
+  if (ch) {
+    try { ch.postMessage(msg); } catch (_) {}
+  }
+  try {
+    localStorage.setItem(DS_STORAGE_MSG_KEY, JSON.stringify(msg));
+  } catch (_) {}
+}
+
+window._dsOnTvReady = function () {
+  if (_dualScreenActive && typeof _dsLiveIdx === 'number' && _dsLiveIdx >= 0 && _dsLiveIdx < slides.length) {
+    dsSendSlideToTv(_dsLiveIdx, 1, 'none');
+  }
+};
+
+function _dsAttachFlipObserverToFrame(pf) {
+  try {
+    const doc = pf.contentDocument;
+    if (!doc) return;
+    const card = doc.getElementById('flip-card');
+    if (!card || card.dataset.dsObserved) return;
+    card.dataset.dsObserved = '1';
+    let lastFlipped = card.classList.contains('flipped');
+    const syncNow = () => {
+      const nowFlipped = card.classList.contains('flipped');
+      if (nowFlipped === lastFlipped) return;
+      lastFlipped = nowFlipped;
+      if (_dualScreenActive) {
+        _dsSend({ type: 'sync_flip', flipped: nowFlipped });
+      }
+    };
+    const mo = new MutationObserver(syncNow);
+    mo.observe(card, { attributes: true, attributeFilter: ['class'] });
+    card.addEventListener('click', () => setTimeout(syncNow, 0));
+  } catch (_) {}
+}
+
+function dsHookPreviewFlipSync() {
+  const pf = document.getElementById('preview-frame');
+  if (!pf) return;
+  _dsAttachFlipObserverToFrame(pf);
+  if (pf.dataset.dsFlipHooked) return;
+  pf.dataset.dsFlipHooked = '1';
+  pf.addEventListener('load', () => _dsAttachFlipObserverToFrame(pf));
+}
+
+function dsToggleFlip() {
+  const pf = document.getElementById('preview-frame');
+  let targetState = true;
+  try {
+    const doc = pf && pf.contentDocument;
+    const card = doc && doc.getElementById('flip-card');
+    if (card) {
+      targetState = !card.classList.contains('flipped');
+      card.classList.toggle('flipped', targetState);
+    }
+  } catch (_) {}
+  if (_dualScreenActive) {
+    _dsSend({ type: 'sync_flip', flipped: targetState });
+  }
+}
+
+function dsStartPresent() {
+  if (!slides.length) return;
+  _dsEnsureChannel();
+  dsHookPreviewFlipSync();
+  _dualScreenActive = true;
+  _dsLiveIdx = (typeof currentIdx === 'number' && currentIdx >= 0 && currentIdx < slides.length) ? currentIdx : 0;
+
+  document.body.classList.add('dual-presenting');
+  const bar = document.getElementById('dual-screen-bar');
+  if (bar) bar.classList.add('active');
+
+  dsFocusTvTab();
+  dsSendSlideToTv(_dsLiveIdx, 1, 'fade');
+  dsRenderBar();
+  dsRenderBookmarks();
+  dsHighlightLiveThumb();
+  dsRenderSongSwitcher();
+  showToast('📺 TV tab opened! Drag it to your TV and press F11.', 'success', 3500);
+}
+
+function dsFocusTvTab() {
+  try {
+    if (!_dsTvWindow || _dsTvWindow.closed) {
+      // Open index.html?tv=1 as a new browser tab so it has ALL exact original graphics
+      _dsTvWindow = window.open('index.html?tv=1', 'bp_tv_display');
+    } else {
+      _dsTvWindow.focus();
+    }
+  } catch (_) {
+    showToast('Allow popups/new tabs to open the TV display.', 'error');
+  }
+}
+
+function dsSendSlideToTv(idx, dir = 1, overrideTransition = null) {
+  if (!slides.length) return;
+  if (typeof idx !== 'number' || idx < 0 || idx >= slides.length) return;
+  const prevIdx = _dsLiveIdx;
+  _dsLiveIdx = idx;
+  const html = getPresentHtml(idx);
+  let trans = overrideTransition;
+  if (!trans) {
+    const mode = getSlideTransitionMode();
+    if (mode === 'page-view') {
+      trans = 'page-view';
+    } else {
+      trans = typeof getRandomTransition === 'function' ? getRandomTransition() : 'fade';
+    }
+  }
+  const actualDir = overrideTransition ? dir : (typeof prevIdx === 'number' ? (idx < prevIdx ? -1 : 1) : 1);
+  _dsSend({ type: 'show_slide', idx, html, transition: trans, dir: actualDir });
+  dsRenderBar();
+  dsHighlightLiveThumb();
+  dsRenderBookmarks();
+}
+
+function dsNav(dir) {
+  if (!_dualScreenActive || !slides.length) return;
+  const base = (typeof _dsLiveIdx === 'number' && _dsLiveIdx >= 0) ? _dsLiveIdx : currentIdx;
+  const next = Math.max(0, Math.min(slides.length - 1, base + dir));
+  if (next === _dsLiveIdx) return;
+  dsSendSlideToTv(next, dir);
+}
+
+function dsTriggerEffect(effect) {
+  if (!_dualScreenActive) return;
+  if (effect === 'rainbow') {
+    _dsRainbowActive = !_dsRainbowActive;
+    _dsSend({ type: 'effect', effect: 'rainbow', payload: _dsRainbowActive });
+    showToast(_dsRainbowActive ? '🌈 Rainbow ON (TV)' : 'Rainbow OFF (TV)', 'info', 1500);
+    return;
+  }
+  if (effect === 'clap') {
+    _dsSend({ type: 'effect', effect: 'clap' });
+    if (typeof showClapGraphics === 'function') showClapGraphics();
+    return;
+  }
+  if (effect === 'amen') {
+    _dsSend({ type: 'effect', effect: 'amen' });
+    if (typeof showAmenGraphics === 'function') showAmenGraphics();
+    return;
+  }
+  if (effect === 'fireworks') {
+    _dsSend({ type: 'effect', effect: 'fireworks' });
+    if (typeof showFireworksGraphics === 'function') showFireworksGraphics();
+    return;
+  }
+  if (effect === 'church-name') {
+    _dsSend({ type: 'effect', effect: 'church-name' });
+    if (typeof toggleFloatingChurchName === 'function') toggleFloatingChurchName();
+    return;
+  }
+}
+
+function dsStop() {
+  _dualScreenActive = false;
+  _dsLiveIdx = null;
+  _dsRainbowActive = false;
+  _dsForceRawEditor = false;
+  const churchEl = document.getElementById('footer-church');
+  const churchName = churchEl ? churchEl.textContent.trim() : "'நல்ல சமாரியன் இயேசு ஜெப வீடு'";
+  _dsSend({ type: 'stop', payload: churchName });
+  document.body.classList.remove('dual-presenting');
+  document.body.classList.remove('ds-song-active');
+  const bar = document.getElementById('dual-screen-bar');
+  if (bar) bar.classList.remove('active');
+  document.querySelectorAll('#slide-list .thumb.tv-live').forEach(t => t.classList.remove('tv-live'));
+  dsRenderSongSwitcher();
+  showToast('TV switched to Church Name standby.', 'info');
+}
+
+function _dsExtractSlidePreviewText(slide) {
+  if (!slide || !slide.html) return slide && slide.name ? slide.name : 'Slide';
+  try {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = slide.html;
+    const lyrics = tmp.querySelector('.lyrics');
+    if (lyrics && lyrics.textContent.trim()) return lyrics.textContent.trim();
+    return slide.name || 'Slide';
+  } catch (_) {
+    return slide.name || 'Slide';
+  }
+}
+
+function dsToggleSongEditorRaw(showRaw) {
+  _dsForceRawEditor = !!showRaw;
+  dsRenderSongSwitcher();
+}
+
+function dsRenderSongSwitcher() {
+  const sw = document.getElementById('ds-song-switcher');
+  const tabs = document.getElementById('editor-tabs');
+  const body = document.getElementById('editor-body');
+  const titleEl = document.getElementById('ds-song-switcher-title');
+  const listEl = document.getElementById('ds-song-switcher-list');
+  if (!sw || !tabs || !body || !listEl) return;
+
+  const activeSlide = (typeof currentIdx === 'number' && slides[currentIdx]) ? slides[currentIdx] : null;
+  const isSongSlide = !!(activeSlide && activeSlide.songGroupId);
+  const showSwitcher = _dualScreenActive && isSongSlide && !_dsForceRawEditor;
+
+  if (!showSwitcher) {
+    document.body.classList.remove('ds-song-active');
+    sw.style.display = 'none';
+    tabs.style.display = '';
+    body.style.display = '';
+    return;
+  }
+
+  document.body.classList.add('ds-song-active');
+  tabs.style.display = 'none';
+  body.style.display = 'none';
+  sw.style.display = 'flex';
+
+  const groupId = activeSlide.songGroupId;
+  if (titleEl) {
+    titleEl.textContent = `🎵 ${activeSlide.songGroupName || activeSlide.name || 'Song Slides'}`;
+  }
+
+  listEl.innerHTML = '';
+  slides.forEach((s, idx) => {
+    if (!s || s.songGroupId !== groupId) return;
+    const isLive = idx === _dsLiveIdx;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.style.cssText = [
+      'text-align:left',
+      'padding:10px 12px',
+      'border-radius:8px',
+      'cursor:pointer',
+      'white-space:pre-wrap',
+      'line-height:1.45',
+      'font-size:13px',
+      'font-family:"Noto Serif Tamil", system-ui, sans-serif',
+      'transition:0.15s',
+      isLive
+        ? 'background:#14532d;border:2px solid #22c55e;color:#f0fdf4;box-shadow:0 0 10px rgba(34,197,94,0.35);'
+        : 'background:#18181b;border:1px solid #27272a;color:#e4e4e7;'
+    ].join(';');
+
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'font-size:10px;font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;color:' + (isLive ? '#86efac' : '#94a3b8') + ';';
+    hdr.textContent = `Slide #${idx + 1}` + (isLive ? '  ● LIVE' : '');
+    card.appendChild(hdr);
+
+    const txt = document.createElement('div');
+    txt.textContent = _dsExtractSlidePreviewText(s);
+    card.appendChild(txt);
+
+    card.onclick = () => {
+      if (typeof selectSlide === 'function') selectSlide(idx);
+      else dsSendSlideToTv(idx);
+    };
+    listEl.appendChild(card);
+  });
+}
+
+// Keyboard Left/Right arrow navigation in Dual Screen mode
+document.addEventListener('keydown', (e) => {
+  if (!_dualScreenActive || IS_TV_DISPLAY) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+  if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    const next = Math.min(slides.length - 1, (typeof _dsLiveIdx === 'number' ? _dsLiveIdx : currentIdx) + 1);
+    if (next !== _dsLiveIdx) selectSlide(next);
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const prev = Math.max(0, (typeof _dsLiveIdx === 'number' ? _dsLiveIdx : currentIdx) - 1);
+    if (prev !== _dsLiveIdx) selectSlide(prev);
+  }
+});
+
+function dsRenderBar() {
+  const lbl = document.getElementById('ds-live-label');
+  if (!lbl) return;
+  if (_dualScreenActive && typeof _dsLiveIdx === 'number' && slides[_dsLiveIdx]) {
+    const s = slides[_dsLiveIdx];
+    lbl.textContent = `TV LIVE: #${_dsLiveIdx + 1}/${slides.length} — ${(s.name || 'Slide').slice(0, 26)}`;
+  } else {
+    lbl.textContent = 'TV LIVE: —';
+  }
+}
+
+function dsHighlightLiveThumb() {
+  document.querySelectorAll('#slide-list .thumb').forEach(t => {
+    t.classList.toggle('tv-live', _dualScreenActive && Number(t.dataset.idx) === _dsLiveIdx);
+  });
+}
+
+function dsRenderBookmarks() {
+  const list = document.getElementById('dual-bookmarks-list');
+  const hdr = document.getElementById('dual-bookmarks-header');
+  if (!list) return;
+  if (!_dualScreenActive) {
+    list.innerHTML = '';
+    return;
+  }
+  list.innerHTML = '';
+
+  let count = 0;
+  for (let i = 0; i < slides.length; i++) {
+    const s = slides[i];
+    if (!s || !s.bookmarked) continue;
+    count++;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'ds-bm-item' + (i === _dsLiveIdx ? ' live' : '');
+    item.textContent = `#${i + 1} ${String(s.name || 'Slide')}`;
+    item.title = `#${i + 1} ${String(s.name || 'Slide')}`;
+    item.onclick = () => {
+      if (typeof selectSlide === 'function') {
+        selectSlide(i);
+      } else {
+        dsSendSlideToTv(i);
+      }
+    };
+    list.appendChild(item);
+  }
+  if (hdr) hdr.textContent = `📑 Bookmarks (${count})`;
+  if (!count) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:11px;color:#64748b;padding:8px 4px;text-align:center;';
+    empty.textContent = 'No bookmarked slides yet';
+    list.appendChild(empty);
+  }
+}
+
+(function _dsInitTvMode() {
+  if (IS_TV_DISPLAY) {
+    let _tvLastTs = 0;
+    function _tvHandleIncoming(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.ts && msg.ts === _tvLastTs) return;
+      if (msg.ts) _tvLastTs = msg.ts;
+
+      if (msg.type === 'show_slide' && msg.html) {
+        if (typeof _floatingChurchActive !== 'undefined' && _floatingChurchActive && typeof toggleFloatingChurchName === 'function') {
+          toggleFloatingChurchName();
+        }
+        const apply = () => setPresentFrameHtml(msg.html, true);
+        if (msg.transition === 'page-view' && typeof runBookPageTurnTransition === 'function') {
+          runBookPageTurnTransition(apply, msg.dir || 1);
+        } else {
+          apply();
+        }
+      } else if (msg.type === 'sync_flip') {
+        try {
+          const pif = document.getElementById('present-iframe');
+          const doc = pif && pif.contentDocument;
+          const card = doc && doc.getElementById('flip-card');
+          if (card) card.classList.toggle('flipped', !!msg.flipped);
+        } catch (_) {}
+      } else if (msg.type === 'effect') {
+        if (msg.effect === 'clap' && typeof showClapGraphics === 'function') showClapGraphics();
+        else if (msg.effect === 'amen' && typeof showAmenGraphics === 'function') showAmenGraphics();
+        else if (msg.effect === 'fireworks' && typeof showFireworksGraphics === 'function') showFireworksGraphics();
+        else if (msg.effect === 'church-name' && typeof toggleFloatingChurchName === 'function') toggleFloatingChurchName();
+        else if (msg.effect === 'rainbow' && typeof toggleRainbowEffect === 'function') {
+          if (!!msg.payload !== (typeof _rainbowActive !== 'undefined' && _rainbowActive)) {
+            toggleRainbowEffect();
+          }
+        }
+      } else if (msg.type === 'stop') {
+        const pif = document.getElementById('present-iframe');
+        if (pif) { pif._lastSrcdoc = ''; pif.srcdoc = ''; }
+        if (typeof _floatingChurchActive !== 'undefined' && !_floatingChurchActive && typeof toggleFloatingChurchName === 'function') {
+          toggleFloatingChurchName();
+        }
+      }
+    }
+
+    window._tvHandleMsg = _tvHandleIncoming;
+    window.addEventListener('message', (e) => _tvHandleIncoming(e.data));
+    window.addEventListener('storage', (e) => {
+      if (e.key !== DS_STORAGE_MSG_KEY || !e.newValue) return;
+      try { _tvHandleIncoming(JSON.parse(e.newValue)); } catch (_) {}
+    });
+    const ch = _dsEnsureChannel();
+    if (ch) {
+      ch.onmessage = (e) => _tvHandleIncoming(e.data);
+      try { ch.postMessage({ type: 'tv_ready', ts: Date.now() }); } catch (_) {}
+    }
+
+    const activateTv = () => {
+      document.body.classList.add('tv-display-mode');
+      const ov = document.getElementById('present-overlay');
+      if (ov) { ov.classList.remove('bible-fs', 'panel-fs'); ov.classList.add('active'); }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', activateTv);
+    } else {
+      activateTv();
+    }
+
+    document.addEventListener('dblclick', () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    try {
+      if (window.opener) window.opener.postMessage({ type: 'tv_ready', ts: Date.now() }, '*');
+    } catch (_) {}
+  } else {
+    window.addEventListener('message', (e) => {
+      if (e && e.data && e.data.type === 'tv_ready') {
+        window._dsOnTvReady();
+      }
+    });
+  }
+})();
 
 function getSlideTransitionMode() {
   try {
@@ -6722,6 +7502,12 @@ function syncSettingsModalUi() {
   if (pvRadio) pvRadio.checked = (mode === 'page-view');
   if (defCard) defCard.style.borderColor = mode === 'default' ? '#34d399' : '#2a2a2e';
   if (pvCard) pvCard.style.borderColor = mode === 'page-view' ? '#34d399' : '#2a2a2e';
+
+  const dsEnabled = getDualScreenMode();
+  const dsToggle = document.getElementById('setting-dual-screen-toggle');
+  const dsCard = document.getElementById('setting-dual-screen-card');
+  if (dsToggle) dsToggle.checked = dsEnabled;
+  if (dsCard) dsCard.style.borderColor = dsEnabled ? '#34d399' : '#2a2a2e';
 }
 
 function openSettingsModal() {
@@ -7053,7 +7839,7 @@ function spShowTempSlidesFromText(textItems, songName) {
 
   const overlay = document.getElementById('present-overlay');
   overlay.classList.remove('panel-fs'); // hiding the song panel
-  startPresent();
+  startPresent(true); // Always preview Temp/Quick song slides locally on laptop (never hijack TV!)
 }
 
 function exitPresent() {
