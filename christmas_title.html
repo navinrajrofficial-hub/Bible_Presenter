@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>நல்ல சமாரியன் இயேசு ஜெப வீடு — Christmas 3D Title</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Tamil:wght@600;700;900&family=Playfair+Display:ital,wght@0,700;1,600&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #02030a;
+    font-family: 'Noto Serif Tamil', 'Nirmala UI', serif;
+  }
+
+  /* Optional: if you later want a custom 3D Santa .mp4/.gif background,
+     uncomment the <video> tag inside .stage and point src to your file. */
+  #bg-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    opacity: 0.9;
+  }
+
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    perspective: 1400px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 18%, rgba(40, 62, 115, 0.36) 0%, transparent 65%),
+      radial-gradient(ellipse 90% 80% at 50% 85%, rgba(26, 18, 6, 0.5) 0%, transparent 60%),
+      linear-gradient(180deg, #010207 0%, #040716 48%, #070b1e 78%, #020308 100%);
+  }
+
+  /* Anamorphic 3D Billboard Frame (creates the "popping out" naked-eye illusion) */
+  .frame-3d {
+    position: absolute;
+    inset: 5.5vh 4.5vw;
+    border: 2px solid rgba(250, 204, 107, 0.28);
+    border-radius: 18px;
+    box-shadow:
+      inset 0 0 80px rgba(0, 0, 0, 0.92),
+      0 0 40px rgba(212, 168, 67, 0.14);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .frame-3d::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 240, 190, 0.18);
+  }
+
+  /* Canvases layered for true Z-depth */
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #cSky { z-index: 1; }
+  #cSnowMid { z-index: 6; }
+  #cSnowFront { z-index: 22; }
+
+  /* Giant Bethlehem Star inside the sky */
+  .bethlehem-star {
+    position: absolute;
+    top: 8vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: clamp(90px, 11vw, 170px);
+    height: clamp(90px, 11vw, 170px);
+    z-index: 4;
+    pointer-events: none;
+    animation: starPulse 3.6s ease-in-out infinite;
+  }
+  .star-core {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle, #fffbe6 0%, #fde68a 18%, rgba(245, 185, 66, 0.45) 42%, transparent 72%);
+    border-radius: 50%;
+  }
+  .star-ray-h, .star-ray-v, .star-ray-d1, .star-ray-d2 {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    background: linear-gradient(90deg, transparent, rgba(255, 244, 186, 0.95), transparent);
+    transform-origin: center;
+  }
+  .star-ray-h { width: 220%; height: 2px; transform: translate(-50%, -50%); }
+  .star-ray-v { width: 2px; height: 220%; transform: translate(-50%, -50%); background: linear-gradient(180deg, transparent, rgba(255, 244, 186, 0.95), transparent); }
+  .star-ray-d1 { width: 120%; height: 1.5px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0.7; }
+  .star-ray-d2 { width: 120%; height: 1.5px; transform: translate(-50%, -50%) rotate(-45deg); opacity: 0.7; }
+  @keyframes starPulse {
+    0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(0.96); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  }
+
+  /* 3D Camera Rig */
+  .scene-3d {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    z-index: 12;
+    pointer-events: none;
+    animation: gentleCamera 11s ease-in-out infinite;
+  }
+  @keyframes gentleCamera {
+    0%, 100% { transform: rotateX(2deg) rotateY(-2deg); }
+    50% { transform: rotateX(-1.5deg) rotateY(2deg); }
+  }
+
+  /* 3D Pop-Out Flying Santa & Sleigh (flies from far sky → HUGE outside the frame → back) */
+  #santa-flight {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: clamp(240px, 32vw, 480px);
+    z-index: 18;
+    filter: drop-shadow(0 28px 26px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 18px rgba(255, 210, 100, 0.35));
+    transform-origin: center center;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+  .santa-bob {
+    animation: santaBob 1.3s ease-in-out infinite;
+  }
+  @keyframes santaBob {
+    0%, 100% { transform: translateY(-4px) rotate(-2deg); }
+    50% { transform: translateY(6px) rotate(2deg); }
+  }
+  .santa-arm {
+    transform-origin: 96px 56px;
+    animation: santaWave 0.9s ease-in-out infinite;
+  }
+  @keyframes santaWave {
+    0%, 100% { transform: rotate(-18deg); }
+    50% { transform: rotate(22deg); }
+  }
+  .reindeer-leg-f {
+    transform-origin: 245px 86px;
+    animation: gallop 0.55s ease-in-out infinite;
+  }
+  .reindeer-leg-b {
+    transform-origin: 205px 86px;
+    animation: gallop 0.55s ease-in-out infinite reverse;
+  }
+  @keyframes gallop {
+    0%, 100% { transform: rotate(-18deg); }
+    50% { transform: rotate(20deg); }
+  }
+
+  /* Foreground 3D Extruded Golden Church Name */
+  .hero-front {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12vh;
+    transform-style: preserve-3d;
+    pointer-events: none;
+    text-align: center;
+  }
+
+  .xmas-badge {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(16px, 2vw, 28px);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #fde68a;
+    text-shadow: 0 2px 18px rgba(245, 185, 66, 0.85), 0 4px 14px #000;
+    margin-bottom: 1.4vh;
+    transform: translateZ(70px);
+    animation: floatPop 4.5s ease-in-out infinite;
+  }
+
+  .gold-3d-wrap {
+    transform-style: preserve-3d;
+    transform: translateZ(130px);
+    animation: floatTitle 5.5s ease-in-out infinite;
+    padding: 0 3vw;
+  }
+  @keyframes floatTitle {
+    0%, 100% { transform: translateZ(130px) translateY(0px) scale(1); }
+    50% { transform: translateZ(155px) translateY(-7px) scale(1.025); }
+  }
+  @keyframes floatPop {
+    0%, 100% { transform: translateZ(70px) translateY(0); }
+    50% { transform: translateZ(85px) translateY(-4px); }
+  }
+
+  /* True Multi-Layer 3D Golden Extrusion */
+  .title-gold {
+    display: block;
+    font-family: 'Noto Serif Tamil', 'Nirmala UI', serif;
+    font-weight: 900;
+    color: #ffdf73;
+    line-height: 1.18;
+    letter-spacing: 2px;
+    background: linear-gradient(
+      115deg,
+      #fff8c8 0%,
+      #ffd95e 18%,
+      #d49b27 36%,
+      #fff5b8 50%,
+      #b87c14 66%,
+      #ffe07d 82%,
+      #fff8c8 100%
+    );
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: goldShimmer 4.2s linear infinite;
+    filter:
+      drop-shadow(0 1px 0 #d99f26)
+      drop-shadow(0 2px 0 #c18618)
+      drop-shadow(0 3px 0 #a97010)
+      drop-shadow(0 4px 0 #8d5908)
+      drop-shadow(0 5px 0 #704304)
+      drop-shadow(0 7px 0 #4f2c02)
+      drop-shadow(0 12px 16px rgba(0, 0, 0, 0.9))
+      drop-shadow(0 0 28px rgba(255, 208, 86, 0.55));
+  }
+  .t-line1 {
+    font-size: clamp(38px, 6.4vw, 96px);
+  }
+  .t-line2 {
+    font-size: clamp(30px, 4.8vw, 72px);
+    letter-spacing: 8px;
+    margin-top: 0.4vh;
+  }
+  @keyframes goldShimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 260% 50%; }
+  }
+
+  .gold-divider {
+    display: flex;
+    align-items: center;
+    gap: 1.4vw;
+    margin: 2vh 0 1.4vh;
+    transform: translateZ(90px);
+  }
+  .gd-line {
+    width: clamp(60px, 12vw, 180px);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #f6c959);
+    box-shadow: 0 0 12px rgba(246, 201, 89, 0.65);
+  }
+  .gd-line.r {
+    background: linear-gradient(90deg, #f6c959, transparent);
+  }
+  .gd-cross {
+    color: #fff2ad;
+    font-size: clamp(20px, 2.4vw, 34px);
+    text-shadow: 0 0 18px rgba(255, 215, 90, 0.95);
+  }
+
+  .xmas-tamil-wish {
+    font-size: clamp(18px, 2.5vw, 34px);
+    font-weight: 700;
+    color: #fff3c4;
+    text-shadow: 0 2px 16px rgba(245, 175, 50, 0.75), 0 4px 12px #000;
+    margin-bottom: 1vh;
+    transform: translateZ(85px);
+  }
+
+  .verse-line {
+    font-size: clamp(14px, 1.7vw, 24px);
+    color: rgba(255, 240, 195, 0.85);
+    text-shadow: 0 2px 10px #000;
+    max-width: 82vw;
+    line-height: 1.5;
+    transform: translateZ(60px);
+  }
+  .verse-ref {
+    display: block;
+    margin-top: 0.4vh;
+    font-size: 0.9em;
+    color: #f6c959;
+    letter-spacing: 2px;
+  }
+
+  /* Snowy Golden Ground Horizon */
+  .ground-glow {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -14vh;
+    height: 30vh;
+    border-radius: 50% 50% 0 0;
+    background: radial-gradient(ellipse at 50% 25%, rgba(255, 224, 140, 0.16) 0%, rgba(18, 28, 58, 0.8) 45%, #020308 82%);
+    box-shadow: 0 -20px 60px rgba(245, 190, 70, 0.14);
+    z-index: 5;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <!-- Optional custom 3D Santa video background:
+  <video id="bg-video" src="santa_3d.mp4" autoplay loop muted playsinline></video>
+  -->
+
+  <canvas id="cSky"></canvas>
+  <div class="bethlehem-star">
+    <div class="star-core"></div>
+    <div class="star-ray-h"></div>
+    <div class="star-ray-v"></div>
+    <div class="star-ray-d1"></div>
+    <div class="star-ray-d2"></div>
+  </div>
+  <div class="frame-3d"></div>
+  <div class="ground-glow"></div>
+  <canvas id="cSnowMid"></canvas>
+
+  <!-- 3D Flying Santa & Reindeer Sleigh (flies out of the frame toward viewer!) -->
+  <div id="santa-flight">
+    <div class="santa-bob">
+      <svg viewBox="0 0 360 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldRunner" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#a86d10"/>
+            <stop offset="50%" stop-color="#ffe07d"/>
+            <stop offset="100%" stop-color="#b97b14"/>
+          </linearGradient>
+          <linearGradient id="sleighRed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ef4444"/>
+            <stop offset="60%" stop-color="#b91c1c"/>
+            <stop offset="100%" stop-color="#7f1d1d"/>
+          </linearGradient>
+          <linearGradient id="deerCoat" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c08457"/>
+            <stop offset="100%" stop-color="#6b3f1d"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Golden Reins -->
+        <path d="M136 74 Q175 88 212 68" stroke="#facc15" stroke-width="2" fill="none" opacity="0.9"/>
+        <path d="M136 78 Q210 96 290 66" stroke="#facc15" stroke-width="1.8" fill="none" opacity="0.8"/>
+
+        <!-- Back Reindeer -->
+        <g transform="translate(88, 6) scale(0.92)">
+          <ellipse cx="222" cy="74" rx="26" ry="13" fill="url(#deerCoat)"/>
+          <line class="reindeer-leg-b" x1="205" y1="84" x2="196" y2="112" stroke="#5c3416" stroke-width="4.5" stroke-linecap="round"/>
+          <line class="reindeer-leg-f" x1="238" y1="84" x2="252" y2="110" stroke="#5c3416" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M240 66 Q254 44 260 40" stroke="url(#deerCoat)" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <ellipse cx="268" cy="40" rx="11" ry="7" fill="url(#deerCoat)"/>
+          <circle cx="279" cy="40" r="3.4" fill="#ef4444"/>
+          <path d="M262 34 L256 18 M260 26 L250 22 M265 33 L272 17" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Lead Rudolph Reindeer -->
+        <g transform="translate(15, 0)">
+          <ellipse cx="222" cy="74" rx="27" ry="13.5" fill="url(#deerCoat)"/>
+          <circle cx="195" cy="70" r="4" fill="#fef3c7"/>
+          <line class="reindeer-leg-b" x1="204" y1="84" x2="190" y2="114" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/>
+          <line class="reindeer-leg-f" x1="240" y1="84" x2="258" y2="112" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/>
+          <path d="M242 66 Q256 42 262 38" stroke="url(#deerCoat)" stroke-width="12" stroke-linecap="round" fill="none"/>
+          <ellipse cx="270" cy="38" rx="12" ry="7.5" fill="url(#deerCoat)"/>
+          <circle cx="282" cy="38" r="4.2" fill="#ff3b30"/>
+          <circle cx="282" cy="38" r="8" fill="#ff3b30" opacity="0.35"/>
+          <path d="M263 32 L256 15 M260 24 L249 19 M266 31 L274 15 M270 23 L278 20" stroke="#fde68a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          <!-- Golden bell collar -->
+          <path d="M246 58 Q254 64 260 56" stroke="#facc15" stroke-width="3.2" fill="none"/>
+          <circle cx="255" cy="63" r="3" fill="#ffe07d"/>
+        </g>
+
+        <!-- Gift Sack -->
+        <ellipse cx="52" cy="66" rx="22" ry="18" fill="#92400e"/>
+        <rect x="44" y="42" width="14" height="10" rx="2" fill="#16a34a"/>
+        <rect x="50" y="42" width="2.5" height="10" fill="#fde047"/>
+        <rect x="36" y="47" width="12" height="11" rx="2" fill="#2563eb"/>
+        <rect x="41" y="47" width="2" height="11" fill="#facc15"/>
+
+        <!-- Santa Claus -->
+        <g>
+          <!-- Red Coat -->
+          <path d="M68 88 Q74 54 96 52 Q114 54 118 88 Z" fill="#dc2626"/>
+          <!-- White Fur Trim -->
+          <rect x="66" y="83" width="54" height="7" rx="3.5" fill="#fff"/>
+          <!-- Belt -->
+          <rect x="70" y="71" width="46" height="5" fill="#18181b"/>
+          <rect x="90" y="70" width="8" height="7" rx="1" fill="#facc15"/>
+          <!-- Waving Arm -->
+          <g class="santa-arm">
+            <path d="M98 58 L126 36" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="128" cy="34" r="5.5" fill="#fff"/>
+          </g>
+          <!-- Head & Beard -->
+          <circle cx="94" cy="40" r="11" fill="#fde2c4"/>
+          <path d="M83 41 Q94 60 106 41 Q100 45 94 45 Q88 45 83 41 Z" fill="#ffffff"/>
+          <circle cx="98" cy="38" r="1.5" fill="#18181b"/>
+          <!-- Santa Hat -->
+          <path d="M82 35 Q92 14 110 24 L106 36 Z" fill="#dc2626"/>
+          <ellipse cx="94" cy="35" rx="13" ry="4" fill="#fff"/>
+          <circle cx="112" cy="24" r="4.5" fill="#fff"/>
+        </g>
+
+        <!-- 3D Golden Sleigh -->
+        <path d="M18 76 C22 108 42 114 128 112 C142 112 150 98 148 80 L118 80 C112 92 70 94 60 76 Z" fill="url(#sleighRed)" stroke="#fde047" stroke-width="2.5"/>
+        <!-- Golden Runner -->
+        <path d="M14 122 L134 122 C154 122 164 112 158 100 C154 94 146 96 146 102" fill="none" stroke="url(#goldRunner)" stroke-width="5" stroke-linecap="round"/>
+        <line x1="42" y1="112" x2="42" y2="122" stroke="url(#goldRunner)" stroke-width="4"/>
+        <line x1="112" y1="112" x2="112" y2="122" stroke="url(#goldRunner)" stroke-width="4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Foreground 3D Golden Tamil Church Name -->
+  <div class="scene-3d" id="scene3d">
+    <div class="hero-front">
+      <div class="xmas-badge">✦ Merry Christmas ✦</div>
+      <div class="gold-3d-wrap">
+        <span class="title-gold t-line1">நல்ல சமாரியன் இயேசு</span>
+        <span class="title-gold t-line2">ஜெப வீடு</span>
+      </div>
+      <div class="gold-divider">
+        <div class="gd-line"></div>
+        <span class="gd-cross">✝</span>
+        <div class="gd-line r"></div>
+      </div>
+      <div class="xmas-tamil-wish">இனிய கிறிஸ்துமஸ் நல்வாழ்த்துக்கள்</div>
+      <div class="verse-line">
+        “இன்று கர்த்தராகிய கிறிஸ்து என்னும் இரட்சகர் உங்களுக்குப் பிறந்திருக்கிறார்”
+        <span class="verse-ref">— லூக்கா 2:11 —</span>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="cSnowFront"></canvas>
+</div>
+
+<script>
+  // ── 1. STARRY BLACK SKY + SHOOTING STARS ──────────────────────────
+  (function () {
+    const cv = document.getElementById('cSky');
+    const ctx = cv.getContext('2d');
+    let W, H;
+    function resize() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({ length: 240 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.88,
+      r: Math.random() * 1.9 + 0.35,
+      tw: Math.random() * Math.PI * 2,
+      sp: Math.random() * 0.03 + 0.01,
+      gold: Math.random() > 0.72
+    }));
+
+    const meteors = [];
+    function spawnMeteor() {
+      meteors.push({
+        x: Math.random() * W * 0.9,
+        y: Math.random() * H * 0.32,
+        vx: 5 + Math.random() * 4,
+        vy: 2 + Math.random() * 2,
+        life: 1
+      });
+    }
+    setInterval(spawnMeteor, 3600);
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      stars.forEach(s => {
+        s.tw += s.sp;
+        const a = 0.25 + (Math.sin(s.tw) * 0.5 + 0.5) * 0.75;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = s.gold ? '#ffe8a3' : '#f8fafc';
+        ctx.shadowColor = s.gold ? '#facc15' : '#bfdbfe';
+        ctx.shadowBlur = s.r * 4;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life -= 0.02;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 14, m.y - m.vy * 14);
+        grad.addColorStop(0, `rgba(255, 245, 200, ${m.life})`);
+        grad.addColorStop(1, 'rgba(255, 245, 200, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - m.vx * 14, m.y - m.vy * 14);
+        ctx.stroke();
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+
+  // ── 2. DUAL-DEPTH 3D SNOW + GOLDEN SPARKLES ──────────────────────
+  function startSnowLayer(canvasId, count, minR, maxR, minSpeed, maxSpeed, goldChance) {
+    const cv = document.getElementById(canvasId);
+    const ctx = cv.getContext('2d');
+    let W, H;
+    function resize() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: minR + Math.random() * (maxR - minR),
+      vy: minSpeed + Math.random() * (maxSpeed - minSpeed),
+      vx: (Math.random() - 0.5) * 0.8,
+      drift: Math.random() * Math.PI * 2,
+      gold: Math.random() < goldChance
+    }));
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      flakes.forEach(f => {
+        f.drift += 0.015;
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.drift) * 0.45;
+        if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+        if (f.x > W + 10) f.x = -10;
+        if (f.x < -10) f.x = W + 10;
+
+        ctx.save();
+        ctx.globalAlpha = f.gold ? 0.8 : 0.65;
+        ctx.fillStyle = f.gold ? '#fde68a' : '#ffffff';
+        ctx.shadowColor = f.gold ? '#f59e0b' : '#bae6fd';
+        ctx.shadowBlur = f.r * 3;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+  startSnowLayer('cSnowMid', 95, 1.0, 2.6, 0.45, 1.2, 0.28);
+  startSnowLayer('cSnowFront', 36, 2.6, 5.2, 1.1, 2.4, 0.35);
+
+  // ── 3. 3D ANAMORPHIC SANTA FLIGHT PATH (FAR → POP-OUT NEAR → FAR) ─
+  (function () {
+    const santa = document.getElementById('santa-flight');
+    let p = 0; // 0..1 loop
+    function animate() {
+      p = (p + 0.00145) % 1;
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      // Sweeps left-to-right across the upper sky, peaking near center HUGE ("popping out" past frame!)
+      const x = -0.32 * W + p * (W * 1.64);
+      const arc = Math.sin(p * Math.PI); // 0 -> 1 -> 0
+      const y = H * (0.28 - arc * 0.14);
+      const scale = 0.28 + Math.pow(arc, 1.35) * 1.15; // Tiny in distance → HUGE coming near you!
+      const opacity = p < 0.06 ? p / 0.06 : (p > 0.94 ? (1 - p) / 0.06 : 1);
+      const rotZ = (0.5 - p) * -10;
+
+      santa.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale.toFixed(3)}) rotate(${rotZ.toFixed(2)}deg)`;
+      santa.style.opacity = opacity.toFixed(3);
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+
+  // ── 4. SUBTLE MOUSE PARALLAX FOR EXTRA 3D DEPTH ───────────────────
+  (function () {
+    const scene = document.getElementById('scene3d');
+    window.addEventListener('mousemove', (e) => {
+      const rx = ((e.clientY / window.innerHeight) - 0.5) * -6;
+      const ry = ((e.clientX / window.innerWidth) - 0.5) * 7;
+      scene.style.animation = 'none';
+      scene.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+  })();
+</script>
+</body>
+</html>

@@ -743,15 +743,34 @@ function extractRefsFromText(text) {
   if (!bookPattern) return [];
 
   const refs = [];
-  const regex = new RegExp(`${bookPattern}\\s*(\\d{1,3})\\s*[:.\\-]\\s*(\\d{1,3})`, "g");
+  // Matches e.g. "எபிரேயர் 11:1", "எபிரேயர் 11:1-4", "எபிரேயர் 11:1,6,9", "எபிரேயர் 11:1, 3-5, 9"
+  const regex = new RegExp(`${bookPattern}\\s*(\\d{1,3})\\s*[:.\\-]\\s*([\\d,\\-\\s]+?)(?=$|\\n|;|\\.(?!\\d)|${bookPattern})`, "g");
   let match = null;
   while ((match = regex.exec(text)) !== null) {
     const book = match[1];
     const chapter = parseInt(match[2], 10);
-    const verse = parseInt(match[3], 10);
-    if (!Number.isNaN(chapter) && !Number.isNaN(verse)) {
-      refs.push({ book, chapter, verse });
-    }
+    const verseSpec = String(match[3] || "").trim();
+    if (Number.isNaN(chapter) || !verseSpec) continue;
+
+    verseSpec.split(",").forEach((part) => {
+      const token = part.trim();
+      if (!token) return;
+      const rangeM = token.match(/^(\d{1,3})\s*-\s*(\d{1,3})$/);
+      if (rangeM) {
+        let a = parseInt(rangeM[1], 10);
+        let b = parseInt(rangeM[2], 10);
+        if (Number.isNaN(a) || Number.isNaN(b)) return;
+        if (a > b) { const t = a; a = b; b = t; }
+        for (let v = a; v <= b; v++) {
+          refs.push({ book, chapter, verse: v });
+        }
+      } else {
+        const v = parseInt(token, 10);
+        if (!Number.isNaN(v)) {
+          refs.push({ book, chapter, verse: v });
+        }
+      }
+    });
   }
 
   return dedupeRefs(refs);
@@ -1615,10 +1634,14 @@ function lookupVerseInBible(bookName, chapter, verse) {
     return null;
   }
 
-  // Get verse text from the content structure
+  // Get verse text from the content structure (support string or numeric keys)
+  const chKey = parseInt(chapter, 10);
+  const vKey = parseInt(verse, 10);
   let verseText = '';
   try {
-    if (targetBook.content && targetBook.content[chapter] && targetBook.content[chapter][verse]) {
+    if (targetBook.content && targetBook.content[chKey] && targetBook.content[chKey][vKey]) {
+      verseText = targetBook.content[chKey][vKey];
+    } else if (targetBook.content && targetBook.content[chapter] && targetBook.content[chapter][verse]) {
       verseText = targetBook.content[chapter][verse];
     }
   } catch (e) {
@@ -1658,12 +1681,19 @@ function addSlideFromVerse(verseText, verseRef) {
     _rev: 0
   };
 
-  // Add to end of slides
+  // Add to end of slides & make it active so it's immediately visible
   slides.push(slide);
+  if (typeof currentIdx !== 'undefined') {
+    currentIdx = slides.length - 1;
+  }
 
   // Update UI if functions are available
   if (typeof renderAll === 'function') renderAll();
+  if (typeof renderPreview === 'function') renderPreview();
+  if (typeof renderEditor === 'function') renderEditor();
+  if (typeof dsRenderBookmarks === 'function') dsRenderBookmarks();
   if (typeof scheduleSave === 'function') scheduleSave();
+  if (typeof showToast === 'function') showToast(`✓ Added slide: ${verseRef}`, 'success');
 
   return true;
 }

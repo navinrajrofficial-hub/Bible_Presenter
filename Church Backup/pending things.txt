@@ -1,3 +1,12 @@
+Dec 20:
+make the main page bookmark responsive.
+the editor for the slide, the html make it short and read only.
+during presentation , if added the new song, the new song is not reflected in teh bookmark dynamically once i refresh then only it is refreshing.
+nnan vunnai vittu vialguvathilla -> 4 stance anbinil to aviyil change.
+in rhe song slide, dynamically edit feature include in teh slides, for e.g. i can add line inside a single slide and splitinto two slides.
+
+================================
+
 1. appu na suggestion: have only one slide in the top menu of the song?
 
 
