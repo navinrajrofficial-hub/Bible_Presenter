@@ -1,6 +1,8 @@
-# 🙏 Bible Presenter - Tamil Church Presentation Software
+# 🙏 Tamil Bible Presenter - Free Church Presentation Software
 
-**A free, open-source presentation application designed specifically for Tamil Christian churches to present Bible verses, worship songs, announcements, and special occasion slides smoothly during live worship services.**
+🌐 **Live Web App:** [https://navinrajrofficial-hub.github.io/Bible_Presenter/](https://navinrajrofficial-hub.github.io/Bible_Presenter/)
+
+**A free, open-source, zero-installation presentation application designed specifically for Tamil Christian churches to display Tamil Bible verses, Tanglish search results, worship song lyrics, announcements, and special occasion slides smoothly on dual screens.**
 
 > Built with love for **நல்ல சமாரியன் இயேசு ஜெப வீடு** (Good Samaritan Jesus Prayer House) and shared freely with Tamil churches worldwide.
 
