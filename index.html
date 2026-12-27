@@ -3,18 +3,23 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="google-site-verification" content="UlUB-Yl8fbCkHVgyg9pjJ6pWVrlBKjbdCV2fxOIO9SM" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tamil Bible Presenter — Free Church Projection Software</title>
-  <meta name="description" content="Tamil Bible Presenter is a free, zero-installation browser-based church projection software for displaying Tamil Bible verses, Tanglish search results, and Tamil Christian song lyrics on dual screens.">
-  <meta name="keywords" content="Tamil Bible Presenter, Tamil church projection software, free Bible presenter, Tanglish Bible search, Tamil Christian song lyrics, church presentation dual screen, Bible Presenter">
+  <meta name="description"
+    content="Tamil Bible Presenter is a free, zero-installation browser-based church projection software for displaying Tamil Bible verses, Tanglish search results, and Tamil Christian song lyrics on dual screens.">
+  <meta name="keywords"
+    content="Tamil Bible Presenter, Tamil church projection software, free Bible presenter, Tanglish Bible search, Tamil Christian song lyrics, church presentation dual screen, Bible Presenter">
   <link rel="canonical" href="https://navinrajrofficial-hub.github.io/Bible_Presenter/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Tamil Bible Presenter — Free Church Projection Software">
-  <meta property="og:description" content="Free online and offline Tamil Bible and Christian song lyrics projection software for churches with instant Tamil and Tanglish verse search.">
+  <meta property="og:description"
+    content="Free online and offline Tamil Bible and Christian song lyrics projection software for churches with instant Tamil and Tanglish verse search.">
   <meta property="og:url" content="https://navinrajrofficial-hub.github.io/Bible_Presenter/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Tamil Bible Presenter — Free Church Projection Software">
-  <meta name="twitter:description" content="Free zero-installation browser-based church projection software for Tamil Bible verses and Tamil Christian song lyrics on dual screens.">
+  <meta name="twitter:description"
+    content="Free zero-installation browser-based church projection software for Tamil Bible verses and Tamil Christian song lyrics on dual screens.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -57,7 +62,8 @@
   <!-- TOP BAR -->
   <div id="topbar">
     <div class="logo">
-      <img src="church_logo.png" alt="Church Presenter" style="height:24px;width:auto;object-fit:contain;display:block;">
+      <img src="church_logo.png" alt="Church Presenter"
+        style="height:24px;width:auto;object-fit:contain;display:block;">
       <span class="logo-text">Church Presenter</span>
     </div>
     <div class="tb-sep"></div>
@@ -72,12 +78,16 @@
     </div>
     <div class="tb-sep"></div>
     <button class="export-btn" onclick="openExportModal()" title="Export slides to a .json file">⬇ Export</button>
-    <button class="import-btn" onclick="triggerImport()" title="Import slides from .json, .json.gz, or .prsn">⬆ Import</button>
-    <button class="export-btn" onclick="openCloudSaveModal()" title="Save slides to cloud (.json.gz)" style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">☁ Save Slides</button>
-    <button class="import-btn" onclick="openCloudListModal()" title="Load saved slides from cloud" style="border-color:rgba(96,165,250,0.45);color:#93c5fd;">☁ Cloud Slides</button>
+    <button class="import-btn" onclick="triggerImport()" title="Import slides from .json, .json.gz, or .prsn">⬆
+      Import</button>
+    <button class="export-btn" onclick="openCloudSaveModal()" title="Save slides to cloud (.json.gz)"
+      style="border-color:rgba(52,211,153,0.45);color:#6ee7b7;">☁ Save Slides</button>
+    <button class="import-btn" onclick="openCloudListModal()" title="Load saved slides from cloud"
+      style="border-color:rgba(96,165,250,0.45);color:#93c5fd;">☁ Cloud Slides</button>
     <div class="tb-sep"></div>
     <button class="primary" onclick="startPresent()" title="Start Presentation (Shortcut: P)">▶ Present</button>
-    <button id="voice-btn" class="voice-btn has-beta" onclick="toggleVoiceControl()" title="Voice control (offline)" style="display:none;">🎤
+    <button id="voice-btn" class="voice-btn has-beta" onclick="toggleVoiceControl()" title="Voice control (offline)"
+      style="display:none;">🎤
       Voice <span class="beta-badge">BETA</span></button>
     <button id="btn-bible-panel" class="bible-btn" onclick="toggleBiblePanel()">📖 பரிசுத்த வேதாகமம்</button>
     <button id="btn-song-panel" class="song-btn" onclick="toggleSongPanel()">🎵 பாடல் புத்தகம்</button>
@@ -94,9 +104,11 @@
           style="padding:3px 8px;font-size:10px;">Sign out</button>
       </div>
     </div>
-    <button id="btn-extract-verses" class="extract-btn has-beta" onclick="openExtractVersesModal()" title="Extract verses from image" style="display:none;">🖼 Extract
+    <button id="btn-extract-verses" class="extract-btn has-beta" onclick="openExtractVersesModal()"
+      title="Extract verses from image" style="display:none;">🖼 Extract
       Verses <span class="beta-badge">BETA</span></button>
-    <button id="btn-extract-songs" class="extract-btn has-beta" onclick="openExtractSongsModal()" title="Extract songs from screenshots" style="display:none;margin-left:4px;">🎵 Extract
+    <button id="btn-extract-songs" class="extract-btn has-beta" onclick="openExtractSongsModal()"
+      title="Extract songs from screenshots" style="display:none;margin-left:4px;">🎵 Extract
       Songs <span class="beta-badge">BETA</span></button>
     <button class="danger" onclick="deleteCurrentSlide()">✕ Delete</button>
     <button class="danger" style="background:#b91c1c;color:#fff;" onclick="openDeleteRangeModal()">✕ Delete
@@ -121,6 +133,7 @@
       outline: 2px solid #22c55e !important;
       box-shadow: 0 0 12px rgba(34, 197, 94, 0.55) !important;
     }
+
     #slide-list .thumb.tv-live::after {
       content: 'LIVE';
       position: absolute;
@@ -136,6 +149,7 @@
       z-index: 6;
       pointer-events: none;
     }
+
     #dual-screen-bar {
       display: none;
       flex-direction: column;
@@ -146,7 +160,11 @@
       z-index: 20;
       font-family: 'DM Mono', monospace;
     }
-    #dual-screen-bar.active { display: flex; }
+
+    #dual-screen-bar.active {
+      display: flex;
+    }
+
     .ds-top-row {
       display: flex;
       align-items: center;
@@ -154,6 +172,7 @@
       flex-wrap: nowrap;
       overflow-x: auto;
     }
+
     .ds-live-pill {
       display: inline-flex;
       align-items: center;
@@ -168,6 +187,7 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+
     .ds-btn {
       background: #1e293b;
       border: 1px solid #334155;
@@ -180,9 +200,24 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .ds-btn:hover { background: #334155; }
-    .ds-btn.ds-primary { background: #16a34a; border-color: #22c55e; color: #fff; font-weight: 700; }
-    .ds-btn.ds-danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+
+    .ds-btn:hover {
+      background: #334155;
+    }
+
+    .ds-btn.ds-primary {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .ds-btn.ds-danger {
+      background: #991b1b;
+      border-color: #ef4444;
+      color: #fff;
+    }
+
     #dual-bookmarks-panel {
       display: none;
       width: 190px;
@@ -194,9 +229,11 @@
       overflow: hidden;
       flex-shrink: 0;
     }
+
     body.dual-presenting #dual-bookmarks-panel {
       display: flex;
     }
+
     #dual-bookmarks-header {
       padding: 8px 10px;
       font-size: 11px;
@@ -207,6 +244,7 @@
       letter-spacing: 0.04em;
       flex-shrink: 0;
     }
+
     #dual-bookmarks-list {
       flex: 1;
       overflow-y: auto;
@@ -215,6 +253,7 @@
       flex-direction: column;
       gap: 4px;
     }
+
     .ds-bm-item {
       width: 100%;
       text-align: left;
@@ -230,18 +269,25 @@
       text-overflow: ellipsis;
       flex-shrink: 0;
     }
-    .ds-bm-item:hover { border-color: #facc15; background: #27272a; }
+
+    .ds-bm-item:hover {
+      border-color: #facc15;
+      background: #27272a;
+    }
+
     .ds-bm-item.live {
       background: #14532d;
       border-color: #22c55e;
       color: #86efac;
       font-weight: 700;
     }
+
     /* TV DISPLAY TAB MODE (index.html?tv=1) — pure clean slide + exact original graphics */
     body.tv-display-mode {
       overflow: hidden !important;
       background: #000 !important;
     }
+
     body.tv-display-mode #toolbar,
     body.tv-display-mode #footer-bar,
     body.tv-display-mode #voice-status-bar,
@@ -258,6 +304,7 @@
     body.tv-display-mode #toast {
       display: none !important;
     }
+
     body.tv-display-mode #present-overlay {
       display: flex !important;
       position: fixed !important;
@@ -267,20 +314,41 @@
       background: #000 !important;
       z-index: 100 !important;
     }
+
     body.tv-display-mode #present-iframe {
       width: 100vw !important;
       height: 100vh !important;
       border: none !important;
     }
+
     /* When Dual Screen is active: all 4 columns are freely resizable! */
     body.dual-presenting #main {
       display: flex;
     }
-    body.dual-presenting #slide-list { order: 1; flex-shrink: 0; }
-    body.dual-presenting #resizer-left { order: 2; }
-    body.dual-presenting #dual-bookmarks-panel { order: 3; flex-shrink: 0; }
-    body.dual-presenting #resizer-bm { order: 4; display: block; }
-    #resizer-bm { display: none; }
+
+    body.dual-presenting #slide-list {
+      order: 1;
+      flex-shrink: 0;
+    }
+
+    body.dual-presenting #resizer-left {
+      order: 2;
+    }
+
+    body.dual-presenting #dual-bookmarks-panel {
+      order: 3;
+      flex-shrink: 0;
+    }
+
+    body.dual-presenting #resizer-bm {
+      order: 4;
+      display: block;
+    }
+
+    #resizer-bm {
+      display: none;
+    }
+
     body.dual-presenting #editor-panel {
       order: 5;
       flex: 0 0 var(--ds-editor-w, 300px) !important;
@@ -288,12 +356,17 @@
       min-width: 180px !important;
       max-width: 72vw !important;
     }
+
     /* When a song slide is selected, give the Song Switcher plenty of room for 3 cards per row */
     body.dual-presenting.ds-song-active #editor-panel {
       flex: 0 0 var(--ds-song-editor-w, 560px) !important;
       width: var(--ds-song-editor-w, 560px) !important;
     }
-    body.dual-presenting #resizer-right { order: 6; }
+
+    body.dual-presenting #resizer-right {
+      order: 6;
+    }
+
     body.dual-presenting #center {
       order: 7;
       flex: 1 !important;
@@ -304,21 +377,38 @@
       align-items: center !important;
       justify-content: center !important;
     }
+
     body.ds-col-resizing iframe {
       pointer-events: none !important;
     }
+
     body.ds-col-resizing {
       user-select: none !important;
       cursor: col-resize !important;
     }
+
     /* Collapsible panels in Dual Screen mode */
     body.dual-presenting.ds-hide-slides #slide-list,
-    body.dual-presenting.ds-hide-slides #resizer-left { display: none !important; }
+    body.dual-presenting.ds-hide-slides #resizer-left {
+      display: none !important;
+    }
+
     body.dual-presenting.ds-hide-bm #dual-bookmarks-panel,
-    body.dual-presenting.ds-hide-bm #resizer-bm { display: none !important; }
+    body.dual-presenting.ds-hide-bm #resizer-bm {
+      display: none !important;
+    }
+
     body.dual-presenting.ds-hide-preview #center,
-    body.dual-presenting.ds-hide-preview #resizer-right { display: none !important; }
-    body.dual-presenting.ds-hide-preview #editor-panel { flex: 1 !important; width: auto !important; max-width: none !important; }
+    body.dual-presenting.ds-hide-preview #resizer-right {
+      display: none !important;
+    }
+
+    body.dual-presenting.ds-hide-preview #editor-panel {
+      flex: 1 !important;
+      width: auto !important;
+      max-width: none !important;
+    }
+
     .ds-btn.ds-lock-on {
       background: #92400e;
       border-color: #f59e0b;
@@ -326,6 +416,7 @@
       font-weight: 700;
       box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
     }
+
     #ds-draft-wrap {
       display: none;
       width: 100%;
@@ -335,9 +426,11 @@
       gap: 4px;
       margin-top: 0;
     }
+
     body.dual-presenting.ds-tv-locked #ds-draft-wrap {
       display: flex;
     }
+
     #ds-draft-label {
       flex: 0 0 auto;
       font-size: 10px;
@@ -350,6 +443,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     #ds-draft-area {
       flex: 1 1 0;
       min-height: 0;
@@ -360,6 +454,7 @@
       container-type: size;
       overflow: hidden;
     }
+
     #ds-draft-frame {
       width: min(100cqw, calc(100cqh * 16 / 9));
       height: min(100cqh, calc(100cqw * 9 / 16));
@@ -371,6 +466,7 @@
       background: #000;
       display: block;
     }
+
     #ds-preview-header {
       display: none;
       flex: 0 0 auto;
@@ -380,9 +476,11 @@
       margin-bottom: 2px;
       padding: 0 2px;
     }
+
     body.dual-presenting #ds-preview-header {
       display: flex;
     }
+
     #ds-preview-role-label {
       font-size: 10px;
       font-weight: 700;
@@ -395,12 +493,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     #ds-lock-btn {
       flex: 0 0 auto;
       font-size: 11px;
       padding: 3px 10px;
       border-radius: 6px;
     }
+
     body.dual-presenting #center {
       flex-direction: column !important;
       align-items: stretch !important;
@@ -409,6 +509,7 @@
       padding: 10px !important;
       overflow: hidden !important;
     }
+
     body.dual-presenting #preview-area {
       flex: 1 1 0 !important;
       min-height: 0 !important;
@@ -423,6 +524,7 @@
       container-type: size;
       overflow: hidden !important;
     }
+
     body.dual-presenting #preview-frame {
       width: min(100cqw, calc(100cqh * 16 / 9)) !important;
       height: min(100cqh, calc(100cqw * 9 / 16)) !important;
@@ -431,9 +533,11 @@
       aspect-ratio: 16 / 9 !important;
       display: block !important;
     }
+
     body.dual-presenting.ds-tv-locked #preview-frame {
       border: 2px solid rgba(251, 191, 36, 0.7) !important;
     }
+
     #ds-lock-reminder-popup {
       display: none;
       position: fixed;
@@ -456,23 +560,27 @@
       opacity: 0;
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
+
     #ds-lock-reminder-popup.show {
       display: flex;
       opacity: 1;
       transform: translate(-50%, -50%) scale(1);
     }
+
     #ds-lock-reminder-popup .lock-pop-title {
       font-size: 22px;
       font-weight: 800;
       letter-spacing: 0.02em;
       color: #fde68a;
     }
+
     #ds-lock-reminder-popup .lock-pop-sub {
       font-size: 14px;
       color: #fef3c7;
       opacity: 0.92;
       line-height: 1.4;
     }
+
     #ds-lock-reminder-popup .lock-pop-btn {
       margin-top: 6px;
       background: #f59e0b;
@@ -484,17 +592,21 @@
       font-weight: 800;
       cursor: pointer;
     }
+
     #ds-lock-reminder-popup .lock-pop-btn:hover {
       background: #fbbf24;
     }
+
     body.dual-presenting.ds-bible-active:not(.ds-tv-locked) #center {
       padding: 8px 14px 18px !important;
       gap: 10px !important;
       justify-content: flex-start !important;
     }
+
     body.dual-presenting.ds-bible-active:not(.ds-tv-locked) #preview-area {
       flex: 0.78 1 0 !important;
     }
+
     #ds-bible-nav-bar {
       display: none;
       flex: 0 0 auto;
@@ -511,9 +623,11 @@
       border-radius: 12px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     }
+
     body.dual-presenting #ds-bible-nav-bar.active {
       display: flex;
     }
+
     #ds-bible-nav-bar .ds-bn-input {
       background: #0f172a;
       color: #f8fafc;
@@ -524,20 +638,24 @@
       font-weight: 600;
       font-family: inherit;
     }
+
     #ds-bible-nav-bar .ds-bn-input:focus {
       outline: none;
       border-color: #a78bfa;
       box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.25);
     }
+
     .ds-bn-book-wrap,
     .ds-bn-num-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
     }
+
     #ds-bn-book-display {
       width: 230px;
     }
+
     #ds-bn-book-list,
     .ds-bn-num-list {
       display: none;
@@ -555,6 +673,7 @@
       z-index: 9999;
       box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.75);
     }
+
     .ds-bn-num-wrap::before {
       content: '';
       position: absolute;
@@ -564,19 +683,23 @@
       height: 10px;
       background: transparent;
     }
+
     #ds-bn-book-list {
       width: 310px;
     }
+
     .ds-bn-num-list {
       width: 82px;
       left: 50%;
       transform: translateX(-50%);
     }
+
     #ds-bn-book-list.open,
     .ds-bn-num-list.open,
     .ds-bn-num-wrap:hover .ds-bn-num-list {
       display: block;
     }
+
     #ds-bn-book-list li,
     .ds-bn-num-list li {
       padding: 7px 10px;
@@ -585,12 +708,23 @@
       border-radius: 5px;
       cursor: pointer;
     }
+
     .ds-bn-num-list li {
       text-align: center;
       font-weight: 600;
     }
-    #ds-bn-book-list li .bn-ta { font-weight: 700; color: #f8fafc; }
-    #ds-bn-book-list li .bn-meta { font-size: 11px; color: #94a3b8; margin-left: 6px; }
+
+    #ds-bn-book-list li .bn-ta {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    #ds-bn-book-list li .bn-meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-left: 6px;
+    }
+
     #ds-bn-book-list li:hover,
     #ds-bn-book-list li.active,
     .ds-bn-num-list li:hover,
@@ -598,28 +732,39 @@
       background: #2563eb;
       color: #fff;
     }
+
     #ds-bn-book-list li:hover .bn-meta,
     #ds-bn-book-list li.active .bn-meta {
       color: #dbeafe;
     }
+
     #ds-bn-chapter-input,
     #ds-bn-verse-input {
       width: 68px;
       text-align: center;
     }
+
     #ds-bible-nav-bar .ds-bn-num-label {
       font-size: 13px;
       color: #cbd5e1;
       font-weight: 700;
     }
+
     #ds-bible-nav-bar .ds-bn-btn {
       padding: 8px 15px;
       font-size: 13.5px;
       font-weight: 700;
       border-radius: 8px;
     }
-    .sp-fs-verse { cursor: grab; }
-    .sp-fs-verse:active { cursor: grabbing; }
+
+    .sp-fs-verse {
+      cursor: grab;
+    }
+
+    .sp-fs-verse:active {
+      cursor: grabbing;
+    }
+
     .sp-fs-verse-grip {
       color: #64748b;
       font-size: 14px;
@@ -629,12 +774,17 @@
       align-self: center;
       cursor: grab;
     }
-    .sp-fs-verse:hover .sp-fs-verse-grip { color: #34d399; }
+
+    .sp-fs-verse:hover .sp-fs-verse-grip {
+      color: #34d399;
+    }
+
     #sp-fs-queue.sp-drop-over {
       outline: 2px dashed #34d399 !important;
       outline-offset: -4px;
       background: rgba(16, 185, 129, 0.08) !important;
     }
+
     .sp-queue-drop-line {
       position: fixed;
       height: 3px;
@@ -644,6 +794,7 @@
       pointer-events: none;
       z-index: 10010;
     }
+
     #sp-queue-trash {
       position: fixed;
       left: 50%;
@@ -665,10 +816,12 @@
       pointer-events: none;
       transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
+
     #sp-queue-trash .trash-icon {
       font-size: 24px;
       line-height: 1;
     }
+
     #sp-queue-trash.hot {
       background: #dc2626;
       border-color: #fecaca;
@@ -676,6 +829,7 @@
       transform: translateX(-50%) scale(1.12);
       box-shadow: 0 14px 44px rgba(220, 38, 38, 0.65), 0 0 36px rgba(248, 113, 113, 0.85);
     }
+
     #present-edit-lyrics-btn {
       display: none;
       background: rgba(59, 130, 246, 0.25);
@@ -683,11 +837,13 @@
       color: #dbeafe;
       font-weight: 700;
     }
+
     #present-overlay.panel-fs #present-controls #present-edit-lyrics-btn {
       display: inline-flex !important;
       align-items: center;
       gap: 4px;
     }
+
     #sp-left-edit-overlay {
       display: none;
       position: fixed;
@@ -704,9 +860,11 @@
       box-sizing: border-box;
       box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
     }
+
     #sp-left-edit-overlay.open {
       display: flex;
     }
+
     #sp-left-edit-title {
       width: 100%;
       background: rgba(15, 23, 42, 0.9);
@@ -719,6 +877,7 @@
       box-sizing: border-box;
       font-family: 'Noto Serif Tamil', sans-serif;
     }
+
     #sp-left-edit-content {
       flex: 1;
       width: 100%;
@@ -733,38 +892,49 @@
       box-sizing: border-box;
       font-family: 'Noto Serif Tamil', sans-serif;
     }
+
     #sp-left-edit-title:focus,
     #sp-left-edit-content:focus {
       outline: none;
       border-color: #60a5fa;
       box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
     }
+
     .sp-left-edit-actions {
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 10px;
     }
-    .ds-btn.ds-panel-off { opacity: 0.45; text-decoration: line-through; }
+
+    .ds-btn.ds-panel-off {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
   </style>
   <div id="dual-screen-bar">
     <div class="ds-top-row">
       <span class="ds-live-pill">● <span id="ds-live-label">TV LIVE: —</span></span>
       <button class="ds-btn" onclick="dsGoToTitleSlide()" title="Jump to Slide #1 Title (Shortcut: T)">🏠 Title</button>
-      <button id="ds-toggle-slides" class="ds-btn" onclick="dsTogglePanel('slides')" title="Show/hide main slide list">◧ Slides</button>
-      <button id="ds-toggle-bm" class="ds-btn" onclick="dsTogglePanel('bm')" title="Show/hide bookmarks panel">📑 Bookmarks</button>
-      <button id="ds-toggle-preview" class="ds-btn" onclick="dsTogglePanel('preview')" title="Show/hide live preview">◨ Preview</button>
+      <button id="ds-toggle-slides" class="ds-btn" onclick="dsTogglePanel('slides')" title="Show/hide main slide list">◧
+        Slides</button>
+      <button id="ds-toggle-bm" class="ds-btn" onclick="dsTogglePanel('bm')" title="Show/hide bookmarks panel">📑
+        Bookmarks</button>
+      <button id="ds-toggle-preview" class="ds-btn" onclick="dsTogglePanel('preview')" title="Show/hide live preview">◨
+        Preview</button>
       <span style="width:1px;height:18px;background:#334155;"></span>
       <button class="ds-btn" onclick="dsNav(-1)" title="Previous slide on TV">◀ Prev</button>
       <button class="ds-btn" onclick="dsNav(1)" title="Next slide on TV">Next ▶</button>
-      <button class="ds-btn ds-primary" onclick="dsSendSlideToTv(currentIdx)" title="Send currently selected slide to TV">📺 Send Selected</button>
+      <button class="ds-btn ds-primary" onclick="dsSendSlideToTv(currentIdx)"
+        title="Send currently selected slide to TV">📺 Send Selected</button>
       <button class="ds-btn" onclick="dsToggleFlip()" title="Flip Bible verse card on laptop & TV">↻ Flip Verse</button>
       <span style="width:1px;height:18px;background:#334155;"></span>
       <button class="ds-btn" onclick="dsTriggerEffect('clap')" title="Clap animation (C)">👏 Clap</button>
       <button class="ds-btn" onclick="dsTriggerEffect('amen')" title="Hallelujah Amen (A)">🙏 Amen</button>
       <button class="ds-btn" onclick="dsTriggerEffect('fireworks')" title="Fireworks (S)">🎆 Fireworks</button>
       <button class="ds-btn" onclick="dsTriggerEffect('church-name')" title="Church Name (L)">✨ Church</button>
-      <button id="ds-rainbow-btn" class="ds-btn" onclick="dsTriggerEffect('rainbow')" title="Toggle sticky Rainbow across all slides (G)">🌈 Rainbow</button>
+      <button id="ds-rainbow-btn" class="ds-btn" onclick="dsTriggerEffect('rainbow')"
+        title="Toggle sticky Rainbow across all slides (G)">🌈 Rainbow</button>
       <span style="flex:1;"></span>
       <button class="ds-btn" onclick="dsFocusTvTab()" title="Open/focus TV tab">↗ Focus TV</button>
       <button class="ds-btn ds-danger" onclick="dsStop()" title="Stop TV display">⏹ Stop TV</button>
@@ -797,7 +967,8 @@
     <div id="center">
       <div id="ds-preview-header">
         <div id="ds-preview-role-label">● LIVE ON TV</div>
-        <button id="ds-lock-btn" class="ds-btn" onclick="dsToggleLockTv()" title="Lock TV screen while you browse/edit privately">🔓 Lock TV</button>
+        <button id="ds-lock-btn" class="ds-btn" onclick="dsToggleLockTv()"
+          title="Lock TV screen while you browse/edit privately">🔓 Lock TV</button>
       </div>
       <div id="preview-area">
         <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
@@ -814,28 +985,35 @@
       <div id="ds-bible-nav-bar" aria-label="Quick Bible verse navigation">
         <span style="font-size:16px;color:#fbbf24;font-weight:700;">📖</span>
         <div class="ds-bn-book-wrap">
-          <input type="text" id="ds-bn-book-display" class="ds-bn-input tamil" placeholder="Search Book (TA / EN / Tanglish)..."
-            autocomplete="off" onfocus="this.select(); dsBibleNavShowBookDropdown()"
-            oninput="dsBibleNavFilterBooks()" onkeydown="dsBibleNavBookKeydown(event)" title="Search Bible Book (Tamil, English, or Tanglish)">
+          <input type="text" id="ds-bn-book-display" class="ds-bn-input tamil"
+            placeholder="Search Book (TA / EN / Tanglish)..." autocomplete="off"
+            onfocus="this.select(); dsBibleNavShowBookDropdown()" oninput="dsBibleNavFilterBooks()"
+            onkeydown="dsBibleNavBookKeydown(event)" title="Search Bible Book (Tamil, English, or Tanglish)">
           <ul id="ds-bn-book-list"></ul>
         </div>
         <span class="ds-bn-num-label">அதி</span>
         <div class="ds-bn-num-wrap" onmouseenter="dsBibleNavScrollListToActive('ds-bn-chapter-list')">
-          <input type="number" id="ds-bn-chapter-input" class="ds-bn-input" min="1"
-            placeholder="Ch" onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-chapter-list')" onchange="dsBibleNavOnChapterInput(true)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnChapterInput(true);document.getElementById('ds-bn-verse-input').focus();}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}" title="Hover to scroll or type chapter number + Enter">
+          <input type="number" id="ds-bn-chapter-input" class="ds-bn-input" min="1" placeholder="Ch"
+            onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-chapter-list')"
+            onchange="dsBibleNavOnChapterInput(true)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnChapterInput(true);document.getElementById('ds-bn-verse-input').focus();}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}"
+            title="Hover to scroll or type chapter number + Enter">
           <ul id="ds-bn-chapter-list" class="ds-bn-num-list"></ul>
         </div>
         <span class="ds-bn-num-label">வச</span>
         <div class="ds-bn-num-wrap" onmouseenter="dsBibleNavScrollListToActive('ds-bn-verse-list')">
-          <input type="number" id="ds-bn-verse-input" class="ds-bn-input" min="1"
-            placeholder="Vs" onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-verse-list')" onchange="dsBibleNavOnVerseInput(true)"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnVerseInput(true);}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}" title="Hover to scroll or type verse number + Enter">
+          <input type="number" id="ds-bn-verse-input" class="ds-bn-input" min="1" placeholder="Vs"
+            onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-verse-list')" onchange="dsBibleNavOnVerseInput(true)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnVerseInput(true);}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}"
+            title="Hover to scroll or type verse number + Enter">
           <ul id="ds-bn-verse-list" class="ds-bn-num-list"></ul>
         </div>
-        <button type="button" class="ds-btn ds-bn-btn" onclick="dsBibleNavStep(-1)" title="Previous Verse">◀ Prev Verse</button>
-        <button type="button" class="ds-btn ds-bn-btn ds-primary" onclick="dsBibleNavStep(1)" title="Next Verse">Next Verse ▶</button>
-        <button type="button" class="ds-btn ds-bn-btn" onclick="dsToggleFlip()" title="Flip Bible verse card">↻ Flip</button>
+        <button type="button" class="ds-btn ds-bn-btn" onclick="dsBibleNavStep(-1)" title="Previous Verse">◀ Prev
+          Verse</button>
+        <button type="button" class="ds-btn ds-bn-btn ds-primary" onclick="dsBibleNavStep(1)" title="Next Verse">Next
+          Verse ▶</button>
+        <button type="button" class="ds-btn ds-bn-btn" onclick="dsToggleFlip()" title="Flip Bible verse card">↻
+          Flip</button>
       </div>
     </div>
 
@@ -845,12 +1023,19 @@
     <!-- EDITOR PANEL -->
     <div id="editor-panel">
       <!-- DUAL SCREEN SONG STANZA SWITCHER (shown instead of raw HTML when a song slide is selected) -->
-      <div id="ds-song-switcher" style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;gap:10px;background:#0d0d12;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #27272a;padding-bottom:8px;">
-          <div style="font-size:13px;font-weight:700;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="ds-song-switcher-title">🎵 Song Slides</div>
-          <button type="button" class="ds-btn" onclick="dsToggleSongEditorRaw(true)" title="Edit raw HTML code">〈/〉 Edit HTML</button>
+      <div id="ds-song-switcher"
+        style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;gap:10px;background:#0d0d12;">
+        <div
+          style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #27272a;padding-bottom:8px;">
+          <div
+            style="font-size:13px;font-weight:700;color:#6ee7b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+            id="ds-song-switcher-title">🎵 Song Slides</div>
+          <button type="button" class="ds-btn" onclick="dsToggleSongEditorRaw(true)" title="Edit raw HTML code">〈/〉 Edit
+            HTML</button>
         </div>
-        <div id="ds-song-switcher-list" style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;align-content:start;"></div>
+        <div id="ds-song-switcher-list"
+          style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;align-content:start;">
+        </div>
       </div>
       <div id="editor-tabs">
         <div class="etab active" id="tab-html" onclick="switchTab('html')">HTML</div>
@@ -869,11 +1054,14 @@
           <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
               <div class="field-label" style="margin:0;">HTML Code</div>
-              <input type="file" id="html-slide-file-input" accept=".html,.htm,text/html" style="display:none;" onchange="loadHtmlFileIntoSlide(event)">
+              <input type="file" id="html-slide-file-input" accept=".html,.htm,text/html" style="display:none;"
+                onchange="loadHtmlFileIntoSlide(event)">
               <button type="button" onclick="document.getElementById('html-slide-file-input').click()"
-                style="background:#1e293b;border:1px solid #334155;color:#93c5fd;font-size:11px;padding:3px 9px;border-radius:5px;cursor:pointer;font-family:'DM Mono',monospace;">📂 Load .html File</button>
+                style="background:#1e293b;border:1px solid #334155;color:#93c5fd;font-size:11px;padding:3px 9px;border-radius:5px;cursor:pointer;font-family:'DM Mono',monospace;">📂
+                Load .html File</button>
             </div>
-            <textarea id="html-editor" spellcheck="false" placeholder="Paste your full HTML here or click Load .html File..."></textarea>
+            <textarea id="html-editor" spellcheck="false"
+              placeholder="Paste your full HTML here or click Load .html File..."></textarea>
           </div>
           <button class="apply-btn" onclick="applyHtml()">Apply →</button>
         </div>
@@ -1078,7 +1266,8 @@
       style="background:#18181b;border:1px solid #2a2a2e;border-radius:10px;width:410px;max-width:95vw;padding:24px;display:flex;flex-direction:column;gap:14px;">
       <div style="font-family:'Playfair Display',serif;font-size:16px;color:#34d399;letter-spacing:0.04em;">☁ Save
         Slides to Cloud</div>
-      <div id="cloud-save-stats" style="font-size:11px;color:#a1a1aa;line-height:1.5;">Preparing compressed backup...</div>
+      <div id="cloud-save-stats" style="font-size:11px;color:#a1a1aa;line-height:1.5;">Preparing compressed backup...
+      </div>
       <div>
         <div class="field-label">Presentation Name</div>
         <input type="text" id="cloud-save-name" class="field-input" placeholder="presentation_07_12_2026"
@@ -1091,10 +1280,10 @@
       <div id="cloud-save-actions" style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
         <button id="cloud-save-btn" class="apply-btn" style="flex:1;background:#34d399;color:#000;"
           onclick="doCloudSave(false)">☁ Save (.json.gz)</button>
-        <button id="cloud-overwrite-btn" class="apply-btn"
-          style="display:none;flex:1;background:#f59e0b;color:#000;" onclick="doCloudSave(true)">↻ Overwrite</button>
-        <button id="cloud-save-new-btn" class="apply-btn"
-          style="display:none;flex:1;background:#60a5fa;color:#000;" onclick="doCloudSaveAsNew()">+ Save as New</button>
+        <button id="cloud-overwrite-btn" class="apply-btn" style="display:none;flex:1;background:#f59e0b;color:#000;"
+          onclick="doCloudSave(true)">↻ Overwrite</button>
+        <button id="cloud-save-new-btn" class="apply-btn" style="display:none;flex:1;background:#60a5fa;color:#000;"
+          onclick="doCloudSaveAsNew()">+ Save as New</button>
         <button onclick="closeCloudSaveModal()"
           style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
       </div>
@@ -1109,7 +1298,8 @@
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div style="font-family:'Playfair Display',serif;font-size:16px;color:#60a5fa;letter-spacing:0.04em;">☁ Saved
           Cloud Slides</div>
-        <button onclick="refreshCloudList()" class="shortcuts-btn" style="font-size:11px;padding:4px 10px;">↻ Refresh</button>
+        <button onclick="refreshCloudList()" class="shortcuts-btn" style="font-size:11px;padding:4px 10px;">↻
+          Refresh</button>
       </div>
       <div id="cloud-list-body"
         style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:140px;max-height:55vh;padding-right:4px;">
@@ -1130,7 +1320,8 @@
         Files Stay Local</div>
       <div id="media-notice-text" style="font-size:12px;color:#f0ede8;line-height:1.6;"></div>
       <div style="display:flex;gap:10px;margin-top:4px;">
-        <button class="apply-btn" style="flex:1;background:#34d399;color:#000;" onclick="confirmMediaNotice()">Continue →</button>
+        <button class="apply-btn" style="flex:1;background:#34d399;color:#000;" onclick="confirmMediaNotice()">Continue
+          →</button>
         <button onclick="closeMediaNoticeModal()"
           style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
       </div>
@@ -1214,11 +1405,13 @@
       <div class="bp-field">
         <div class="bp-label" style="display:flex;align-items:center;gap:6px;">
           <span>வசனம் (Verse) — optional</span>
-          <button type="button" onclick="const t=document.getElementById('bp-verse-tip');if(t)t.style.display=t.style.display==='none'?'block':'none';"
+          <button type="button"
+            onclick="const t=document.getElementById('bp-verse-tip');if(t)t.style.display=t.style.display==='none'?'block':'none';"
             title="How to add multiple verses at once"
             style="width:16px;height:16px;border-radius:50%;border:1px solid #60a5fa;background:rgba(59,130,246,0.16);color:#93c5fd;font-size:10px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;">i</button>
         </div>
-        <div id="bp-verse-tip" style="display:none;font-size:11px;color:#bfdbfe;background:rgba(30,58,138,0.28);border:1px solid rgba(96,165,250,0.4);border-radius:6px;padding:7px 9px;line-height:1.45;">
+        <div id="bp-verse-tip"
+          style="display:none;font-size:11px;color:#bfdbfe;background:rgba(30,58,138,0.28);border:1px solid rgba(96,165,250,0.4);border-radius:6px;padding:7px 9px;line-height:1.45;">
           💡 <b>Tip:</b> Add multiple verses in one go using commas or ranges:<br>
           • <code>1,6,9</code> → adds verses 1, 6, and 9 as 3 separate slides<br>
           • <code>1-4</code> or <code>1,3-5,9</code> → adds all verses in the range
@@ -1379,7 +1572,9 @@
 
     <div id="sp-left-edit-overlay" aria-label="Full screen lyrics editor">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#93c5fd;font-family:'DM Mono',monospace;">✎ EDIT SONG LYRICS</div>
+        <div
+          style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#93c5fd;font-family:'DM Mono',monospace;">✎
+          EDIT SONG LYRICS</div>
         <div style="font-size:11px;color:#94a3b8;">Ctrl+Enter to Save • Esc to Cancel</div>
       </div>
       <input type="text" id="sp-left-edit-title" placeholder="Song Title"
@@ -1387,8 +1582,11 @@
       <textarea id="sp-left-edit-content" placeholder="Enter lyrics (separate stanzas with a blank line)..."
         onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();spSaveLeftLyricsEditor();}else if(event.key==='Escape'){spCloseLeftLyricsEditor();}"></textarea>
       <div class="sp-left-edit-actions">
-        <button type="button" class="pc-btn" onclick="spCloseLeftLyricsEditor()" style="background:#334155;color:#e2e8f0;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:700;">Cancel</button>
-        <button type="button" class="pc-btn" onclick="spSaveLeftLyricsEditor()" style="background:#2563eb;color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-weight:700;">💾 Save to Database</button>
+        <button type="button" class="pc-btn" onclick="spCloseLeftLyricsEditor()"
+          style="background:#334155;color:#e2e8f0;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:700;">Cancel</button>
+        <button type="button" class="pc-btn" onclick="spSaveLeftLyricsEditor()"
+          style="background:#2563eb;color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-weight:700;">💾
+          Save to Database</button>
       </div>
     </div>
 
@@ -1576,7 +1774,8 @@
       <div id="delete-range-error" style="font-size:11px;color:#ef4444;display:none;">Invalid range.</div>
       <div style="display:flex;gap:8px;margin-top:2px;">
         <button class="apply-btn" style="flex:1;background:#ef4444;" onclick="confirmDeleteRange()">Delete →</button>
-        <button class="apply-btn" style="flex:1;background:#991b1b;color:#fff;" onclick="confirmDeleteAllSlides()">Delete All</button>
+        <button class="apply-btn" style="flex:1;background:#991b1b;color:#fff;"
+          onclick="confirmDeleteAllSlides()">Delete All</button>
         <button onclick="closeDeleteRangeModal()"
           style="flex:1;background:none;border:1px solid #2a2a2e;color:#6b6b75;font-family:'DM Mono',monospace;font-size:11px;padding:8px;border-radius:4px;cursor:pointer;">Cancel</button>
       </div>
@@ -1686,14 +1885,16 @@
         </label>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:12px;font-weight:600;color:#a1a1aa;letter-spacing:0.04em;text-transform:uppercase;">Display Mode</div>
+        <div style="font-size:12px;font-weight:600;color:#a1a1aa;letter-spacing:0.04em;text-transform:uppercase;">
+          Display Mode</div>
         <label id="setting-dual-screen-card"
           style="display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:8px;border:1px solid #34d399;background:#111827;cursor:pointer;">
-          <input type="checkbox" id="setting-dual-screen-toggle" checked
-            onchange="setDualScreenMode(this.checked)" style="margin-top:3px;accent-color:#34d399;">
+          <input type="checkbox" id="setting-dual-screen-toggle" checked onchange="setDualScreenMode(this.checked)"
+            style="margin-top:3px;accent-color:#34d399;">
           <div>
             <div style="font-size:13px;font-weight:600;color:#f3f4f6;">Dual Screen (New TV Tab)</div>
-            <div style="font-size:11px;color:#9ca3af;margin-top:2px;">Opens Present in a clean new tab for your extended TV while keeping editor, bookmarks & controls on your laptop.</div>
+            <div style="font-size:11px;color:#9ca3af;margin-top:2px;">Opens Present in a clean new tab for your extended
+              TV while keeping editor, bookmarks & controls on your laptop.</div>
           </div>
         </label>
       </div>
@@ -1721,7 +1922,8 @@
             Presentation Mode</div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;"><span>Start
               Presentation</span> <span
-              style="background:#2a2a2e;padding:2px 6px;border-radius:4px;color:#34d399;font-weight:bold;">P</span></div>
+              style="background:#2a2a2e;padding:2px 6px;border-radius:4px;color:#34d399;font-weight:bold;">P</span>
+          </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;"><span>Next
               Slide</span> <span style="background:#2a2a2e;padding:2px 6px;border-radius:4px;color:#fff;">Right Arrow /
               Space</span></div>
@@ -1783,13 +1985,18 @@
         <div style="display:flex;align-items:center;gap:10px;">
           <span id="ai-modal-icon" style="font-size:20px;">✨</span>
           <div>
-            <h3 style="margin:0;font-size:16px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;"><span id="ai-modal-title">AI Verse Assistant</span> <span id="ai-quota-badge" style="font-size:10px;padding:2px 7px;border-radius:999px;background:#27272a;color:#a1a1aa;font-weight:500;"></span></h3>
-            <div id="ai-modal-subtitle" style="color:#a1a1aa;font-size:12px;">Paste image (Ctrl+V) or text to extract verses</div>
+            <h3 style="margin:0;font-size:16px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;">
+              <span id="ai-modal-title">AI Verse Assistant</span> <span id="ai-quota-badge"
+                style="font-size:10px;padding:2px 7px;border-radius:999px;background:#27272a;color:#a1a1aa;font-weight:500;"></span>
+            </h3>
+            <div id="ai-modal-subtitle" style="color:#a1a1aa;font-size:12px;">Paste image (Ctrl+V) or text to extract
+              verses</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button id="ai-cloud-key-btn" onclick="toggleAICloudKeyBar()" title="Set shared Gemini API key in Firebase"
-            style="display:none;background:#0f172a;border:1px solid #2a2a2e;color:#fbbf24;font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;">🔑 Key</button>
+            style="display:none;background:#0f172a;border:1px solid #2a2a2e;color:#fbbf24;font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;">🔑
+            Key</button>
           <select id="ai-provider-select"
             style="background:#0f172a;border:1px solid #2a2a2e;color:#e5e7eb;font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;">
             <option value="gemini">Gemini</option>
@@ -1801,7 +2008,8 @@
             style="background:#0f172a;border:1px solid #2a2a2e;color:#93c5fd;font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;">List
             Models</button>
           <button onclick="resetAIChatState()" title="Clear chat & model context"
-            style="background:#0f172a;border:1px solid #2a2a2e;color:#fca5a5;font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;">🗑 Clear Context</button>
+            style="background:#0f172a;border:1px solid #2a2a2e;color:#fca5a5;font-size:11px;padding:6px 9px;border-radius:6px;cursor:pointer;">🗑
+            Clear Context</button>
           <button onclick="closeExtractVersesModal()"
             style="background:none;border:none;color:#a1a1aa;cursor:pointer;font-size:20px;padding:4px;line-height:1;">✕</button>
         </div>
@@ -1810,10 +2018,12 @@
       <!-- Admin-only Firebase Shared Key Bar -->
       <div id="ai-cloud-key-bar"
         style="display:none;padding:10px 16px;border-bottom:1px solid #2a2a2e;background:#111827;gap:8px;align-items:center;">
-        <input id="ai-cloud-key-input" type="password" placeholder="Paste Gemini API key (syncs to Firebase for logged-in users)..."
+        <input id="ai-cloud-key-input" type="password"
+          placeholder="Paste Gemini API key (syncs to Firebase for logged-in users)..."
           style="flex:1;background:#09090b;border:1px solid #3f3f46;color:#fff;padding:7px 10px;border-radius:6px;font-size:12px;outline:none;">
         <button onclick="saveAICloudKeyFromModal()"
-          style="background:#22c55e;color:#18181b;border:none;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">Save to Firebase</button>
+          style="background:#22c55e;color:#18181b;border:none;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">Save
+          to Firebase</button>
       </div>
 
       <!-- Chat History / Messages -->
@@ -1853,7 +2063,8 @@
             style="width:100%;background:none;border:none;color:#fff;resize:none;outline:none;font-family:inherit;font-size:14px;min-height:24px;max-height:120px;line-height:1.4;"
             rows="1" oninput="this.style.height='';this.style.height=this.scrollHeight+'px'"></textarea>
         </div>
-        <input type="file" id="ai-image-file-input" accept="image/*" multiple style="display:none;" onchange="handleAIImageFileSelect(event)">
+        <input type="file" id="ai-image-file-input" accept="image/*" multiple style="display:none;"
+          onchange="handleAIImageFileSelect(event)">
         <button onclick="document.getElementById('ai-image-file-input').click()" title="Upload screenshot"
           style="background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;width:40px;height:40px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;"
           type="button">🖼</button>
@@ -1924,9 +2135,11 @@
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <noscript>
-    <main style="max-width:760px;margin:40px auto;padding:24px;font-family:system-ui,sans-serif;color:#f8fafc;background:#0f172a;border-radius:12px;line-height:1.6;">
+    <main
+      style="max-width:760px;margin:40px auto;padding:24px;font-family:system-ui,sans-serif;color:#f8fafc;background:#0f172a;border-radius:12px;line-height:1.6;">
       <h1>Tamil Bible Presenter</h1>
-      <p>Tamil Bible Presenter is a free, zero-installation browser-based church projection software for displaying Tamil Bible verses, Tanglish search results, and Tamil Christian song lyrics on dual screens.</p>
+      <p>Tamil Bible Presenter is a free, zero-installation browser-based church projection software for displaying
+        Tamil Bible verses, Tanglish search results, and Tamil Christian song lyrics on dual screens.</p>
       <h2>Key Features</h2>
       <ul>
         <li>Complete Tamil Bible with instant Tamil, English, and Tanglish book search</li>
