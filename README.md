@@ -280,6 +280,14 @@ Bible_Presenter/
 
 ---
 
+## 📚 Guides & Articles
+
+- **Hashnode:** [I Built a Free, Zero-Install Tamil Bible & Song Presenter for Churches (Dual Screen, Offline-Ready, Pure HTML/JS)](https://tamil-bible-presenter.hashnode.dev/i-built-a-free-zero-install-tamil-bible-song-presenter-for-churches-dual-screen-offline-ready-pure-html-js)
+- **Dev.to:** [I Built a Free, Zero-Install Tamil Bible & Song Presenter for Churches (Dual Screen, Offline-Ready)](https://dev.to/navinraj/i-built-a-free-zero-install-tamil-bible-song-presenter-for-churches-dual-screen-offline-ready-5240)
+- **Medium:** [I Built a Free, Zero-Install Tamil Bible & Song Presenter for Churches (Dual Screen, Offline-Ready)](https://medium.com/@navinrajr1998/i-built-a-free-zero-install-tamil-bible-song-presenter-for-churches-dual-screen-offline-ready-d3b5b50a73f5)
+
+---
+
 ## 📜 License & Support
 
 **Free and Open Source** for Tamil Christian churches worldwide — use, modify, and share freely.
