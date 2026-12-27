@@ -11,7 +11,7 @@ we can have one title buttons so that we can click the slide. -> Done
 
 In the main slide, while display verse slide, in below have next next icon or something, so that I can easily move to next verse, previous verse graphcis - Done
 
-In the ssong editor, hover and move feature is currently there, but from main lyrics slide hover and drop is not there fix it -> 
+In the ssong editor, hover and move feature is currently there, but from main lyrics slide hover and drop is not there fix it -> done
 ------------------------------------------------------------------------
 Dec 20:
 make the main page bookmark responsive.
