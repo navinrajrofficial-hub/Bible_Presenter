@@ -1,0 +1,30 @@
+# Tamil Bible Presenter
+
+> Tamil Bible Presenter is a free, open-source, zero-installation browser-based church projection software for displaying Tamil Bible verses, Tanglish search results, and Tamil Christian song lyrics on dual screens.
+
+Built for **நல்ல சமாரியன் இயேசு ஜெப வீடு** (Good Samaritan Jesus Prayer House) and shared freely with Tamil Christian churches worldwide.
+
+## Live App & Links
+
+- Live Web App: https://navinrajrofficial-hub.github.io/Bible_Presenter/
+- Source Code & Documentation: https://github.com/navinrajrofficial-hub/Bible_Presenter
+- README: https://github.com/navinrajrofficial-hub/Bible_Presenter/blob/main/README.md
+
+## Key Features
+
+- **Free & Zero Installation:** Runs directly in Chrome, Edge, or Brave on Windows, macOS, and ChromeOS — no subscriptions, no installer required, and works offline.
+- **Tamil, English & Tanglish Bible Search:** Instant ranked search across all Tamil Bible books using Tamil, English, or phonetic Tanglish names.
+- **Multi-Verse & Range Slides:** Add multiple verses in one click using comma-separated lists or ranges (e.g., `1,6,9` or `1-4`).
+- **Dual-Screen TV Projection:** Dedicated clean TV output tab (`index.html?tv=1`) with full operator controls, live effects (Clap, Amen, Fireworks, Floating Church Name, sticky Rainbow), and collapsible/resizable panels on the laptop.
+- **Lock TV & Private Draft Preview:** Freeze the live TV screen while browsing or editing slides privately in a secondary 16:9 draft preview, with a 5-second centered amber lock reminder popup and one-click unlock.
+- **Quick Bible Navigation Bar:** Switch books (Tamil/English/Tanglish), chapters, and verses directly below the preview during live services using hover/scroll dropdowns, typed numbers, or Prev/Next Verse buttons.
+- **Tamil Christian Song Database & Live Stanza Switcher:** Fullscreen song editor with large left-side Lyrics Editor, verse-to-queue drag-and-drop, bottom-center drag-to-delete dustbin, history logging, inline live edits, and a 3-column live stanza switcher with smooth drag-and-drop reordering.
+- **Backup, Cloud Sync & Remote Control:** Export/Import `.prsn` presentations, auto-backup to `Church Backup/`, optional Firebase cloud sync & per-user song versioning, phone remote control over Wi-Fi, and optional voice control.
+- **AI Verse & Song Extraction (BETA):** Extract Tamil verses and songs from screenshots with side-by-side word diffing, auto-retry, and persistent session context.
+- **Direct HTML Slides & Templates:** Load `.html` files directly without copy-pasting, plus built-in church and Christmas title templates.
+
+## Pricing & Language
+
+- Price: Free (open source)
+- Languages: Tamil (`ta`), English (`en`), Tanglish search
+- Operating Systems: Web Browser, Windows, macOS, ChromeOS
