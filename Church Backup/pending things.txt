@@ -1,9 +1,25 @@
+Dec 17:
+rainbox graphics once clicked it should be applied to all the slides whenever i move unitl i off -> Done
+விடடோம் mistake in vadhai undhan -> Done
+during presentation slide edit feature in the content. -> Done
+
+along with minimize feature in the main slide, also have minimize option so that that section is completely hidden not just
+acquiring some space. -> Done
+in html slide page, instead of copy and paste, also have option to click the html file directly so that manualcopy work is being ignored. -> Done
+also add some shortcut to quickly display first title slide, always manually clicking the bookmark , also in the main page, in the last rght slide.
+we can have one title buttons so that we can click the slide. -> Done
+
+In the main slide, while display verse slide, in below have next next icon or something, so that I can easily move to next verse, previous verse graphcis - Done
+
+In the ssong editor, hover and move feature is currently there, but from main lyrics slide hover and drop is not there fix it -> 
+------------------------------------------------------------------------
 Dec 20:
 make the main page bookmark responsive.
 the editor for the slide, the html make it short and read only.
 during presentation , if added the new song, the new song is not reflected in teh bookmark dynamically once i refresh then only it is refreshing.
 nnan vunnai vittu vialguvathilla -> 4 stance anbinil to aviyil change.
 in rhe song slide, dynamically edit feature include in teh slides, for e.g. i can add line inside a single slide and splitinto two slides.
+in the secondary option, the bible verse optin is not showing, the pages 1 2 full 
 
 ================================
 

@@ -123,31 +123,35 @@
     .ds-top-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
     }
     .ds-live-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: rgba(22, 163, 74, 0.22);
       border: 1px solid #22c55e;
       color: #86efac;
-      padding: 3px 10px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .ds-btn {
       background: #1e293b;
       border: 1px solid #334155;
       color: #e2e8f0;
-      padding: 4px 10px;
+      padding: 3px 7px;
       border-radius: 5px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .ds-btn:hover { background: #334155; }
     .ds-btn.ds-primary { background: #16a34a; border-color: #22c55e; color: #fff; font-weight: 700; }
@@ -280,16 +284,450 @@
       user-select: none !important;
       cursor: col-resize !important;
     }
+    /* Collapsible panels in Dual Screen mode */
+    body.dual-presenting.ds-hide-slides #slide-list,
+    body.dual-presenting.ds-hide-slides #resizer-left { display: none !important; }
+    body.dual-presenting.ds-hide-bm #dual-bookmarks-panel,
+    body.dual-presenting.ds-hide-bm #resizer-bm { display: none !important; }
+    body.dual-presenting.ds-hide-preview #center,
+    body.dual-presenting.ds-hide-preview #resizer-right { display: none !important; }
+    body.dual-presenting.ds-hide-preview #editor-panel { flex: 1 !important; width: auto !important; max-width: none !important; }
+    .ds-btn.ds-lock-on {
+      background: #92400e;
+      border-color: #f59e0b;
+      color: #fef3c7;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    }
+    #ds-draft-wrap {
+      display: none;
+      width: 100%;
+      flex: 1 1 0;
+      min-height: 0;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 0;
+    }
+    body.dual-presenting.ds-tv-locked #ds-draft-wrap {
+      display: flex;
+    }
+    #ds-draft-label {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fbbf24;
+      letter-spacing: 0.05em;
+      font-family: 'DM Mono', monospace;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #ds-draft-area {
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      container-type: size;
+      overflow: hidden;
+    }
+    #ds-draft-frame {
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      border: 2px solid #f59e0b;
+      border-radius: 8px;
+      background: #000;
+      display: block;
+    }
+    #ds-preview-header {
+      display: none;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+      padding: 0 2px;
+    }
+    body.dual-presenting #ds-preview-header {
+      display: flex;
+    }
+    #ds-preview-role-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #86efac;
+      letter-spacing: 0.05em;
+      font-family: 'DM Mono', monospace;
+      margin: 0;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #ds-lock-btn {
+      flex: 0 0 auto;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+    body.dual-presenting #center {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      padding: 10px !important;
+      overflow: hidden !important;
+    }
     body.dual-presenting #preview-area {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
       width: 100% !important;
       max-width: 100% !important;
-      aspect-ratio: 16 / 9;
       height: auto !important;
+      aspect-ratio: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: transparent !important;
+      container-type: size;
+      overflow: hidden !important;
     }
+    body.dual-presenting #preview-frame {
+      width: min(100cqw, calc(100cqh * 16 / 9)) !important;
+      height: min(100cqh, calc(100cqw * 9 / 16)) !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      display: block !important;
+    }
+    body.dual-presenting.ds-tv-locked #preview-frame {
+      border: 2px solid rgba(251, 191, 36, 0.7) !important;
+    }
+    #ds-lock-reminder-popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      z-index: 999999;
+      background: rgba(120, 53, 15, 0.96);
+      border: 2px solid #fbbf24;
+      border-radius: 16px;
+      padding: 20px 30px;
+      color: #fef3c7;
+      text-align: center;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(245, 158, 11, 0.5);
+      backdrop-filter: blur(8px);
+      max-width: min(90vw, 460px);
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #ds-lock-reminder-popup.show {
+      display: flex;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #ds-lock-reminder-popup .lock-pop-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #fde68a;
+    }
+    #ds-lock-reminder-popup .lock-pop-sub {
+      font-size: 14px;
+      color: #fef3c7;
+      opacity: 0.92;
+      line-height: 1.4;
+    }
+    #ds-lock-reminder-popup .lock-pop-btn {
+      margin-top: 6px;
+      background: #f59e0b;
+      color: #1c1917;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 18px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #ds-lock-reminder-popup .lock-pop-btn:hover {
+      background: #fbbf24;
+    }
+    body.dual-presenting.ds-bible-active:not(.ds-tv-locked) #center {
+      padding: 8px 14px 18px !important;
+      gap: 10px !important;
+      justify-content: flex-start !important;
+    }
+    body.dual-presenting.ds-bible-active:not(.ds-tv-locked) #preview-area {
+      flex: 0.78 1 0 !important;
+    }
+    #ds-bible-nav-bar {
+      display: none;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 18px;
+      margin: 2px auto 12px;
+      width: fit-content;
+      max-width: 98%;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    body.dual-presenting #ds-bible-nav-bar.active {
+      display: flex;
+    }
+    #ds-bible-nav-bar .ds-bn-input {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+    #ds-bible-nav-bar .ds-bn-input:focus {
+      outline: none;
+      border-color: #a78bfa;
+      box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.25);
+    }
+    .ds-bn-book-wrap,
+    .ds-bn-num-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    #ds-bn-book-display {
+      width: 230px;
+    }
+    #ds-bn-book-list,
+    .ds-bn-num-list {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      max-height: 290px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      z-index: 9999;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.75);
+    }
+    .ds-bn-num-wrap::before {
+      content: '';
+      position: absolute;
+      left: -10px;
+      right: -10px;
+      bottom: 100%;
+      height: 10px;
+      background: transparent;
+    }
+    #ds-bn-book-list {
+      width: 310px;
+    }
+    .ds-bn-num-list {
+      width: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #ds-bn-book-list.open,
+    .ds-bn-num-list.open,
+    .ds-bn-num-wrap:hover .ds-bn-num-list {
+      display: block;
+    }
+    #ds-bn-book-list li,
+    .ds-bn-num-list li {
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .ds-bn-num-list li {
+      text-align: center;
+      font-weight: 600;
+    }
+    #ds-bn-book-list li .bn-ta { font-weight: 700; color: #f8fafc; }
+    #ds-bn-book-list li .bn-meta { font-size: 11px; color: #94a3b8; margin-left: 6px; }
+    #ds-bn-book-list li:hover,
+    #ds-bn-book-list li.active,
+    .ds-bn-num-list li:hover,
+    .ds-bn-num-list li.active {
+      background: #2563eb;
+      color: #fff;
+    }
+    #ds-bn-book-list li:hover .bn-meta,
+    #ds-bn-book-list li.active .bn-meta {
+      color: #dbeafe;
+    }
+    #ds-bn-chapter-input,
+    #ds-bn-verse-input {
+      width: 68px;
+      text-align: center;
+    }
+    #ds-bible-nav-bar .ds-bn-num-label {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    #ds-bible-nav-bar .ds-bn-btn {
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .sp-fs-verse { cursor: grab; }
+    .sp-fs-verse:active { cursor: grabbing; }
+    .sp-fs-verse-grip {
+      color: #64748b;
+      font-size: 14px;
+      margin-right: 8px;
+      user-select: none;
+      flex-shrink: 0;
+      align-self: center;
+      cursor: grab;
+    }
+    .sp-fs-verse:hover .sp-fs-verse-grip { color: #34d399; }
+    #sp-fs-queue.sp-drop-over {
+      outline: 2px dashed #34d399 !important;
+      outline-offset: -4px;
+      background: rgba(16, 185, 129, 0.08) !important;
+    }
+    .sp-queue-drop-line {
+      position: fixed;
+      height: 3px;
+      border-radius: 3px;
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+      pointer-events: none;
+      z-index: 10010;
+    }
+    #sp-queue-trash {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) scale(0.92);
+      z-index: 10012;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: rgba(127, 29, 29, 0.94);
+      border: 2px solid #f87171;
+      color: #fee2e2;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    #sp-queue-trash .trash-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+    #sp-queue-trash.hot {
+      background: #dc2626;
+      border-color: #fecaca;
+      color: #fff;
+      transform: translateX(-50%) scale(1.12);
+      box-shadow: 0 14px 44px rgba(220, 38, 38, 0.65), 0 0 36px rgba(248, 113, 113, 0.85);
+    }
+    #present-edit-lyrics-btn {
+      display: none;
+      background: rgba(59, 130, 246, 0.25);
+      border-color: rgba(96, 165, 250, 0.65);
+      color: #dbeafe;
+      font-weight: 700;
+    }
+    #present-overlay.panel-fs #present-controls #present-edit-lyrics-btn {
+      display: inline-flex !important;
+      align-items: center;
+      gap: 4px;
+    }
+    #sp-left-edit-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sp-left-w, 34vw);
+      z-index: 10008;
+      background: linear-gradient(180deg, #0b1224 0%, #0d1630 100%);
+      border-right: 2px solid rgba(96, 165, 250, 0.45);
+      flex-direction: column;
+      padding: 16px;
+      gap: 10px;
+      box-sizing: border-box;
+      box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
+    }
+    #sp-left-edit-overlay.open {
+      display: flex;
+    }
+    #sp-left-edit-title {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      color: #6ee7b7;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 10px 12px;
+      box-sizing: border-box;
+      font-family: 'Noto Serif Tamil', sans-serif;
+    }
+    #sp-left-edit-content {
+      flex: 1;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      color: #f8fafc;
+      font-size: 19px;
+      line-height: 1.65;
+      padding: 14px;
+      resize: none;
+      box-sizing: border-box;
+      font-family: 'Noto Serif Tamil', sans-serif;
+    }
+    #sp-left-edit-title:focus,
+    #sp-left-edit-content:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+    }
+    .sp-left-edit-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .ds-btn.ds-panel-off { opacity: 0.45; text-decoration: line-through; }
   </style>
   <div id="dual-screen-bar">
     <div class="ds-top-row">
       <span class="ds-live-pill">● <span id="ds-live-label">TV LIVE: —</span></span>
+      <button class="ds-btn" onclick="dsGoToTitleSlide()" title="Jump to Slide #1 Title (Shortcut: T)">🏠 Title</button>
+      <button id="ds-toggle-slides" class="ds-btn" onclick="dsTogglePanel('slides')" title="Show/hide main slide list">◧ Slides</button>
+      <button id="ds-toggle-bm" class="ds-btn" onclick="dsTogglePanel('bm')" title="Show/hide bookmarks panel">📑 Bookmarks</button>
+      <button id="ds-toggle-preview" class="ds-btn" onclick="dsTogglePanel('preview')" title="Show/hide live preview">◨ Preview</button>
+      <span style="width:1px;height:18px;background:#334155;"></span>
       <button class="ds-btn" onclick="dsNav(-1)" title="Previous slide on TV">◀ Prev</button>
       <button class="ds-btn" onclick="dsNav(1)" title="Next slide on TV">Next ▶</button>
       <button class="ds-btn ds-primary" onclick="dsSendSlideToTv(currentIdx)" title="Send currently selected slide to TV">📺 Send Selected</button>
@@ -299,7 +737,7 @@
       <button class="ds-btn" onclick="dsTriggerEffect('amen')" title="Hallelujah Amen (A)">🙏 Amen</button>
       <button class="ds-btn" onclick="dsTriggerEffect('fireworks')" title="Fireworks (S)">🎆 Fireworks</button>
       <button class="ds-btn" onclick="dsTriggerEffect('church-name')" title="Church Name (L)">✨ Church</button>
-      <button class="ds-btn" onclick="dsTriggerEffect('rainbow')" title="Toggle Rainbow (G)">🌈 Rainbow</button>
+      <button id="ds-rainbow-btn" class="ds-btn" onclick="dsTriggerEffect('rainbow')" title="Toggle sticky Rainbow across all slides (G)">🌈 Rainbow</button>
       <span style="flex:1;"></span>
       <button class="ds-btn" onclick="dsFocusTvTab()" title="Open/focus TV tab">↗ Focus TV</button>
       <button class="ds-btn ds-danger" onclick="dsStop()" title="Stop TV display">⏹ Stop TV</button>
@@ -330,11 +768,47 @@
 
     <!-- CENTER -->
     <div id="center">
+      <div id="ds-preview-header">
+        <div id="ds-preview-role-label">● LIVE ON TV</div>
+        <button id="ds-lock-btn" class="ds-btn" onclick="dsToggleLockTv()" title="Lock TV screen while you browse/edit privately">🔓 Lock TV</button>
+      </div>
       <div id="preview-area">
         <iframe id="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
         <div id="preview-loading">
           <div class="spinner"></div>
         </div>
+      </div>
+      <div id="ds-draft-wrap">
+        <div id="ds-draft-label">✎ DRAFT / PREVIEW (private — TV is locked)</div>
+        <div id="ds-draft-area">
+          <iframe id="ds-draft-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+      </div>
+      <div id="ds-bible-nav-bar" aria-label="Quick Bible verse navigation">
+        <span style="font-size:16px;color:#fbbf24;font-weight:700;">📖</span>
+        <div class="ds-bn-book-wrap">
+          <input type="text" id="ds-bn-book-display" class="ds-bn-input tamil" placeholder="Search Book (TA / EN / Tanglish)..."
+            autocomplete="off" onfocus="this.select(); dsBibleNavShowBookDropdown()"
+            oninput="dsBibleNavFilterBooks()" onkeydown="dsBibleNavBookKeydown(event)" title="Search Bible Book (Tamil, English, or Tanglish)">
+          <ul id="ds-bn-book-list"></ul>
+        </div>
+        <span class="ds-bn-num-label">அதி</span>
+        <div class="ds-bn-num-wrap" onmouseenter="dsBibleNavScrollListToActive('ds-bn-chapter-list')">
+          <input type="number" id="ds-bn-chapter-input" class="ds-bn-input" min="1"
+            placeholder="Ch" onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-chapter-list')" onchange="dsBibleNavOnChapterInput(true)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnChapterInput(true);document.getElementById('ds-bn-verse-input').focus();}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}" title="Hover to scroll or type chapter number + Enter">
+          <ul id="ds-bn-chapter-list" class="ds-bn-num-list"></ul>
+        </div>
+        <span class="ds-bn-num-label">வச</span>
+        <div class="ds-bn-num-wrap" onmouseenter="dsBibleNavScrollListToActive('ds-bn-verse-list')">
+          <input type="number" id="ds-bn-verse-input" class="ds-bn-input" min="1"
+            placeholder="Vs" onfocus="this.select(); dsBibleNavOpenNumList('ds-bn-verse-list')" onchange="dsBibleNavOnVerseInput(true)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();dsBibleNavCloseNumLists();dsBibleNavOnVerseInput(true);}else if(event.key==='Escape'){dsBibleNavCloseNumLists();}" title="Hover to scroll or type verse number + Enter">
+          <ul id="ds-bn-verse-list" class="ds-bn-num-list"></ul>
+        </div>
+        <button type="button" class="ds-btn ds-bn-btn" onclick="dsBibleNavStep(-1)" title="Previous Verse">◀ Prev Verse</button>
+        <button type="button" class="ds-btn ds-bn-btn ds-primary" onclick="dsBibleNavStep(1)" title="Next Verse">Next Verse ▶</button>
+        <button type="button" class="ds-btn ds-bn-btn" onclick="dsToggleFlip()" title="Flip Bible verse card">↻ Flip</button>
       </div>
     </div>
 
@@ -366,8 +840,13 @@
               oninput="updateCurrentName(this.value)">
           </div>
           <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
-            <div class="field-label">HTML Code</div>
-            <textarea id="html-editor" spellcheck="false" placeholder="Paste your full HTML here..."></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div class="field-label" style="margin:0;">HTML Code</div>
+              <input type="file" id="html-slide-file-input" accept=".html,.htm,text/html" style="display:none;" onchange="loadHtmlFileIntoSlide(event)">
+              <button type="button" onclick="document.getElementById('html-slide-file-input').click()"
+                style="background:#1e293b;border:1px solid #334155;color:#93c5fd;font-size:11px;padding:3px 9px;border-radius:5px;cursor:pointer;font-family:'DM Mono',monospace;">📂 Load .html File</button>
+            </div>
+            <textarea id="html-editor" spellcheck="false" placeholder="Paste your full HTML here or click Load .html File..."></textarea>
           </div>
           <button class="apply-btn" onclick="applyHtml()">Apply →</button>
         </div>
@@ -864,8 +1343,25 @@
           Open in Bible</button>
         <button id="present-full-verse-btn" class="pc-btn" onclick="togglePresentFullVerse()" style="display:none"
           title="Toggle full verse in single page">⛶ Full Verse</button>
+        <button id="present-edit-lyrics-btn" class="pc-btn" onclick="spOpenLeftLyricsEditor()"
+          title="Edit full song lyrics in this large left screen">✎ Edit Lyrics</button>
         <button id="present-back-btn" class="pc-btn back" onclick="presentGoBack()" style="display:none">↩ Back</button>
         <button class="pc-btn exit" onclick="exitPresent()">✕ Exit</button>
+      </div>
+    </div>
+
+    <div id="sp-left-edit-overlay" aria-label="Full screen lyrics editor">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#93c5fd;font-family:'DM Mono',monospace;">✎ EDIT SONG LYRICS</div>
+        <div style="font-size:11px;color:#94a3b8;">Ctrl+Enter to Save • Esc to Cancel</div>
+      </div>
+      <input type="text" id="sp-left-edit-title" placeholder="Song Title"
+        onkeydown="if(event.key==='Escape')spCloseLeftLyricsEditor();">
+      <textarea id="sp-left-edit-content" placeholder="Enter lyrics (separate stanzas with a blank line)..."
+        onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();spSaveLeftLyricsEditor();}else if(event.key==='Escape'){spCloseLeftLyricsEditor();}"></textarea>
+      <div class="sp-left-edit-actions">
+        <button type="button" class="pc-btn" onclick="spCloseLeftLyricsEditor()" style="background:#334155;color:#e2e8f0;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:700;">Cancel</button>
+        <button type="button" class="pc-btn" onclick="spSaveLeftLyricsEditor()" style="background:#2563eb;color:#fff;border:none;padding:9px 20px;border-radius:8px;cursor:pointer;font-weight:700;">💾 Save to Database</button>
       </div>
     </div>
 
@@ -1385,13 +1881,18 @@
     style="display:none;position:fixed;inset:0;z-index:999997;pointer-events:none;backdrop-filter:blur(12px);background:rgba(0,0,0,0.5);">
   </div>
 
+  <div id="ds-lock-reminder-popup" role="alert">
+    <div class="lock-pop-title">🔒 TV SCREEN IS LOCKED</div>
+    <div class="lock-pop-sub">Audience cannot see your changes on the second screen.</div>
+    <button class="lock-pop-btn" onclick="dsToggleLockTv()">🔓 Unlock TV</button>
+  </div>
   <div id="transition-veil"></div>
   <div id="toast"></div>
 
   <script src="ai_config.js?v=20261213d"></script>
   <script src="ai_handler.js?v=20261226"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js?v=20261226e"></script>
+  <script src="app.js?v=20261227r"></script>
   <script src="auth.js?v=20261219"></script>
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>

@@ -1037,14 +1037,14 @@ body{
   color:${col};opacity:0.9;font-style:italic;letter-spacing:2px;text-align:right;position:absolute;top:0;right:1vw;
   font-weight:900;
 }
-.nav-controls{position:absolute;bottom:2vh;right:2vw;display:flex;align-items:center;gap:0.8vw;opacity:0;transition:opacity 0.3s ease;z-index:100;}
+.nav-controls{position:absolute;bottom:2.5vh;right:2.5vw;display:flex;align-items:center;gap:max(8px,1.1vw);opacity:0;transition:opacity 0.3s ease;z-index:100;}
 .verse-wrap:hover .nav-controls{opacity:1;}
-.nav-btn{background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.25);color:${col};font-size:2.5vh;width:4vh;height:4vh;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;font-weight:bold;}
-.nav-btn:hover{background:rgba(255,255,255,0.3);transform:scale(1.1);}
+.nav-btn{background:rgba(255,255,255,0.2);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.45);color:${col};font-size:max(22px,4.2vh);width:max(38px,6.8vh);height:max(38px,6.8vh);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.25s ease;font-weight:900;line-height:1;}
+.nav-btn:hover{background:rgba(255,255,255,0.35);transform:scale(1.08);}
 .nav-btn:active{transform:scale(0.95);}
-.nav-full-btn{width:auto;padding:0 1.2vh;border-radius:999px;font-size:1.5vh;letter-spacing:0.5px;}
-.nav-full-btn.active{background:rgba(255,255,255,0.35);border-color:rgba(255,255,255,0.65);}
-.page-indicator{color:${col};font-size:1.8vh;font-weight:bold;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,0.3);}
+.nav-full-btn{width:auto;padding:0 max(14px,2.4vh);border-radius:999px;font-size:max(15px,3vh);letter-spacing:0.6px;font-weight:800;}
+.nav-full-btn.active{background:rgba(255,255,255,0.38);border-color:rgba(255,255,255,0.75);}
+.page-indicator{color:${col};font-size:max(18px,3.4vh);font-weight:900;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,0.45);padding:0 0.3vw;}
 .verse-text.rainbow-active{
   background:linear-gradient(90deg,#7ee8ff 0%,#ffdd57 18%,#72f5a8 36%,#a259ff 54%,#7ee8ff 72%,#ffdd57 90%,#72f5a8 100%);
   background-size:300% auto;
@@ -1343,14 +1343,14 @@ body{background:linear-gradient(180deg,#020510 0%,#0a1628 40%,#162a50 70%,#1b3a5
 .vpage{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;position:absolute;top:0;left:0;}
 .verse-text{font-weight:900;color:#ffffff;text-align:center;line-height:1.22;word-break:break-word;width:100%;white-space:pre-wrap;text-shadow:0 2px 10px rgba(0,0,0,0.8);-webkit-text-stroke: 0.04em currentColor;}
 .verse-ref{color:#ffffff;opacity:0.9;font-style:italic;letter-spacing:2px;text-align:right;position:absolute;top:0;right:1vw;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,0.6);}
-.nav-controls{position:absolute;bottom:2vh;right:2vw;display:flex;align-items:center;gap:0.8vw;opacity:0;transition:opacity 0.3s ease;z-index:100;}
+.nav-controls{position:absolute;bottom:2.5vh;right:2.5vw;display:flex;align-items:center;gap:max(8px,1.1vw);opacity:0;transition:opacity 0.3s ease;z-index:100;}
 .verse-wrap:hover .nav-controls{opacity:1;}
-.nav-btn{background:rgba(255,255,255,0.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.25);color:#ffffff;font-size:2.5vh;width:4vh;height:4vh;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s ease;font-weight:bold;}
-.nav-btn:hover{background:rgba(255,255,255,0.3);transform:scale(1.1);}
+.nav-btn{background:rgba(255,255,255,0.2);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.45);color:#ffffff;font-size:max(22px,4.2vh);width:max(38px,6.8vh);height:max(38px,6.8vh);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.25s ease;font-weight:900;line-height:1;}
+.nav-btn:hover{background:rgba(255,255,255,0.35);transform:scale(1.08);}
 .nav-btn:active{transform:scale(0.95);}
-.nav-full-btn{width:auto;padding:0 1.2vh;border-radius:999px;font-size:1.5vh;letter-spacing:0.5px;}
-.nav-full-btn.active{background:rgba(255,255,255,0.35);border-color:rgba(255,255,255,0.65);}
-.page-indicator{color:#ffffff;font-size:1.8vh;font-weight:bold;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,0.5);}
+.nav-full-btn{width:auto;padding:0 max(14px,2.4vh);border-radius:999px;font-size:max(15px,3vh);letter-spacing:0.6px;font-weight:800;}
+.nav-full-btn.active{background:rgba(255,255,255,0.38);border-color:rgba(255,255,255,0.75);}
+.page-indicator{color:#ffffff;font-size:max(18px,3.4vh);font-weight:900;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,0.55);padding:0 0.3vw;}
 <\/style><\/head><body>
 <div class="sky"><\/div>
 <div class="flip-card${flippedClass}" id="flip-card" onclick="this.classList.toggle('flipped')">
@@ -1898,6 +1898,27 @@ function updateThumb(idx) {
     fr.srcdoc = newHtml;
   }
   thumb.querySelector('.thumb-label').textContent = s.name;
+}
+
+function loadHtmlFileIntoSlide(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const content = String((e.target && e.target.result) || '');
+    const htmlEl = document.getElementById('html-editor');
+    const nameEl = document.getElementById('slide-name');
+    if (htmlEl) htmlEl.value = content;
+    const baseName = file.name.replace(/\.(html?|HTML?)$/, '');
+    if (nameEl && (!nameEl.value.trim() || nameEl.value.trim() === 'HTML Slide' || nameEl.value.trim() === 'New Slide')) {
+      nameEl.value = baseName;
+      if (typeof updateCurrentName === 'function') updateCurrentName(baseName);
+    }
+    if (typeof applyHtml === 'function') applyHtml();
+    if (typeof showToast === 'function') showToast(`✓ Loaded ${file.name}`, 'success');
+  };
+  reader.readAsText(file, 'UTF-8');
+  event.target.value = '';
 }
 
 function renderAll() {
@@ -2643,13 +2664,69 @@ function selectSlide(i) {
   });
   document.getElementById('slide-counter').textContent =
     slides.length ? `${currentIdx + 1} / ${slides.length}` : '— / —';
+  if (typeof _dsTvLocked !== 'undefined' && _dsTvLocked && typeof _dualScreenActive !== 'undefined' && _dualScreenActive) {
+    // TV is LOCKED: show selected slide ONLY in secondary draft preview, leave primary preview & TV frozen!
+    if (typeof dsRenderDraftPreview === 'function') dsRenderDraftPreview(i);
+    if (typeof dsRenderSongSwitcher === 'function') dsRenderSongSwitcher();
+    if (typeof dsSyncBibleNavBar === 'function') dsSyncBibleNavBar();
+    renderEditor();
+    return;
+  }
   renderPreview();
   renderEditor();
   if (typeof _dualScreenActive !== 'undefined' && _dualScreenActive && typeof dsSendSlideToTv === 'function') {
     dsSendSlideToTv(i);
   }
   if (typeof dsRenderSongSwitcher === 'function') dsRenderSongSwitcher();
+  if (typeof dsSyncBibleNavBar === 'function') dsSyncBibleNavBar();
 }
+
+function dsTogglePanel(panel) {
+  const clsMap = {
+    slides: 'ds-hide-slides',
+    bm: 'ds-hide-bm',
+    preview: 'ds-hide-preview'
+  };
+  const cls = clsMap[panel];
+  if (!cls) return;
+  document.body.classList.toggle(cls);
+  _dsSyncPanelToggleButtons();
+  try {
+    localStorage.setItem('bp_ds_panel_vis_v1', JSON.stringify({
+      slides: !document.body.classList.contains('ds-hide-slides'),
+      bm: !document.body.classList.contains('ds-hide-bm'),
+      preview: !document.body.classList.contains('ds-hide-preview')
+    }));
+  } catch (_) {}
+}
+
+function _dsSyncPanelToggleButtons() {
+  const map = [
+    ['ds-toggle-slides', 'ds-hide-slides'],
+    ['ds-toggle-bm', 'ds-hide-bm'],
+    ['ds-toggle-preview', 'ds-hide-preview']
+  ];
+  map.forEach(([id, cls]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('ds-panel-off', document.body.classList.contains(cls));
+  });
+}
+
+(function _dsInitPanelVisibility() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('bp_ds_panel_vis_v1') || 'null');
+    if (raw) {
+      if (raw.slides === false) document.body.classList.add('ds-hide-slides');
+      if (raw.bm === false) document.body.classList.add('ds-hide-bm');
+      if (raw.preview === false) document.body.classList.add('ds-hide-preview');
+    }
+  } catch (_) {}
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _dsSyncPanelToggleButtons);
+  } else {
+    _dsSyncPanelToggleButtons();
+  }
+})();
 
 (function _dsInitColumnResizers() {
   const LS_BM_W = 'bp_ds_bm_w_v1';
@@ -5459,6 +5536,67 @@ function spOpenNewSongEditor() {
   spSetFsDefaultCollapsed(true);
 }
 
+function spOpenLeftLyricsEditor() {
+  const ov = document.getElementById('sp-left-edit-overlay');
+  const titleIn = document.getElementById('sp-left-edit-title');
+  const contentIn = document.getElementById('sp-left-edit-content');
+  if (!ov || !titleIn || !contentIn) return;
+
+  // Match the exact width of the left lyrics area (everything left of #sp-fs-panel)
+  const panel = document.getElementById('sp-fs-panel');
+  if (panel) {
+    const pr = panel.getBoundingClientRect();
+    ov.style.width = Math.max(280, Math.round(pr.left)) + 'px';
+  }
+
+  const dbTitle = document.getElementById('sp-db-title');
+  const dbContent = document.getElementById('sp-db-content');
+  const song = (_spSongId !== null && songContent[_spSongId]) ? songContent[_spSongId] : null;
+  titleIn.value = (dbTitle && dbTitle.value.trim()) ? dbTitle.value : (song ? (song.title || '') : '');
+  contentIn.value = (dbContent && dbContent.value.trim()) ? dbContent.value : (song ? (song.content || '') : '');
+  ov.classList.add('open');
+  contentIn.focus();
+}
+
+function spCloseLeftLyricsEditor() {
+  const ov = document.getElementById('sp-left-edit-overlay');
+  if (ov) ov.classList.remove('open');
+}
+
+async function spSaveLeftLyricsEditor() {
+  const titleIn = document.getElementById('sp-left-edit-title');
+  const contentIn = document.getElementById('sp-left-edit-content');
+  const dbTitle = document.getElementById('sp-db-title');
+  const dbContent = document.getElementById('sp-db-content');
+  if (!titleIn || !contentIn || !dbTitle || !dbContent) return;
+
+  const newTitle = titleIn.value.trim();
+  const newContent = contentIn.value.replace(/\r\n/g, '\n').trim();
+  if (!newContent) {
+    showToast('Lyrics content cannot be empty', 'error');
+    return;
+  }
+
+  dbTitle.value = newTitle || (newContent.split('\n').map(l => l.trim()).find(Boolean) || '').slice(0, 80);
+  dbContent.value = newContent;
+
+  if (typeof spRefreshVersesFromEditor === 'function') {
+    spRefreshVersesFromEditor();
+  }
+
+  if (_spSongId !== null && songContent[_spSongId]) {
+    await spUpdateExistingSong();
+  } else {
+    await spSaveNewSong();
+  }
+
+  spCloseLeftLyricsEditor();
+  const html = _spBuildSlideHtml();
+  if (html && typeof _setPresentIframeHtml === 'function') {
+    _setPresentIframeHtml(html, true);
+  }
+}
+
 function spSyncFsEditorFromCurrentSong() {
   const titleEl = document.getElementById('sp-db-title');
   const artistEl = document.getElementById('sp-db-artist');
@@ -6000,8 +6138,10 @@ function _spRenderVerseList(verses) {
   verses.forEach((v, i) => {
     const div = document.createElement('div');
     div.className = 'sp-fs-verse';
+    div.title = 'Drag to Queue or click + to add';
     const preview = v.length > 250 ? v.slice(0, 250) + '…' : v;
     div.innerHTML =
+      '<span class="sp-fs-verse-grip" title="Drag to Queue">⠿</span>' +
       '<div style="flex:1;"><span class="sp-fs-verse-text">' + _esc(preview).replace(/\n/g, '<br>') + '</span></div>' +
       '<div class="sp-fs-verse-ctrls">' +
       '<div class="sp-tag-group"><input type="checkbox" id="sp-m-' + i + '" name="sp-auto-main" value="' + i + '" onclick="spToggleExclusiveTag(\'sp-auto-main\', this)"><label for="sp-m-' + i + '" class="lbl-m" title="Set as Main Chorus">M</label></div>' +
@@ -6009,8 +6149,135 @@ function _spRenderVerseList(verses) {
       '<input type="number" id="sp-stz-' + i + '" class="sp-ord-in" min="1" placeholder="#" title="Stanza Order" onwheel="event.preventDefault(); this.blur();" oninput="spAutoFillStanzaOrder(' + i + ', this.value)" onkeydown="spHandleStanzaOrderKey(event, ' + i + ')">' +
       '<button class="sp-fs-verse-add" onclick="spQueueAdd(' + i + ')" title="Add to queue manually">➕</button>' +
       '</div>';
+
+    div.addEventListener('mouseenter', () => {
+      if (typeof _spHighlightPreviewVerse === 'function') _spHighlightPreviewVerse(v, 'hover');
+    });
+    div.addEventListener('mouseleave', () => {
+      if (typeof _spHighlightPreviewVerse === 'function') _spHighlightPreviewVerse('', 'hover');
+    });
+    div.addEventListener('mousedown', (downEvt) => {
+      if (downEvt.button !== 0) return;
+      if (downEvt.target.closest('button, input, label, .sp-tag-group')) return;
+      const startX = downEvt.clientX;
+      const startY = downEvt.clientY;
+      function onPreMove(mvEvt) {
+        if (Math.hypot(mvEvt.clientX - startX, mvEvt.clientY - startY) > 5) {
+          cleanupPre();
+          spStartVerseToQueueDrag(downEvt, i, mvEvt);
+        }
+      }
+      function onPreUp() { cleanupPre(); }
+      function cleanupPre() {
+        document.removeEventListener('mousemove', onPreMove);
+        document.removeEventListener('mouseup', onPreUp);
+      }
+      document.addEventListener('mousemove', onPreMove);
+      document.addEventListener('mouseup', onPreUp);
+    });
+
     container.appendChild(div);
   });
+}
+
+function spStartVerseToQueueDrag(startEvt, verseIdx, currentEvt) {
+  const text = _spVerses[verseIdx];
+  const queueList = document.getElementById('sp-fs-queue');
+  const verseContainer = document.getElementById('sp-fs-verses');
+  if (!text || !queueList || !verseContainer) return;
+
+  const srcEls = verseContainer.querySelectorAll('.sp-fs-verse');
+  const srcEl = srcEls[verseIdx];
+  if (!srcEl) return;
+
+  const rect = srcEl.getBoundingClientRect();
+  const offsetX = startEvt.clientX - rect.left;
+  const offsetY = startEvt.clientY - rect.top;
+
+  const ghost = srcEl.cloneNode(true);
+  ghost.classList.add('sp-fs-dnd-ghost');
+  ghost.style.width = Math.min(rect.width, 360) + 'px';
+  ghost.style.maxHeight = '140px';
+  ghost.style.overflow = 'hidden';
+  ghost.style.position = 'fixed';
+  ghost.style.top = '0';
+  ghost.style.left = '0';
+  ghost.style.zIndex = '10011';
+  ghost.style.pointerEvents = 'none';
+  ghost.style.opacity = '0.92';
+  document.body.appendChild(ghost);
+
+  const dropLine = document.createElement('div');
+  dropLine.className = 'sp-queue-drop-line';
+  dropLine.style.display = 'none';
+  document.body.appendChild(dropLine);
+
+  const cover = document.createElement('div');
+  cover.style.cssText = 'position:fixed;inset:0;z-index:10009;cursor:grabbing;user-select:none;';
+  document.body.appendChild(cover);
+
+  let isOverQueue = false;
+  let insertIdx = _spQueue.length;
+
+  function updateState(clientX, clientY) {
+    ghost.style.transform = `translate3d(${clientX - offsetX}px, ${clientY - offsetY}px, 0) scale(1.02)`;
+    const qr = queueList.getBoundingClientRect();
+    isOverQueue = clientX >= qr.left && clientX <= qr.right && clientY >= qr.top && clientY <= qr.bottom;
+    queueList.classList.toggle('sp-drop-over', isOverQueue);
+
+    if (!isOverQueue) {
+      dropLine.style.display = 'none';
+      return;
+    }
+
+    const items = Array.from(queueList.querySelectorAll('.sp-fs-item'));
+    if (items.length === 0) {
+      insertIdx = 0;
+      dropLine.style.display = 'none';
+      return;
+    }
+
+    insertIdx = items.length;
+    let lineY = items[items.length - 1].getBoundingClientRect().bottom + 2;
+    for (let i = 0; i < items.length; i++) {
+      const r = items[i].getBoundingClientRect();
+      if (clientY < r.top + r.height / 2) {
+        insertIdx = i;
+        lineY = r.top - 2;
+        break;
+      }
+    }
+    dropLine.style.left = (qr.left + 8) + 'px';
+    dropLine.style.width = Math.max(40, qr.width - 16) + 'px';
+    dropLine.style.top = lineY + 'px';
+    dropLine.style.display = 'block';
+  }
+
+  const initEvt = currentEvt || startEvt;
+  updateState(initEvt.clientX, initEvt.clientY);
+
+  function onMove(mvEvt) {
+    updateState(mvEvt.clientX, mvEvt.clientY);
+  }
+
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    queueList.classList.remove('sp-drop-over');
+    ghost.remove();
+    dropLine.remove();
+    cover.remove();
+    if (isOverQueue) {
+      const safeIdx = Math.min(Math.max(0, insertIdx), _spQueue.length);
+      _spQueue.splice(safeIdx, 0, { text, name: 'Verse ' + (safeIdx + 1) });
+      _spActiveQueueIdx = safeIdx;
+      _spRenderQueue();
+      showToast(`✓ Added to Queue #${safeIdx + 1}`, 'success', 1400);
+    }
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
 }
 
 function spAutoFillStanzaOrder(startIdx, rawVal) {
@@ -6310,10 +6577,25 @@ function spStartQueueDrag(startEvt, srcIdx, currentEvt) {
   cover.style.cssText = 'position:fixed;inset:0;z-index:10009;cursor:grabbing;user-select:none;';
   document.body.appendChild(cover);
 
+  const trash = document.createElement('div');
+  trash.id = 'sp-queue-trash';
+  trash.innerHTML = '<span class="trash-icon">🗑</span><span>Drop here to Delete</span>';
+  document.body.appendChild(trash);
+
+  let isOverTrash = false;
   const initEvt = currentEvt || startEvt;
   let lastClientX = initEvt.clientX;
   let lastClientY = initEvt.clientY;
   let rafId = null;
+
+  function checkTrashHit(cx, cy) {
+    const tr = trash.getBoundingClientRect();
+    const pad = 16;
+    isOverTrash = cx >= (tr.left - pad) && cx <= (tr.right + pad) && cy >= (tr.top - pad) && cy <= (tr.bottom + pad);
+    trash.classList.toggle('hot', isOverTrash);
+    ghost.style.opacity = isOverTrash ? '0.45' : '';
+    return isOverTrash;
+  }
 
   function positionGhost() {
     const x = lastClientX - offsetX;
@@ -6321,8 +6603,10 @@ function spStartQueueDrag(startEvt, srcIdx, currentEvt) {
     ghost.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.02)`;
   }
   positionGhost();
+  checkTrashHit(lastClientX, lastClientY);
 
   function updateDropTarget(clientY) {
+    if (isOverTrash) return;
     const items = getItems();
     let hoverIdx = -1;
     let hoverHalf = 'above';
@@ -6377,6 +6661,7 @@ function spStartQueueDrag(startEvt, srcIdx, currentEvt) {
     lastClientX = ev.clientX;
     lastClientY = ev.clientY;
     positionGhost();
+    checkTrashHit(ev.clientX, ev.clientY);
     updateDropTarget(ev.clientY);
   }
 
@@ -6386,6 +6671,13 @@ function spStartQueueDrag(startEvt, srcIdx, currentEvt) {
     cancelAnimationFrame(rafId);
     ghost.remove();
     cover.remove();
+    trash.remove();
+    if (isOverTrash && liveIdx >= 0 && liveIdx < _spQueue.length) {
+      spQueueRemove(liveIdx);
+      _spHighlightPreviewVerse('', 'hover');
+      showToast('🗑 Slide removed from queue', 'info', 1400);
+      return;
+    }
     getItems().forEach(t => t.classList.remove('dnd-moving'));
     _spHighlightPreviewVerse('', 'hover');
   }
@@ -7004,6 +7296,9 @@ const DS_STORAGE_MSG_KEY = 'bp_dual_screen_msg_v1';
 
 const IS_TV_DISPLAY = (typeof location !== 'undefined' && location.search && location.search.indexOf('tv=1') !== -1);
 let _dualScreenActive = false;
+let _dsTvLocked = false;
+let _dsLockReminderTimer = null;
+let _dsLockPopupHideTimer = null;
 let _dsForceRawEditor = false;
 let _dsTvWindow = null;
 let _dsChannel = null;
@@ -7121,6 +7416,111 @@ function dsToggleFlip() {
   }
 }
 
+function dsGoToTitleSlide() {
+  if (!slides.length) return;
+  if (_dsTvLocked) {
+    // Even if locked, explicit Title button pushes Slide #1 to TV immediately
+    _dsTvLocked = false;
+    _dsSyncLockUi();
+  }
+  selectSlide(0);
+  if (_dualScreenActive) {
+    dsSendSlideToTv(0);
+  } else {
+    dsStartPresent();
+    dsSendSlideToTv(0);
+  }
+  showToast('🏠 Showing Title Slide (#1) on TV', 'success', 1500);
+}
+
+function _dsShowLockReminderPopup() {
+  const el = document.getElementById('ds-lock-reminder-popup');
+  if (!el) return;
+  el.classList.add('show');
+  clearTimeout(_dsLockPopupHideTimer);
+  _dsLockPopupHideTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, 2400);
+}
+
+function _dsStartLockReminder() {
+  _dsStopLockReminder();
+  _dsLockReminderTimer = setInterval(() => {
+    if (!_dualScreenActive || !_dsTvLocked) {
+      _dsStopLockReminder();
+      return;
+    }
+    _dsShowLockReminderPopup();
+  }, 5000);
+}
+
+function _dsStopLockReminder() {
+  if (_dsLockReminderTimer) {
+    clearInterval(_dsLockReminderTimer);
+    _dsLockReminderTimer = null;
+  }
+  clearTimeout(_dsLockPopupHideTimer);
+  _dsLockPopupHideTimer = null;
+  const el = document.getElementById('ds-lock-reminder-popup');
+  if (el) el.classList.remove('show');
+}
+
+function _dsSyncLockUi() {
+  const btn = document.getElementById('ds-lock-btn');
+  const roleLbl = document.getElementById('ds-preview-role-label');
+  const isLockedActive = _dualScreenActive && _dsTvLocked;
+  document.body.classList.toggle('ds-tv-locked', isLockedActive);
+  if (btn) {
+    btn.classList.toggle('ds-lock-on', _dsTvLocked);
+    btn.textContent = _dsTvLocked ? '🔒 Unlock TV' : '🔓 Lock TV';
+  }
+  if (roleLbl) {
+    roleLbl.textContent = _dsTvLocked ? '● LOCKED ON TV (frozen)' : '● LIVE ON TV';
+    roleLbl.style.color = _dsTvLocked ? '#fbbf24' : '#86efac';
+  }
+  if (isLockedActive) {
+    _dsStartLockReminder();
+  } else {
+    _dsStopLockReminder();
+  }
+}
+
+function dsRenderDraftPreview(idx) {
+  const df = document.getElementById('ds-draft-frame');
+  const dl = document.getElementById('ds-draft-label');
+  if (!df || !slides[idx]) return;
+  const s = slides[idx];
+  const html = getPresentHtml(idx);
+  df.srcdoc = html;
+  if (dl) {
+    dl.textContent = `✎ DRAFT / PREVIEW: #${idx + 1} ${String(s.name || 'Slide')} (private — TV is locked)`;
+  }
+}
+
+function dsToggleLockTv() {
+  if (!_dualScreenActive) return;
+  _dsTvLocked = !_dsTvLocked;
+  _dsSyncLockUi();
+
+  if (_dsTvLocked) {
+    // Freeze primary preview on the current live TV slide, and open draft preview for browsing/editing
+    if (typeof _dsLiveIdx === 'number' && slides[_dsLiveIdx]) {
+      const pf = document.getElementById('preview-frame');
+      if (pf) pf.srcdoc = getPresentHtml(_dsLiveIdx);
+    }
+    dsRenderDraftPreview(currentIdx);
+    showToast('🔒 TV Locked! Browse/edit privately in Draft preview.', 'info', 2500);
+  } else {
+    // Release lock: secondary draft slide (currentIdx) becomes the live TV screen!
+    if (typeof currentIdx === 'number' && currentIdx >= 0 && currentIdx < slides.length) {
+      renderPreview();
+      dsSendSlideToTv(currentIdx);
+    }
+    showToast('🔓 TV Unlocked — draft slide is now LIVE on TV!', 'success', 2000);
+  }
+  dsRenderBar();
+}
+
 function dsStartPresent() {
   if (!slides.length) return;
   _dsEnsureChannel();
@@ -7138,6 +7538,7 @@ function dsStartPresent() {
   dsRenderBookmarks();
   dsHighlightLiveThumb();
   dsRenderSongSwitcher();
+  if (typeof dsSyncBibleNavBar === 'function') dsSyncBibleNavBar();
   showToast('📺 TV tab opened! Drag it to your TV and press F11.', 'success', 3500);
 }
 
@@ -7170,10 +7571,28 @@ function dsSendSlideToTv(idx, dir = 1, overrideTransition = null) {
     }
   }
   const actualDir = overrideTransition ? dir : (typeof prevIdx === 'number' ? (idx < prevIdx ? -1 : 1) : 1);
-  _dsSend({ type: 'show_slide', idx, html, transition: trans, dir: actualDir });
+  _dsSend({ type: 'show_slide', idx, html, transition: trans, dir: actualDir, rainbow: !!_dsRainbowActive });
   dsRenderBar();
   dsHighlightLiveThumb();
   dsRenderBookmarks();
+}
+
+function _dsUpdateRainbowBtn() {
+  const btn = document.getElementById('ds-rainbow-btn');
+  if (!btn) return;
+  if (_dsRainbowActive) {
+    btn.style.background = 'linear-gradient(90deg, rgba(126,232,255,0.28), rgba(255,221,87,0.28), rgba(162,89,255,0.28))';
+    btn.style.borderColor = '#ffdd57';
+    btn.style.color = '#fef08a';
+    btn.style.fontWeight = '700';
+    btn.textContent = '🌈 Rainbow: ON';
+  } else {
+    btn.style.background = '';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+    btn.style.fontWeight = '';
+    btn.textContent = '🌈 Rainbow';
+  }
 }
 
 function dsNav(dir) {
@@ -7188,8 +7607,9 @@ function dsTriggerEffect(effect) {
   if (!_dualScreenActive) return;
   if (effect === 'rainbow') {
     _dsRainbowActive = !_dsRainbowActive;
+    _dsUpdateRainbowBtn();
     _dsSend({ type: 'effect', effect: 'rainbow', payload: _dsRainbowActive });
-    showToast(_dsRainbowActive ? '🌈 Rainbow ON (TV)' : 'Rainbow OFF (TV)', 'info', 1500);
+    showToast(_dsRainbowActive ? '🌈 Rainbow ON (all slides)' : 'Rainbow OFF', 'info', 1500);
     return;
   }
   if (effect === 'clap') {
@@ -7218,6 +7638,9 @@ function dsStop() {
   _dualScreenActive = false;
   _dsLiveIdx = null;
   _dsRainbowActive = false;
+  _dsTvLocked = false;
+  _dsUpdateRainbowBtn();
+  _dsSyncLockUi();
   _dsForceRawEditor = false;
   const churchEl = document.getElementById('footer-church');
   const churchName = churchEl ? churchEl.textContent.trim() : "'நல்ல சமாரியன் இயேசு ஜெப வீடு'";
@@ -7228,7 +7651,384 @@ function dsStop() {
   if (bar) bar.classList.remove('active');
   document.querySelectorAll('#slide-list .thumb.tv-live').forEach(t => t.classList.remove('tv-live'));
   dsRenderSongSwitcher();
+  if (typeof dsSyncBibleNavBar === 'function') dsSyncBibleNavBar();
   showToast('TV switched to Church Name standby.', 'info');
+}
+
+// ── QUICK BIBLE VERSE NAVIGATION BAR (Dual Screen, below right slide preview) ──
+let _dsBnBook = '';
+let _dsBnChapter = 1;
+let _dsBnVerse = 1;
+
+function _dsBibleGetVerseCount(book, chap) {
+  if (typeof bibleData === 'undefined' || !bibleData[book]) return 0;
+  const data = bibleData[book];
+  const vpcArr = data.versesPerChapter;
+  let count = (vpcArr && vpcArr[chap - 1]) || 0;
+  if (!count && data.content && data.content[chap]) {
+    count = Object.keys(data.content[chap]).length;
+  }
+  return count;
+}
+
+function _dsParseBibleSlideRef(slide) {
+  if (!slide || typeof bibleData === 'undefined' || !bibleData) return null;
+  if (slide.songGroupId) return null;
+  const candidates = [];
+  if (slide.name) candidates.push(String(slide.name).trim());
+  if (slide.html) {
+    try {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = slide.html;
+      const refEl = tmp.querySelector('.ref, .verse-ref, .front-ref, .card-front');
+      if (refEl && refEl.textContent.trim()) candidates.push(refEl.textContent.trim());
+    } catch (_) {}
+  }
+  const books = Object.keys(bibleData).sort((a, b) => b.length - a.length);
+  for (const text of candidates) {
+    for (const book of books) {
+      const idx = text.indexOf(book);
+      if (idx === -1) continue;
+      const tail = text.slice(idx + book.length).trim();
+      const m = tail.match(/^(\d+)\s*:\s*(\d+)/);
+      if (m) {
+        const chap = parseInt(m[1], 10);
+        const verse = parseInt(m[2], 10);
+        const maxCh = bibleData[book].chapters || 1;
+        if (chap >= 1 && chap <= maxCh) {
+          return { book, chapter: chap, verse: Math.max(1, verse) };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function _dsBibleFormatBookLabel(book) {
+  const meta = (typeof tamilBibleBookNames !== 'undefined' && tamilBibleBookNames[book]) ? tamilBibleBookNames[book] : null;
+  return (meta && meta.en) ? `${book} (${meta.en})` : book;
+}
+
+function _dsBibleRenderNumLists() {
+  const chUl = document.getElementById('ds-bn-chapter-list');
+  const vsUl = document.getElementById('ds-bn-verse-list');
+  if (chUl && typeof bibleData !== 'undefined' && bibleData[_dsBnBook]) {
+    const maxCh = bibleData[_dsBnBook].chapters || 1;
+    chUl.innerHTML = '';
+    for (let c = 1; c <= maxCh; c++) {
+      const li = document.createElement('li');
+      li.textContent = String(c);
+      if (c === (_dsBnChapter || 1)) li.classList.add('active');
+      li.onmousedown = (e) => {
+        e.preventDefault();
+        _dsBnChapter = c;
+        _dsBnVerse = 1;
+        dsBibleNavCloseNumLists();
+        _dsBibleSyncInputs();
+        dsBibleNavShowCurrent(1, true);
+      };
+      chUl.appendChild(li);
+    }
+  }
+  if (vsUl && _dsBnBook) {
+    const maxV = _dsBibleGetVerseCount(_dsBnBook, _dsBnChapter) || 1;
+    vsUl.innerHTML = '';
+    for (let v = 1; v <= maxV; v++) {
+      const li = document.createElement('li');
+      li.textContent = String(v);
+      if (v === (_dsBnVerse || 1)) li.classList.add('active');
+      li.onmousedown = (e) => {
+        e.preventDefault();
+        _dsBnVerse = v;
+        dsBibleNavCloseNumLists();
+        _dsBibleSyncInputs();
+        dsBibleNavShowCurrent(1, true);
+      };
+      vsUl.appendChild(li);
+    }
+  }
+}
+
+function dsBibleNavScrollListToActive(listId) {
+  const ul = document.getElementById(listId);
+  if (!ul) return;
+  const active = ul.querySelector('li.active');
+  if (active) setTimeout(() => active.scrollIntoView({ block: 'center' }), 10);
+}
+
+function dsBibleNavOpenNumList(listId) {
+  dsBibleNavCloseNumLists();
+  const ul = document.getElementById(listId);
+  if (!ul) return;
+  ul.classList.add('open');
+  dsBibleNavScrollListToActive(listId);
+}
+
+function dsBibleNavCloseNumLists() {
+  document.querySelectorAll('.ds-bn-num-list.open').forEach(el => el.classList.remove('open'));
+}
+
+function _dsBibleSyncInputs() {
+  const bDisp = document.getElementById('ds-bn-book-display');
+  const cInp = document.getElementById('ds-bn-chapter-input');
+  const vInp = document.getElementById('ds-bn-verse-input');
+  if (bDisp && _dsBnBook) bDisp.value = _dsBibleFormatBookLabel(_dsBnBook);
+  if (cInp) {
+    const maxCh = (typeof bibleData !== 'undefined' && bibleData[_dsBnBook]) ? (bibleData[_dsBnBook].chapters || 1) : 150;
+    cInp.max = String(maxCh);
+    cInp.value = String(_dsBnChapter || 1);
+  }
+  if (vInp) {
+    const maxV = _dsBibleGetVerseCount(_dsBnBook, _dsBnChapter) || 1;
+    vInp.max = String(maxV);
+    vInp.value = String(_dsBnVerse || 1);
+  }
+  _dsBibleRenderNumLists();
+}
+
+function _dsBibleRenderBookList(filterText = '') {
+  const ul = document.getElementById('ds-bn-book-list');
+  if (!ul || typeof bibleData === 'undefined' || !bibleData) return;
+  const lowerFilter = String(filterText || '').trim().toLowerCase();
+  const books = Object.keys(bibleData);
+  const results = [];
+  let index = 0;
+
+  books.forEach(name => {
+    const meta = (typeof tamilBibleBookNames !== 'undefined' && tamilBibleBookNames[name])
+      ? tamilBibleBookNames[name]
+      : { en: '', tg: '' };
+    const n = name.toLowerCase();
+    const e = (meta.en || '').toLowerCase();
+    const t = (meta.tg || '').toLowerCase();
+
+    if (!lowerFilter) {
+      results.push({ name, meta, score: 3, index });
+    } else {
+      const fullSearch = `${n} ${e} ${t}`;
+      if (fullSearch.includes(lowerFilter)) {
+        let score = 2;
+        if (n.startsWith(lowerFilter) || e.startsWith(lowerFilter) || t.startsWith(lowerFilter)) {
+          score = 0;
+        } else {
+          const words = fullSearch.split(/[\s\-]+/);
+          if (words.some(w => w.startsWith(lowerFilter))) score = 1;
+        }
+        results.push({ name, meta, score, index });
+      }
+    }
+    index++;
+  });
+
+  results.sort((a, b) => {
+    if (a.score !== b.score) return a.score - b.score;
+    if (lowerFilter) {
+      const nameA = (a.meta.en || a.meta.tg || a.name).toLowerCase();
+      const nameB = (b.meta.en || b.meta.tg || b.name).toLowerCase();
+      if (nameA === lowerFilter && nameB !== lowerFilter) return -1;
+      if (nameB === lowerFilter && nameA !== lowerFilter) return 1;
+      const alpha = nameA.localeCompare(nameB);
+      if (alpha !== 0) return alpha;
+    }
+    return a.index - b.index;
+  });
+
+  ul.innerHTML = '';
+  if (results.length === 0) {
+    const empty = document.createElement('li');
+    empty.textContent = 'No matching book';
+    empty.style.opacity = '0.6';
+    empty.style.cursor = 'default';
+    ul.appendChild(empty);
+    return;
+  }
+
+  results.forEach(res => {
+    const li = document.createElement('li');
+    const metaLabel = [res.meta.en, res.meta.tg].filter(Boolean).join(' / ');
+    li.innerHTML = `<span class="bn-ta">${_esc(res.name)}</span>` + (metaLabel ? `<span class="bn-meta">${_esc(metaLabel)}</span>` : '');
+    li.dataset.book = res.name;
+    if (res.name === _dsBnBook) li.classList.add('active');
+    li.onmousedown = (e) => {
+      e.preventDefault();
+      dsBibleNavSelectBook(res.name);
+    };
+    ul.appendChild(li);
+  });
+}
+
+function dsBibleNavShowBookDropdown() {
+  const ul = document.getElementById('ds-bn-book-list');
+  if (!ul) return;
+  _dsBibleRenderBookList('');
+  ul.classList.add('open');
+  const active = ul.querySelector('li.active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+function dsBibleNavFilterBooks() {
+  const inp = document.getElementById('ds-bn-book-display');
+  const ul = document.getElementById('ds-bn-book-list');
+  if (!ul || !inp) return;
+  _dsBibleRenderBookList(inp.value);
+  ul.classList.add('open');
+}
+
+function dsBibleNavSelectBook(book) {
+  if (!book || typeof bibleData === 'undefined' || !bibleData[book]) return;
+  _dsBnBook = book;
+  _dsBnChapter = 1;
+  _dsBnVerse = 1;
+  const ul = document.getElementById('ds-bn-book-list');
+  if (ul) ul.classList.remove('open');
+  _dsBibleSyncInputs();
+  dsBibleNavShowCurrent(1, true);
+}
+
+function dsBibleNavBookKeydown(e) {
+  const ul = document.getElementById('ds-bn-book-list');
+  if (!ul) return;
+  if (e.key === 'Escape') {
+    ul.classList.remove('open');
+    _dsBibleSyncInputs();
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const first = ul.querySelector('li[data-book]');
+    if (first && first.dataset.book) {
+      dsBibleNavSelectBook(first.dataset.book);
+      const cInp = document.getElementById('ds-bn-chapter-input');
+      if (cInp) cInp.focus();
+    }
+  }
+}
+
+if (!window._dsBnOutsideBound) {
+  window._dsBnOutsideBound = true;
+  document.addEventListener('click', (e) => {
+    const wrap = e.target && e.target.closest ? e.target.closest('.ds-bn-book-wrap') : null;
+    if (!wrap) {
+      const ul = document.getElementById('ds-bn-book-list');
+      if (ul && ul.classList.contains('open')) {
+        ul.classList.remove('open');
+        _dsBibleSyncInputs();
+      }
+    }
+    const numWrap = e.target && e.target.closest ? e.target.closest('.ds-bn-num-wrap') : null;
+    if (!numWrap) dsBibleNavCloseNumLists();
+  });
+}
+
+function dsSyncBibleNavBar() {
+  const bar = document.getElementById('ds-bible-nav-bar');
+  if (!bar) return;
+  const activeSlide = (typeof currentIdx === 'number' && slides[currentIdx]) ? slides[currentIdx] : null;
+  const parsed = (_dualScreenActive && activeSlide) ? _dsParseBibleSlideRef(activeSlide) : null;
+  if (!parsed) {
+    bar.classList.remove('active');
+    document.body.classList.remove('ds-bible-active');
+    return;
+  }
+  _dsBnBook = parsed.book;
+  _dsBnChapter = parsed.chapter;
+  _dsBnVerse = parsed.verse;
+  _dsBibleSyncInputs();
+  bar.classList.add('active');
+  document.body.classList.add('ds-bible-active');
+}
+
+function dsBibleNavOnChapterInput(showNow = true) {
+  const cInp = document.getElementById('ds-bn-chapter-input');
+  if (!cInp || !_dsBnBook || typeof bibleData === 'undefined' || !bibleData[_dsBnBook]) return;
+  const maxCh = bibleData[_dsBnBook].chapters || 1;
+  let ch = parseInt(cInp.value, 10);
+  if (isNaN(ch) || ch < 1) ch = 1;
+  if (ch > maxCh) ch = maxCh;
+  _dsBnChapter = ch;
+  _dsBnVerse = 1;
+  _dsBibleSyncInputs();
+  if (showNow) dsBibleNavShowCurrent(1, true);
+}
+
+function dsBibleNavOnVerseInput(showNow = true) {
+  const vInp = document.getElementById('ds-bn-verse-input');
+  if (!vInp || !_dsBnBook) return;
+  const maxV = _dsBibleGetVerseCount(_dsBnBook, _dsBnChapter) || 1;
+  let v = parseInt(vInp.value, 10);
+  if (isNaN(v) || v < 1) v = 1;
+  if (v > maxV) v = maxV;
+  _dsBnVerse = v;
+  _dsBibleSyncInputs();
+  if (showNow) dsBibleNavShowCurrent(1, true);
+}
+
+function dsBibleNavStep(dir) {
+  if (typeof bibleData === 'undefined' || !bibleData || !_dsBnBook) return;
+  const books = Object.keys(bibleData);
+  let bIdx = books.indexOf(_dsBnBook);
+  if (bIdx === -1) return;
+  let cNum = parseInt(_dsBnChapter, 10) || 1;
+  let vNum = parseInt(_dsBnVerse, 10) || 1;
+
+  if (dir === 1) {
+    vNum++;
+    const maxV = _dsBibleGetVerseCount(_dsBnBook, cNum);
+    if (vNum > maxV) {
+      vNum = 1;
+      cNum++;
+      if (cNum > (bibleData[_dsBnBook].chapters || 1)) {
+        cNum = 1;
+        bIdx++;
+        if (bIdx >= books.length) return;
+        _dsBnBook = books[bIdx];
+      }
+    }
+  } else {
+    vNum--;
+    if (vNum < 1) {
+      cNum--;
+      if (cNum < 1) {
+        bIdx--;
+        if (bIdx < 0) return;
+        _dsBnBook = books[bIdx];
+        cNum = bibleData[_dsBnBook].chapters || 1;
+      }
+      vNum = _dsBibleGetVerseCount(_dsBnBook, cNum) || 1;
+    }
+  }
+
+  _dsBnChapter = cNum;
+  _dsBnVerse = vNum;
+  _dsBibleSyncInputs();
+  dsBibleNavShowCurrent(dir, true);
+}
+
+function dsBibleNavShowCurrent(dir = 1, startFlipped = true) {
+  if (!_dsBnBook || typeof bibleData === 'undefined' || !bibleData[_dsBnBook]) return;
+
+  const content = bibleData[_dsBnBook].content;
+  const verseText = content && content[_dsBnChapter] && content[_dsBnChapter][_dsBnVerse];
+  const ref = `${_dsBnBook} ${_dsBnChapter}:${_dsBnVerse}`;
+  if (!verseText) {
+    showToast(`Verse not found: ${ref}`, 'error', 2000);
+    return;
+  }
+
+  const html = createAnimeVasanamHtml(verseText, ref, startFlipped);
+  if (_dsTvLocked) {
+    const df = document.getElementById('ds-draft-frame');
+    const dl = document.getElementById('ds-draft-label');
+    if (df) df.srcdoc = html;
+    if (dl) dl.textContent = `✎ DRAFT / PREVIEW: ${ref} (private — TV is locked)`;
+    return;
+  }
+
+  const pf = document.getElementById('preview-frame');
+  if (pf) pf.srcdoc = html;
+  _dsSend({ type: 'show_slide', idx: currentIdx, html, transition: 'fade', dir, rainbow: !!_dsRainbowActive });
+  const lbl = document.getElementById('ds-live-label');
+  if (lbl) lbl.textContent = `TV LIVE: ${ref}`;
 }
 
 function _dsExtractSlidePreviewText(slide) {
@@ -7244,9 +8044,375 @@ function _dsExtractSlidePreviewText(slide) {
   }
 }
 
+let _dsEditingSlideIdx = null;
+
+function _dsNormLyrics(str) {
+  return String(str || '').replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
+}
+
+function _dsReplaceSlideLyricsHtml(html, newText) {
+  if (!html) return html;
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const lyricsEl = doc.querySelector('.lyrics');
+    if (!lyricsEl) return html;
+    lyricsEl.textContent = String(newText || '');
+    return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+  } catch (_) {
+    return html;
+  }
+}
+
+function _dsExtractSongIdFromSlide(slide) {
+  if (!slide || !slide.html) return null;
+  try {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = slide.html;
+    const ref = tmp.querySelector('.ref');
+    const txt = ref ? ref.textContent : '';
+    const m = txt.match(/Song\s*#\s*(\d+)/i);
+    if (m) return parseInt(m[1], 10);
+  } catch (_) {}
+  return null;
+}
+
+async function dsSaveSongCardEdit(idx, newText, applyAllMatching, addToHistory, syncToMainContent) {
+  const targetSlide = slides[idx];
+  if (!targetSlide) return;
+  const cleaned = String(newText || '').replace(/\r\n/g, '\n').trim();
+  if (!cleaned) {
+    showToast('Lyrics cannot be empty.', 'error');
+    return;
+  }
+
+  const groupId = targetSlide.songGroupId;
+  const origRaw = _dsExtractSlidePreviewText(targetSlide);
+  const origNorm = _dsNormLyrics(origRaw);
+  const songId = _dsExtractSongIdFromSlide(targetSlide);
+  let updatedCount = 0;
+  let liveUpdated = false;
+
+  slides.forEach((s, i) => {
+    if (!s) return;
+    const isTarget = i === idx;
+    const isSameContentInGroup = applyAllMatching && groupId && s.songGroupId === groupId && _dsNormLyrics(_dsExtractSlidePreviewText(s)) === origNorm;
+    if (!isTarget && !isSameContentInGroup) return;
+
+    s.html = _dsReplaceSlideLyricsHtml(s.html, cleaned);
+    s._rev = (Number.isInteger(s._rev) ? s._rev : 0) + 1;
+    updatedCount++;
+    if (i === _dsLiveIdx) liveUpdated = true;
+  });
+
+  // Optional: Add updated song group sequence to History
+  if (addToHistory && songId !== null && groupId && typeof spEnsureHistoryLoaded === 'function') {
+    spEnsureHistoryLoaded();
+    const updatedQueue = [];
+    slides.forEach((s) => {
+      if (s && s.songGroupId === groupId) {
+        updatedQueue.push({
+          text: _dsExtractSlidePreviewText(s),
+          name: String(s.name || 'Slide')
+        });
+      }
+    });
+    if (updatedQueue.length > 0) {
+      const key = String(songId);
+      const list = Array.isArray(_spHistoryBySong[key]) ? _spHistoryBySong[key].slice() : [];
+      list.unshift({
+        id: String(Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
+        createdAt: Date.now(),
+        queue: updatedQueue
+      });
+      _spHistoryBySong[key] = list.slice(0, typeof SP_HISTORY_LIMIT_PER_SONG === 'number' ? SP_HISTORY_LIMIT_PER_SONG : 20);
+      if (typeof spPersistHistory === 'function') spPersistHistory();
+      if (typeof spRenderHistoryForCurrentSong === 'function') spRenderHistoryForCurrentSong();
+    }
+  }
+
+  // Optional: Sync updated stanza text directly into original song_content.js via SongSaver.bat
+  let dbSyncedMsg = '';
+  if (syncToMainContent && songId !== null && typeof songContent !== 'undefined' && songContent[songId]) {
+    const song = songContent[songId];
+    const blocks = String(song.content || '').replace(/\r\n/g, '\n').split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+    const stripPunct = (str) => String(str || '').replace(/[\s.,;:!?'"`~@#$%^&*()\-_=+\[\]{}|\\/<>—–•·0-9௦-௯]+/g, '').toLowerCase();
+    const origLoose = stripPunct(origRaw);
+    let replaced = false;
+
+    // Pass 1: exact whitespace-normalized block match
+    let nextBlocks = blocks.map((b) => {
+      if (_dsNormLyrics(b) === origNorm) {
+        replaced = true;
+        return cleaned;
+      }
+      return b;
+    });
+
+    // Pass 2: loose match ignoring spaces, punctuation, and numbers (e.g. "- 2" vs "-2")
+    if (!replaced && origLoose) {
+      nextBlocks = blocks.map((b) => {
+        if (stripPunct(b) === origLoose) {
+          replaced = true;
+          return cleaned;
+        }
+        return b;
+      });
+    }
+
+    // Pass 3: match by highest word overlap (>= 50%) — handles previously edited slides in same song
+    if (!replaced && blocks.length > 0) {
+      const origWords = new Set(_dsNormLyrics(origRaw).split(' ').filter(w => w.length >= 2));
+      let bestIdx = -1;
+      let bestScore = 0;
+      blocks.forEach((b, bi) => {
+        const bw = _dsNormLyrics(b).split(' ').filter(w => w.length >= 2);
+        if (!bw.length) return;
+        let hits = 0;
+        bw.forEach(w => { if (origWords.has(w)) hits++; });
+        const score = hits / Math.max(bw.length, origWords.size || 1);
+        if (score > bestScore) { bestScore = score; bestIdx = bi; }
+      });
+      if (bestIdx !== -1 && bestScore >= 0.5) {
+        nextBlocks = blocks.slice();
+        nextBlocks[bestIdx] = cleaned;
+        replaced = true;
+      }
+    }
+
+    if (!replaced) {
+      dbSyncedMsg = ' (could not match stanza in DB)';
+    } else {
+      const updatedSongData = Object.assign({}, song, { content: nextBlocks.join('\n\n') });
+      songContent[songId] = updatedSongData;
+
+      if (typeof IS_ONLINE_HOSTED === 'undefined' || !IS_ONLINE_HOSTED) {
+        try {
+          const res = await fetch('http://localhost:7777/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: songId,
+              title: updatedSongData.title || '',
+              artist: updatedSongData.artist || '',
+              content: updatedSongData.content || ''
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          dbSyncedMsg = ' + synced to song_content.js';
+        } catch (_) {
+          dbSyncedMsg = ' (start SongSaver.bat to save song_content.js)';
+        }
+      } else if (typeof _authCurrentUser !== 'undefined' && _authCurrentUser && typeof _authSaveUserSong === 'function') {
+        _authSaveUserSong(_authCurrentUser, songId, updatedSongData, false);
+        dbSyncedMsg = ' + saved to account';
+      }
+
+      if (typeof _spRefreshSongListAndSelect === 'function' && _spSongId === songId) {
+        _spRefreshSongListAndSelect(songId);
+      }
+    }
+  }
+
+  _dsEditingSlideIdx = null;
+  renderAll();
+  renderPreview();
+  if (typeof renderEditor === 'function') renderEditor();
+  scheduleSave();
+
+  if (liveUpdated && _dualScreenActive && typeof _dsLiveIdx === 'number') {
+    dsSendSlideToTv(_dsLiveIdx, 1, 'none');
+  }
+  showToast(`✓ Updated ${updatedCount} slide(s)${addToHistory && songId !== null ? ' + history' : ''}${dbSyncedMsg}!`, 'success', 3200);
+}
+
 function dsToggleSongEditorRaw(showRaw) {
   _dsForceRawEditor = !!showRaw;
+  _dsEditingSlideIdx = null;
   dsRenderSongSwitcher();
+}
+
+function dsReorderSongCardSlide(srcIdx, insertIdx) {
+  if (srcIdx < 0 || srcIdx >= slides.length) return;
+  let targetIdx = insertIdx;
+  if (targetIdx > srcIdx) targetIdx--;
+  if (targetIdx < 0) targetIdx = 0;
+  if (targetIdx >= slides.length) targetIdx = slides.length - 1;
+  if (targetIdx === srcIdx) return;
+
+  const moved = slides.splice(srcIdx, 1)[0];
+  slides.splice(targetIdx, 0, moved);
+
+  const shiftIdx = (val) => {
+    if (typeof val !== 'number') return val;
+    if (val === srcIdx) return targetIdx;
+    if (srcIdx < targetIdx && val > srcIdx && val <= targetIdx) return val - 1;
+    if (srcIdx > targetIdx && val >= targetIdx && val < srcIdx) return val + 1;
+    return val;
+  };
+  currentIdx = shiftIdx(currentIdx);
+  if (typeof _dsLiveIdx === 'number') _dsLiveIdx = shiftIdx(_dsLiveIdx);
+
+  if (typeof autoSave === 'function') autoSave();
+  if (typeof renderAll === 'function') renderAll();
+  else {
+    if (typeof renderSlideList === 'function') renderSlideList();
+    if (typeof dsRenderBookmarks === 'function') dsRenderBookmarks();
+    if (typeof dsRenderBar === 'function') dsRenderBar();
+    if (typeof dsHighlightLiveThumb === 'function') dsHighlightLiveThumb();
+    dsRenderSongSwitcher();
+  }
+  showToast(`✓ Moved slide to #${targetIdx + 1}`, 'success', 1400);
+}
+
+function dsDeleteSongCardSlide(idx) {
+  if (idx < 0 || idx >= slides.length) return;
+  slides.splice(idx, 1);
+
+  if (slides.length === 0) {
+    currentIdx = 0;
+    _dsLiveIdx = null;
+  } else {
+    if (currentIdx === idx) currentIdx = Math.min(idx, slides.length - 1);
+    else if (currentIdx > idx) currentIdx--;
+    if (typeof _dsLiveIdx === 'number') {
+      if (_dsLiveIdx === idx) _dsLiveIdx = Math.min(idx, slides.length - 1);
+      else if (_dsLiveIdx > idx) _dsLiveIdx--;
+    }
+  }
+
+  _dsEditingSlideIdx = null;
+  if (typeof autoSave === 'function') autoSave();
+  if (typeof renderAll === 'function') renderAll();
+  else {
+    if (typeof renderSlideList === 'function') renderSlideList();
+    if (typeof dsRenderBookmarks === 'function') dsRenderBookmarks();
+    if (typeof dsRenderBar === 'function') dsRenderBar();
+    if (typeof dsHighlightLiveThumb === 'function') dsHighlightLiveThumb();
+    dsRenderSongSwitcher();
+  }
+  showToast('🗑 Slide deleted from main slides', 'info', 1600);
+}
+
+function dsStartSongCardDrag(startEvt, srcIdx, currentEvt, listEl) {
+  const srcCard = listEl.querySelector(`[data-slide-idx="${srcIdx}"]`);
+  if (!srcCard) return;
+
+  const rect = srcCard.getBoundingClientRect();
+  const offsetX = startEvt.clientX - rect.left;
+  const offsetY = startEvt.clientY - rect.top;
+
+  const ghost = srcCard.cloneNode(true);
+  ghost.classList.add('sp-fs-dnd-ghost');
+  ghost.style.width = rect.width + 'px';
+  ghost.style.height = rect.height + 'px';
+  ghost.style.position = 'fixed';
+  ghost.style.top = '0';
+  ghost.style.left = '0';
+  ghost.style.margin = '0';
+  ghost.style.zIndex = '10011';
+  ghost.style.pointerEvents = 'none';
+  ghost.style.opacity = '0.92';
+  document.body.appendChild(ghost);
+
+  srcCard.style.opacity = '0.28';
+  srcCard.style.outline = '1px dashed rgba(52,211,153,0.6)';
+
+  const dropBar = document.createElement('div');
+  dropBar.style.cssText = 'position:fixed;width:4px;border-radius:4px;background:#34d399;box-shadow:0 0 12px rgba(52,211,153,0.95);pointer-events:none;z-index:10010;display:none;';
+  document.body.appendChild(dropBar);
+
+  const cover = document.createElement('div');
+  cover.style.cssText = 'position:fixed;inset:0;z-index:10009;cursor:grabbing;user-select:none;';
+  document.body.appendChild(cover);
+
+  const trash = document.createElement('div');
+  trash.id = 'sp-queue-trash';
+  trash.innerHTML = '<span class="trash-icon">🗑</span><span>Drop here to Delete</span>';
+  document.body.appendChild(trash);
+
+  let isOverTrash = false;
+  let targetInsertIdx = null;
+
+  function updateState(cx, cy) {
+    ghost.style.transform = `translate3d(${cx - offsetX}px, ${cy - offsetY}px, 0) scale(1.02)`;
+
+    const tr = trash.getBoundingClientRect();
+    const pad = 18;
+    isOverTrash = cx >= (tr.left - pad) && cx <= (tr.right + pad) && cy >= (tr.top - pad) && cy <= (tr.bottom + pad);
+    trash.classList.toggle('hot', isOverTrash);
+    ghost.style.opacity = isOverTrash ? '0.45' : '0.92';
+    if (isOverTrash) {
+      dropBar.style.display = 'none';
+      targetInsertIdx = null;
+      return;
+    }
+
+    const cards = Array.from(listEl.querySelectorAll('[data-slide-idx]'));
+    let bestCard = null;
+    let bestDist = Infinity;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (cx >= r.left - 8 && cx <= r.right + 8 && cy >= r.top - 8 && cy <= r.bottom + 8) {
+        bestCard = c;
+        break;
+      }
+      const dx = cx - (r.left + r.width / 2);
+      const dy = cy - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist) {
+        bestDist = d;
+        bestCard = c;
+      }
+    }
+
+    const lr = listEl.getBoundingClientRect();
+    const insideList = cx >= lr.left - 24 && cx <= lr.right + 24 && cy >= lr.top - 24 && cy <= lr.bottom + 24;
+    if (!bestCard || !insideList) {
+      dropBar.style.display = 'none';
+      targetInsertIdx = null;
+      return;
+    }
+
+    const tIdx = Number(bestCard.dataset.slideIdx);
+    const r = bestCard.getBoundingClientRect();
+    const isBefore = cx < (r.left + r.width / 2);
+    targetInsertIdx = isBefore ? tIdx : tIdx + 1;
+
+    dropBar.style.top = r.top + 'px';
+    dropBar.style.height = r.height + 'px';
+    dropBar.style.left = (isBefore ? r.left - 5 : r.right + 1) + 'px';
+    dropBar.style.display = 'block';
+  }
+
+  const initEvt = currentEvt || startEvt;
+  updateState(initEvt.clientX, initEvt.clientY);
+
+  function onMove(ev) {
+    updateState(ev.clientX, ev.clientY);
+  }
+
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    ghost.remove();
+    dropBar.remove();
+    cover.remove();
+    trash.remove();
+    srcCard.style.opacity = '';
+    srcCard.style.outline = '';
+
+    if (isOverTrash) {
+      dsDeleteSongCardSlide(srcIdx);
+      return;
+    }
+    if (typeof targetInsertIdx === 'number') {
+      dsReorderSongCardSlide(srcIdx, targetInsertIdx);
+    }
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
 }
 
 function dsRenderSongSwitcher() {
@@ -7283,13 +8449,13 @@ function dsRenderSongSwitcher() {
   slides.forEach((s, idx) => {
     if (!s || s.songGroupId !== groupId) return;
     const isLive = idx === _dsLiveIdx;
-    const card = document.createElement('button');
-    card.type = 'button';
+    const isEditing = idx === _dsEditingSlideIdx;
+    const card = document.createElement('div');
     card.style.cssText = [
       'text-align:left',
       'padding:10px 12px',
       'border-radius:8px',
-      'cursor:pointer',
+      isEditing ? 'cursor:default' : 'cursor:pointer',
       'white-space:pre-wrap',
       'line-height:1.45',
       'font-size:13px',
@@ -7300,19 +8466,118 @@ function dsRenderSongSwitcher() {
         : 'background:#18181b;border:1px solid #27272a;color:#e4e4e7;'
     ].join(';');
 
+    card.dataset.slideIdx = String(idx);
+    card.style.userSelect = 'none';
+
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'font-size:10px;font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;color:' + (isLive ? '#86efac' : '#94a3b8') + ';';
-    hdr.textContent = `Slide #${idx + 1}` + (isLive ? '  ● LIVE' : '');
+    hdr.style.cssText = 'font-size:10px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;color:' + (isLive ? '#86efac' : '#94a3b8') + ';';
+    const lblSpan = document.createElement('span');
+    lblSpan.textContent = (isEditing ? '' : '⠿ ') + `Slide #${idx + 1}` + (isLive ? '  ● LIVE' : '');
+    hdr.appendChild(lblSpan);
+
+    if (!isEditing) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.textContent = '✎ Edit';
+      editBtn.title = 'Edit lyrics for this slide';
+      editBtn.style.cssText = 'background:#27272a;color:#e2e8f0;border:1px solid #3f3f46;border-radius:4px;padding:1px 6px;font-size:10px;cursor:pointer;font-family:inherit;';
+      editBtn.onclick = (e) => {
+        e.stopPropagation();
+        _dsEditingSlideIdx = idx;
+        dsRenderSongSwitcher();
+      };
+      hdr.appendChild(editBtn);
+    }
     card.appendChild(hdr);
 
-    const txt = document.createElement('div');
-    txt.textContent = _dsExtractSlidePreviewText(s);
-    card.appendChild(txt);
+    if (isEditing) {
+      const ta = document.createElement('textarea');
+      ta.value = _dsExtractSlidePreviewText(s);
+      ta.rows = 5;
+      ta.style.cssText = 'width:100%;box-sizing:border-box;background:#09090b;color:#fff;border:1px solid #52525b;border-radius:6px;padding:7px;font-size:13px;line-height:1.45;font-family:"Noto Serif Tamil", system-ui, sans-serif;resize:vertical;outline:none;';
+      ta.onclick = (e) => e.stopPropagation();
+      card.appendChild(ta);
 
-    card.onclick = () => {
-      if (typeof selectSlide === 'function') selectSlide(idx);
-      else dsSendSlideToTv(idx);
-    };
+      const optsWrap = document.createElement('div');
+      optsWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin:7px 0;font-family:system-ui,sans-serif;';
+
+      const makeOpt = (labelText, defaultChecked) => {
+        const l = document.createElement('label');
+        l.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;';
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = defaultChecked;
+        c.style.accentColor = '#22c55e';
+        l.appendChild(c);
+        l.appendChild(document.createTextNode(labelText));
+        l.onclick = (e) => e.stopPropagation();
+        optsWrap.appendChild(l);
+        return c;
+      };
+
+      const cbAll = makeOpt('Update all matching slides', true);
+      const cbHist = makeOpt('Add to history', true);
+      const cbSyncDb = makeOpt('Sync to song_content.js (SongSaver)', false);
+      card.appendChild(optsWrap);
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;gap:6px;';
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.textContent = 'Save';
+      saveBtn.style.cssText = 'flex:1;background:#22c55e;color:#052e16;border:none;border-radius:5px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;';
+      saveBtn.onclick = (e) => {
+        e.stopPropagation();
+        dsSaveSongCardEdit(idx, ta.value, cbAll.checked, cbHist.checked, cbSyncDb.checked);
+      };
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.style.cssText = 'flex:1;background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;border-radius:5px;padding:5px 8px;font-size:11px;cursor:pointer;';
+      cancelBtn.onclick = (e) => {
+        e.stopPropagation();
+        _dsEditingSlideIdx = null;
+        dsRenderSongSwitcher();
+      };
+      btnRow.appendChild(saveBtn);
+      btnRow.appendChild(cancelBtn);
+      card.appendChild(btnRow);
+
+      setTimeout(() => ta.focus(), 0);
+    } else {
+      const txt = document.createElement('div');
+      txt.textContent = _dsExtractSlidePreviewText(s);
+      card.appendChild(txt);
+
+      card.addEventListener('mousedown', (downEvt) => {
+        if (downEvt.button !== 0) return;
+        if (downEvt.target.closest('button, textarea, input')) return;
+        const startX = downEvt.clientX;
+        const startY = downEvt.clientY;
+        let startedDrag = false;
+
+        function onPreMove(mvEvt) {
+          if (Math.hypot(mvEvt.clientX - startX, mvEvt.clientY - startY) > 5) {
+            startedDrag = true;
+            cleanupPre();
+            dsStartSongCardDrag(downEvt, idx, mvEvt, listEl);
+          }
+        }
+        function onPreUp() {
+          cleanupPre();
+          if (!startedDrag) {
+            if (typeof selectSlide === 'function') selectSlide(idx);
+            else dsSendSlideToTv(idx);
+          }
+        }
+        function cleanupPre() {
+          document.removeEventListener('mousemove', onPreMove);
+          document.removeEventListener('mouseup', onPreUp);
+        }
+        document.addEventListener('mousemove', onPreMove);
+        document.addEventListener('mouseup', onPreUp);
+      });
+    }
     listEl.appendChild(card);
   });
 }
@@ -7322,11 +8587,28 @@ document.addEventListener('keydown', (e) => {
   if (!_dualScreenActive || IS_TV_DISPLAY) return;
   const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+  if (e.key === 't' || e.key === 'T') {
+    e.preventDefault();
+    dsGoToTitleSlide();
+    return;
+  }
   if (e.key === 'ArrowRight') {
+    if (_dsTvLocked) {
+      e.preventDefault();
+      const nextDraft = Math.min(slides.length - 1, currentIdx + 1);
+      if (nextDraft !== currentIdx) selectSlide(nextDraft);
+      return;
+    }
     e.preventDefault();
     const next = Math.min(slides.length - 1, (typeof _dsLiveIdx === 'number' ? _dsLiveIdx : currentIdx) + 1);
     if (next !== _dsLiveIdx) selectSlide(next);
   } else if (e.key === 'ArrowLeft') {
+    if (_dsTvLocked) {
+      e.preventDefault();
+      const prevDraft = Math.max(0, currentIdx - 1);
+      if (prevDraft !== currentIdx) selectSlide(prevDraft);
+      return;
+    }
     e.preventDefault();
     const prev = Math.max(0, (typeof _dsLiveIdx === 'number' ? _dsLiveIdx : currentIdx) - 1);
     if (prev !== _dsLiveIdx) selectSlide(prev);
@@ -7391,16 +8673,44 @@ function dsRenderBookmarks() {
 (function _dsInitTvMode() {
   if (IS_TV_DISPLAY) {
     let _tvLastTs = 0;
+    let _tvStickyRainbow = false;
+
+    function _tvApplyStickyRainbow() {
+      if (!_tvStickyRainbow) return;
+      if (typeof toggleRainbowEffect !== 'function') return;
+      if (typeof _rainbowActive !== 'undefined' && _rainbowActive) return;
+      toggleRainbowEffect();
+    }
+
+    function _tvEnsureFrameLoadHook() {
+      const pif = document.getElementById('present-iframe');
+      if (!pif || pif.dataset.tvRbHooked) return;
+      pif.dataset.tvRbHooked = '1';
+      pif.addEventListener('load', () => {
+        if (_tvStickyRainbow) {
+          _rainbowActive = false;
+          setTimeout(_tvApplyStickyRainbow, 30);
+        }
+      });
+    }
+
     function _tvHandleIncoming(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.ts && msg.ts === _tvLastTs) return;
       if (msg.ts) _tvLastTs = msg.ts;
 
       if (msg.type === 'show_slide' && msg.html) {
+        if (typeof msg.rainbow === 'boolean') {
+          _tvStickyRainbow = msg.rainbow;
+        }
+        _tvEnsureFrameLoadHook();
         if (typeof _floatingChurchActive !== 'undefined' && _floatingChurchActive && typeof toggleFloatingChurchName === 'function') {
           toggleFloatingChurchName();
         }
-        const apply = () => setPresentFrameHtml(msg.html, true);
+        const apply = () => {
+          _rainbowActive = false;
+          setPresentFrameHtml(msg.html, true);
+        };
         if (msg.transition === 'page-view' && typeof runBookPageTurnTransition === 'function') {
           runBookPageTurnTransition(apply, msg.dir || 1);
         } else {
@@ -7419,11 +8729,13 @@ function dsRenderBookmarks() {
         else if (msg.effect === 'fireworks' && typeof showFireworksGraphics === 'function') showFireworksGraphics();
         else if (msg.effect === 'church-name' && typeof toggleFloatingChurchName === 'function') toggleFloatingChurchName();
         else if (msg.effect === 'rainbow' && typeof toggleRainbowEffect === 'function') {
+          _tvStickyRainbow = !!msg.payload;
           if (!!msg.payload !== (typeof _rainbowActive !== 'undefined' && _rainbowActive)) {
             toggleRainbowEffect();
           }
         }
       } else if (msg.type === 'stop') {
+        _tvStickyRainbow = false;
         const pif = document.getElementById('present-iframe');
         if (pif) { pif._lastSrcdoc = ''; pif.srcdoc = ''; }
         if (typeof _floatingChurchActive !== 'undefined' && !_floatingChurchActive && typeof toggleFloatingChurchName === 'function') {
@@ -7889,6 +9201,7 @@ function exitPresent() {
   const wasPanelFs = overlay.classList.contains('panel-fs');
   overlay.classList.remove('active', 'panel-fs', 'bible-fs');
   document.body.style.overflow = '';
+  if (typeof spCloseLeftLyricsEditor === 'function') spCloseLeftLyricsEditor();
   document.body.classList.remove('presenting');
   resumePreviewFrame();
   document.getElementById('bp-fs-prev').style.display = 'none';
