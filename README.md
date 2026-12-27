@@ -252,19 +252,50 @@ When you click any **song slide** while Dual Screen is active, the middle editor
 
 ---
 
+## 📴 Offline Mode (Browser Cache / PWA)
+
+No `.exe` or installer needed — once you open the live URL **once with internet**, a Service Worker (`sw.js`) saves the entire lightweight app inside your browser cache so it opens instantaneously **without internet** in future services.
+
+### What Gets Cached Automatically
+- App shell: `index.html`, `styles.css`, `app.js`, `auth.js`, `ai_config.js`, `ai_handler.js`, `manifest.json`, logos & favicons (**network-first** so online users automatically receive updates).
+- Full databases: `bible_content.js` and `song_content.js` (**cache-first** for instant loading & full offline access).
+- Heavy `.mp4` videos and `.db` files are excluded so caching stays fast.
+
+### Offline vs. Online Features
+| Feature | Works Offline? | Notes |
+|---|---|---|
+| Tamil Bible & Tanglish Search | ✅ Yes | Full Bible cached locally |
+| Song Book, Editor & Stanza Switcher | ✅ Yes | Full song list & local editing |
+| Dual Screen TV, Lock TV & Effects | ✅ Yes | Works completely offline |
+| Local `.prsn` Export / Import & Auto-save | ✅ Yes | Saved to browser / disk |
+| Google Login | 🌐 Internet required | Shows *"Connect to internet to sign in with Google"* |
+| Cloud Slides (Save / Load) | 🌐 Internet required | Shows *"Connect to internet to save/get slides from the cloud"* |
+| Cloud Song Edits & History Sync | 🌐 Internet required | History still saves locally; shows notice to sync when back online |
+| AI Verse & Song Extraction (BETA) | 🌐 Internet required | Shows *"Connect to internet to use AI..."* |
+
+- A subtle **`📴 Offline`** pill appears in the top bar whenever internet is disconnected, plus toast alerts when going offline or back online.
+- Chrome/Edge also lets you optionally install it as a lightweight **Add to Desktop / App** shortcut (no `.exe`).
+
+---
+
 ## 📁 Project Structure
 
 ```text
 Bible_Presenter/
-├── index.html                # Main UI, Dual Screen bar, Quick Bible Bar, overlays
+├── index.html                # Main UI, Dual Screen bar, Quick Bible Bar, SEO & SW registration
 ├── app.js                    # Core presentation, Bible, Song Editor & Dual Screen logic
 ├── styles.css                # Base theme and layout styles
+├── sw.js                     # Service Worker for offline browser caching (PWA)
+├── manifest.json             # Web App Manifest (optional desktop shortcut)
 ├── bible_content.js          # Tamil Bible database
 ├── song_content.js           # Tamil song database
 ├── auth.js                   # Firebase Auth, cloud slides & per-user song versioning
 ├── ai_handler.js             # Gemini AI Verse & Song extraction logic
 ├── ai_config.js              # AI model configuration (keep apiKey empty in public repos)
 ├── SongSaver.java            # Optional local server (localhost:7777) to save song_content.js
+├── robots.txt                # Search & AI crawler permissions
+├── sitemap.xml               # Search engine sitemap
+├── llms.txt                  # Concise LLM/AI summary file
 ├── santa_html.html           # Christmas Santa title slide (GPU green-screen removal)
 ├── christmas_title*.html     # Alternate Christmas title templates
 ├── church_3d.html            # 3D Church title page

@@ -44,7 +44,7 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
   <link rel="apple-touch-icon" href="favicon.png?v=2">
   <!-- Offline-safe: no external font CDN needed -->
-  <link rel="stylesheet" href="styles.css?v=20261207">
+  <link rel="stylesheet" href="styles.css?v=20261227">
 </head>
 
 <body>
@@ -306,7 +306,8 @@
     body.tv-display-mode #present-rainbow-toggle,
     body.tv-display-mode #sp-fs-panel,
     body.tv-display-mode #bp-fs-panel,
-    body.tv-display-mode #toast {
+    body.tv-display-mode #toast,
+    body.tv-display-mode #offline-hero-popup {
       display: none !important;
     }
 
@@ -2131,6 +2132,15 @@
   </div>
   <div id="transition-veil"></div>
   <div id="toast"></div>
+  <div id="offline-hero-popup" role="status" aria-live="polite">
+    <div class="offline-hero-card" title="Click to dismiss">
+      <div class="offline-hero-inner">
+        <div id="offline-hero-icon" class="offline-hero-icon">✨</div>
+        <h2 id="offline-hero-title" class="offline-hero-title"></h2>
+        <p id="offline-hero-sub" class="offline-hero-sub"></p>
+      </div>
+    </div>
+  </div>
 
   <script src="ai_config.js?v=20261213d"></script>
   <script src="ai_handler.js?v=20261227"></script>
@@ -2142,20 +2152,74 @@
   <script>
     (function () {
       const pill = document.getElementById('offline-status-pill');
-      function syncOfflineUi(notify) {
+      const heroEl = document.getElementById('offline-hero-popup');
+      const heroIcon = document.getElementById('offline-hero-icon');
+      const heroTitle = document.getElementById('offline-hero-title');
+      const heroSub = document.getElementById('offline-hero-sub');
+      let heroDissolveTimer = null;
+      let heroHideTimer = null;
+
+      function isTvWindow() {
+        return document.body.classList.contains('tv-display-mode') ||
+          new URLSearchParams(location.search).get('tv') === '1';
+      }
+
+      function hideOfflineHeroPopup() {
+        if (!heroEl) return;
+        clearTimeout(heroDissolveTimer);
+        clearTimeout(heroHideTimer);
+        heroEl.classList.remove('visible', 'dissolving', 'saved', 'offline');
+      }
+
+      function showOfflineHeroPopup(title, subtitle, variant = 'saved', duration = 5000) {
+        if (!heroEl || isTvWindow()) return;
+        clearTimeout(heroDissolveTimer);
+        clearTimeout(heroHideTimer);
+
+        heroEl.classList.remove('visible', 'dissolving', 'saved', 'offline');
+        if (heroIcon) heroIcon.textContent = variant === 'offline' ? '📴' : '✨';
+        if (heroTitle) heroTitle.textContent = title;
+        if (heroSub) heroSub.textContent = subtitle || '';
+
+        // Force reflow so re-triggering replays the entrance animation cleanly
+        void heroEl.offsetWidth;
+        heroEl.classList.add('visible', variant === 'offline' ? 'offline' : 'saved');
+
+        const fadeMs = 750;
+        const dissolveAt = Math.max(800, duration - fadeMs);
+        heroDissolveTimer = setTimeout(() => {
+          heroEl.classList.add('dissolving');
+        }, dissolveAt);
+        heroHideTimer = setTimeout(() => {
+          hideOfflineHeroPopup();
+        }, duration);
+      }
+
+      if (heroEl) {
+        const card = heroEl.querySelector('.offline-hero-card');
+        if (card) card.addEventListener('click', hideOfflineHeroPopup);
+      }
+      window.showOfflineHeroPopup = showOfflineHeroPopup;
+
+      function syncOfflineUi(notify, isInitialLoad) {
         const isOff = !navigator.onLine;
         if (pill) pill.style.display = isOff ? 'inline-block' : 'none';
-        if (notify && typeof showToast === 'function') {
-          if (isOff) {
-            showToast('📴 Offline mode — Bible, Songs & Dual Screen work offline!', 'info', 3500);
-          } else {
-            showToast('🌐 Back online — Cloud & AI features enabled.', 'success', 2500);
-          }
+        if (isOff && (notify || isInitialLoad)) {
+          showOfflineHeroPopup(
+            isInitialLoad
+              ? 'Internet is Down — Loading from Offline'
+              : 'Internet is Down — Offline Mode',
+            'Bible, Songs & Dual Screen are running from offline cache.',
+            'offline',
+            5000
+          );
+        } else if (!isOff && notify && typeof showToast === 'function') {
+          showToast('🌐 Back online — Cloud & AI features enabled.', 'success', 2500);
         }
       }
-      window.addEventListener('offline', () => syncOfflineUi(true));
-      window.addEventListener('online', () => syncOfflineUi(true));
-      syncOfflineUi(false);
+      window.addEventListener('offline', () => syncOfflineUi(true, false));
+      window.addEventListener('online', () => syncOfflineUi(true, false));
+      syncOfflineUi(false, true);
 
       const canRegisterSw = 'serviceWorker' in navigator &&
         (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
@@ -2166,8 +2230,13 @@
               const nw = reg.installing;
               if (!nw) return;
               nw.addEventListener('statechange', () => {
-                if (nw.state === 'installed' && !navigator.serviceWorker.controller && typeof showToast === 'function') {
-                  showToast('✓ App saved in browser for offline use!', 'success', 3200);
+                if (nw.state === 'installed' && !navigator.serviceWorker.controller) {
+                  showOfflineHeroPopup(
+                    '✓ App Saved for Offline Use!',
+                    'Bible, Songs & Dual Screen are now saved in your browser.',
+                    'saved',
+                    5000
+                  );
                 }
               });
             });

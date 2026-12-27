@@ -4543,3 +4543,184 @@ body.sp-fs-resizing #present-iframe {
   transform: translateY(0);
   opacity: 1;
 }
+
+/* ── CENTERED RADIANT OFFLINE HERO POPUP ── */
+#offline-hero-popup {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 25000;
+  pointer-events: none;
+  padding: 20px;
+}
+
+#offline-hero-popup.visible {
+  display: flex;
+}
+
+.offline-hero-card {
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  max-width: min(560px, 92vw);
+  padding: 28px 36px;
+  border-radius: 22px;
+  text-align: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.14), rgba(15, 23, 42, 0.94) 68%);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1.5px solid rgba(253, 224, 71, 0.55);
+  box-shadow:
+    0 0 60px rgba(250, 204, 21, 0.28),
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation:
+    offlineHeroEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    offlineHeroFloat 3.2s ease-in-out 0.75s infinite;
+  transition: opacity 0.75s ease, transform 0.75s ease, filter 0.75s ease;
+}
+
+.offline-hero-card::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(253, 224, 71, 0.22) 60deg,
+    transparent 120deg,
+    rgba(52, 211, 153, 0.22) 210deg,
+    transparent 270deg,
+    rgba(253, 224, 71, 0.18) 330deg,
+    transparent 360deg
+  );
+  animation: offlineHeroHaloSpin 7s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.offline-hero-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.04) 35%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.04) 65%,
+    transparent 100%
+  );
+  animation: offlineHeroSheen 2.6s ease-in-out 0.3s infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#offline-hero-popup.saved .offline-hero-card {
+  border-color: rgba(52, 211, 153, 0.75);
+  box-shadow:
+    0 0 70px rgba(52, 211, 153, 0.35),
+    0 0 110px rgba(250, 204, 21, 0.18),
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+#offline-hero-popup.offline .offline-hero-card {
+  border-color: rgba(245, 158, 11, 0.8);
+  box-shadow:
+    0 0 70px rgba(245, 158, 11, 0.35),
+    0 0 110px rgba(250, 204, 21, 0.18),
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.offline-hero-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.offline-hero-icon {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.65));
+  animation: offlineHeroPulse 2s ease-in-out infinite;
+}
+
+.offline-hero-title {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.35);
+  margin: 0 0 8px 0;
+}
+
+#offline-hero-popup.saved .offline-hero-title {
+  color: #6ee7b7;
+  text-shadow: 0 0 24px rgba(52, 211, 153, 0.55);
+}
+
+#offline-hero-popup.offline .offline-hero-title {
+  color: #fde68a;
+  text-shadow: 0 0 24px rgba(245, 158, 11, 0.55);
+}
+
+.offline-hero-sub {
+  font-size: 14px;
+  font-weight: 500;
+  color: #e2e8f0;
+  line-height: 1.45;
+  margin: 0;
+}
+
+#offline-hero-popup.dissolving .offline-hero-card {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-22px) scale(0.92);
+  filter: blur(12px);
+}
+
+@keyframes offlineHeroEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.84);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes offlineHeroFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.015);
+  }
+}
+
+@keyframes offlineHeroHaloSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes offlineHeroSheen {
+  0% { left: -120%; }
+  55%, 100% { left: 160%; }
+}
+
+@keyframes offlineHeroPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
