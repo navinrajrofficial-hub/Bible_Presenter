@@ -64,6 +64,16 @@ function showToast(msg, type = 'success', duration = 2500) {
   el._timer = setTimeout(() => { el.className = ''; }, duration);
 }
 
+function isAppOnline() {
+  return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+}
+
+function requireOnlineOrNotify(featureLabel = 'use this feature') {
+  if (isAppOnline()) return true;
+  showToast(`📴 Connect to internet to ${featureLabel}`, 'error', 3200);
+  return false;
+}
+
 // ══════════════════════════════════════════════════
 //  AUTO-SAVE TO localStorage
 // ══════════════════════════════════════════════════
@@ -688,6 +698,7 @@ function closeCloudSaveModal() {
 }
 
 async function openCloudSaveModal(skipMediaNotice = false) {
+  if (!requireOnlineOrNotify('save slides to the cloud')) return;
   if (!slides.length) {
     showToast('No slides to save!', 'error');
     return;
@@ -831,6 +842,7 @@ function closeCloudListModal() {
 }
 
 async function openCloudListModal() {
+  if (!requireOnlineOrNotify('get slides from the cloud')) return;
   try {
     const ctx = await _authGetCloudContext();
     if (!ctx) {
@@ -5375,6 +5387,7 @@ async function spSaveNewSong() {
   const newId = highestId + 1;
 
   if (IS_ONLINE_HOSTED || _authCurrentUser) {
+    if (!requireOnlineOrNotify('save songs to your account')) return;
     if (!_authCurrentUser) {
       showToast('Login first to save your own songs.', 'info');
       return;
@@ -5444,6 +5457,7 @@ async function spUpdateExistingSong() {
   if (!songData) return;
 
   if (IS_ONLINE_HOSTED || _authCurrentUser) {
+    if (!requireOnlineOrNotify('update song content in your account')) return;
     if (!_authCurrentUser) {
       showToast('Login first to save your own song edits.', 'info');
       return;
@@ -5777,6 +5791,12 @@ function spPersistHistory() {
   try {
     localStorage.setItem(SP_HISTORY_STORAGE_KEY, JSON.stringify(_spHistoryBySong || {}));
   } catch (_) { }
+  if (!isAppOnline()) {
+    if (IS_ONLINE_HOSTED || _authCurrentUser) {
+      showToast('📴 Saved locally. Connect to internet to sync history to cloud.', 'info', 3000);
+    }
+    return;
+  }
   spTrySaveHistoryToServer();
 }
 

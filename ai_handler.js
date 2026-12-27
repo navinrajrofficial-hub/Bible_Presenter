@@ -156,6 +156,12 @@ function _openAIModalWithMode(mode) {
 }
 
 function openExtractVersesModal() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (typeof showToast === "function") {
+      showToast("📴 Connect to internet to use AI Verse Assistant.", "error", 3200);
+    }
+    return;
+  }
   if (typeof authIsExtractVersesAllowed === "function" && !authIsExtractVersesAllowed()) {
     if (typeof showToast === "function") {
       showToast("Please sign in to use AI Verse Assistant.", "error");
@@ -166,6 +172,12 @@ function openExtractVersesModal() {
 }
 
 function openExtractSongsModal() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    if (typeof showToast === "function") {
+      showToast("📴 Connect to internet to use Extract Songs AI.", "error", 3200);
+    }
+    return;
+  }
   const allowed = typeof authIsExtractSongsAllowed === "function"
     ? authIsExtractSongsAllowed()
     : (typeof authIsUnlimitedAiUser === "function" && authIsUnlimitedAiUser());

@@ -563,6 +563,12 @@ async function authSignInWithGoogle() {
     if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
   };
 
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showErr('📴 Connect to internet to sign in with Google.');
+    if (typeof showToast === 'function') showToast('📴 Connect to internet to sign in with Google', 'error', 3200);
+    return;
+  }
+
   if (!_authIsHttp()) {
     showErr('Google Sign-In requires http://localhost (run start_localhost.bat), not file://');
     return;
