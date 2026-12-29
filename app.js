@@ -10543,6 +10543,24 @@ draw();
   // ══════════════════════════════════════════════════
   //  INIT — restore from localStorage or load defaults
   // ══════════════════════════════════════════════════
+  async function loadDefaultDemoSlides() {
+    try {
+      const res = await fetch('./demo_slide.json');
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      // Do not overwrite if user added/imported slides while loading
+      if (slides.length > 0) return;
+      if (data && Array.isArray(data.slides) && data.slides.length) {
+        slides = normalizeSlides(data.slides);
+        currentIdx = 0;
+        renderAll();
+        renderPreview();
+        renderEditor();
+        showToast('✨ Demo presentation loaded — edit or replace anytime', 'info', 3500);
+      }
+    } catch (_) { }
+  }
+
   (function init() {
     const restored = loadFromStorage();
 
@@ -10556,6 +10574,8 @@ draw();
 
     if (restored) {
       showToast('↩ Session restored from last save', 'success', 3000);
+    } else {
+      loadDefaultDemoSlides();
     }
   })();
 
