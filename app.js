@@ -6872,6 +6872,8 @@ function startPresent(forceLocalOverlay = false) {
   suspendPreviewFrame();
   renderPresentBookmarks();
   acquireWakeLock();
+  lockLandscapeForPresent();
+  if (typeof showMobilePresentControls === 'function') showMobilePresentControls();
   showRemoteModalOnce();
 }
 
@@ -7325,10 +7327,20 @@ let _dsChannel = null;
 let _dsLiveIdx = null;
 let _dsRainbowActive = false;
 
+function isMobileDevice() {
+  if (typeof window === 'undefined') return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  const mobileUa = /android|iphone|ipod|ipad|mobile|blackberry|iemobile|opera mini/.test(ua);
+  const narrowTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) &&
+    Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight) <= 768;
+  return mobileUa || narrowTouch;
+}
+
 function getDualScreenMode() {
+  if (isMobileDevice()) return false; // Always single-screen on mobile
   try {
     const saved = localStorage.getItem(DUAL_SCREEN_STORAGE_KEY);
-    if (saved === null) return true; // Enabled by default
+    if (saved === null) return true; // Enabled by default on desktop
     return saved !== '0' && saved !== 'false';
   } catch (_) {
     return true;
@@ -7336,10 +7348,42 @@ function getDualScreenMode() {
 }
 
 function setDualScreenMode(enabled) {
+  if (isMobileDevice()) {
+    enabled = false;
+  }
   try {
     localStorage.setItem(DUAL_SCREEN_STORAGE_KEY, enabled ? '1' : '0');
   } catch (_) {}
   syncSettingsModalUi();
+}
+
+async function lockLandscapeForPresent() {
+  if (!isMobileDevice()) return;
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      await el.requestFullscreen().catch(() => {});
+    } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function unlockOrientationAfterPresent() {
+  if (!isMobileDevice()) return;
+  try {
+    if (screen.orientation && screen.orientation.unlock) {
+      screen.orientation.unlock();
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } catch (_) {}
 }
 
 function _dsEnsureChannel() {
@@ -8835,11 +8879,15 @@ function syncSettingsModalUi() {
   if (defCard) defCard.style.borderColor = mode === 'default' ? '#34d399' : '#2a2a2e';
   if (pvCard) pvCard.style.borderColor = mode === 'page-view' ? '#34d399' : '#2a2a2e';
 
-  const dsEnabled = getDualScreenMode();
+  const isMobile = (typeof isMobileDevice === 'function') && isMobileDevice();
+  const dsEnabled = isMobile ? false : getDualScreenMode();
   const dsToggle = document.getElementById('setting-dual-screen-toggle');
   const dsCard = document.getElementById('setting-dual-screen-card');
   if (dsToggle) dsToggle.checked = dsEnabled;
-  if (dsCard) dsCard.style.borderColor = dsEnabled ? '#34d399' : '#2a2a2e';
+  if (dsCard) {
+    dsCard.style.display = isMobile ? 'none' : '';
+    dsCard.style.borderColor = dsEnabled ? '#34d399' : '#2a2a2e';
+  }
 }
 
 function openSettingsModal() {
@@ -9229,6 +9277,8 @@ function exitPresent() {
   renderPresentBookmarks();
   presentIdx = null; // Clear presentIdx when fully pushed out
   releaseWakeLock();
+  unlockOrientationAfterPresent();
+  if (typeof hideMobilePresentControls === 'function') hideMobilePresentControls();
 
   if (wasPanelFs && _spReopenPanelOnExit) {
     _spReopenPanelOnExit = false;
@@ -10539,6 +10589,103 @@ draw();
 
     _floatingChurchAnimFrame = requestAnimationFrame(animateFloatingChurch);
   }
+
+  // ══════════════════════════════════════════════════
+  //  MOBILE HELPERS — Menu, Editor Drawer, Landscape & Touch Swipe
+  // ══════════════════════════════════════════════════
+  let _mobileControlsTimer = null;
+
+  function toggleMobileMenu() {
+    document.body.classList.remove('mobile-editor-open');
+    document.body.classList.toggle('mobile-menu-open');
+  }
+
+  function closeMobileMenu() {
+    document.body.classList.remove('mobile-menu-open');
+  }
+
+  function toggleMobileEditorDrawer() {
+    document.body.classList.remove('mobile-menu-open');
+    document.body.classList.toggle('mobile-editor-open');
+  }
+
+  function closeMobileEditorDrawer() {
+    document.body.classList.remove('mobile-editor-open');
+  }
+
+  async function tryEnterLandscapeFullscreen() {
+    await lockLandscapeForPresent();
+  }
+
+  function showMobilePresentControls() {
+    const overlay = document.getElementById('present-overlay');
+    if (!overlay) return;
+    overlay.classList.add('mobile-controls-visible');
+    clearTimeout(_mobileControlsTimer);
+    _mobileControlsTimer = setTimeout(() => {
+      overlay.classList.remove('mobile-controls-visible');
+    }, 3200);
+  }
+
+  function hideMobilePresentControls() {
+    const overlay = document.getElementById('present-overlay');
+    clearTimeout(_mobileControlsTimer);
+    if (overlay) overlay.classList.remove('mobile-controls-visible');
+  }
+
+  (function initMobileTouchPresent() {
+    const layer = document.getElementById('present-touch-layer');
+    const overlay = document.getElementById('present-overlay');
+    if (!layer || !overlay) return;
+
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    layer.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      moved = false;
+    }, { passive: true });
+
+    layer.addEventListener('touchmove', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 12 || dy > 12) moved = true;
+    }, { passive: true });
+
+    layer.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) presentNav(1);
+        else presentNav(-1);
+        showMobilePresentControls();
+        return;
+      }
+
+      if (!moved) {
+        if (overlay.classList.contains('mobile-controls-visible')) {
+          hideMobilePresentControls();
+        } else {
+          showMobilePresentControls();
+        }
+      }
+    }, { passive: true });
+  })();
+
+  // Export mobile handlers globally for inline onclick attributes
+  window.toggleMobileMenu = toggleMobileMenu;
+  window.closeMobileMenu = closeMobileMenu;
+  window.toggleMobileEditorDrawer = toggleMobileEditorDrawer;
+  window.closeMobileEditorDrawer = closeMobileEditorDrawer;
+  window.tryEnterLandscapeFullscreen = tryEnterLandscapeFullscreen;
+  window.showMobilePresentControls = showMobilePresentControls;
+  window.hideMobilePresentControls = hideMobilePresentControls;
 
   // ══════════════════════════════════════════════════
   //  INIT — restore from localStorage or load defaults

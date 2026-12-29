@@ -61,7 +61,7 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico?v=3">
   <link rel="apple-touch-icon" sizes="192x192" href="favicon-192x192.png?v=3">
   <!-- Offline-safe: no external font CDN needed -->
-  <link rel="stylesheet" href="styles.css?v=20261227">
+  <link rel="stylesheet" href="styles.css?v=20261229m">
 </head>
 
 <body>
@@ -137,6 +137,31 @@
       Range</button>
     <div id="save-indicator">● saved</div>
     <div id="slide-counter">— / —</div>
+    <button id="mobile-editor-btn" type="button" onclick="toggleMobileEditorDrawer()" title="Open Slide Editor">✎ Edit</button>
+    <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" aria-label="More options" title="More">⋯</button>
+  </div>
+
+  <!-- MOBILE OVERFLOW MENU DRAWER -->
+  <div id="mobile-menu-backdrop" onclick="closeMobileMenu()"></div>
+  <div id="mobile-menu-drawer" aria-label="Mobile menu">
+    <div class="mm-header">
+      <span>Menu</span>
+      <button type="button" class="mm-close" onclick="closeMobileMenu()" aria-label="Close menu">✕</button>
+    </div>
+    <div class="mm-grid">
+      <button type="button" onclick="closeMobileMenu();addSlide('html')">+ HTML Slide</button>
+      <button type="button" onclick="closeMobileMenu();addSlide('media')">+ Media Slide</button>
+      <button type="button" onclick="closeMobileMenu();addSlide('simple')">+ Text Slide</button>
+      <button type="button" onclick="closeMobileMenu();openVasanamModal()">✦ வசனம்</button>
+      <button type="button" onclick="closeMobileMenu();openExportModal()">⬇ Export</button>
+      <button type="button" onclick="closeMobileMenu();triggerImport()">⬆ Import</button>
+      <button type="button" onclick="closeMobileMenu();openCloudSaveModal()">☁ Save Slides</button>
+      <button type="button" onclick="closeMobileMenu();openCloudListModal()">☁ Cloud Slides</button>
+      <button type="button" onclick="closeMobileMenu();openSettingsModal()">⚙ Settings</button>
+      <button type="button" onclick="closeMobileMenu();openShortcutsModal()">⌨ Shortcuts</button>
+      <button type="button" class="mm-danger" onclick="closeMobileMenu();deleteCurrentSlide()">✕ Delete Slide</button>
+      <button type="button" class="mm-danger" onclick="closeMobileMenu();openDeleteRangeModal()">✕ Delete Range</button>
+    </div>
   </div>
 
   <!-- FOOTER -->
@@ -1044,7 +1069,9 @@
     <div id="resizer-right" class="panel-resizer" title="Drag to resize"></div>
 
     <!-- EDITOR PANEL -->
+    <div id="mobile-editor-backdrop" onclick="closeMobileEditorDrawer()"></div>
     <div id="editor-panel">
+      <button id="mobile-editor-close" type="button" onclick="closeMobileEditorDrawer()" aria-label="Close editor">✕ Close Editor</button>
       <!-- DUAL SCREEN SONG STANZA SWITCHER (shown instead of raw HTML when a song slide is selected) -->
       <div id="ds-song-switcher"
         style="display:none;flex-direction:column;flex:1;overflow:hidden;padding:12px;gap:10px;background:#0d0d12;">
@@ -1541,6 +1568,7 @@
 
   <!-- PRESENT OVERLAY -->
   <div id="present-overlay">
+    <div id="present-touch-layer" aria-hidden="true"></div>
     <button id="bp-fs-prev" class="bp-fs-nav-btn" onclick="bpFsNav(-1)" style="display:none;">❮</button>
     <button id="bp-fs-next" class="bp-fs-nav-btn" onclick="bpFsNav(1)" style="display:none;">❯</button>
 
@@ -2148,6 +2176,16 @@
     <button class="lock-pop-btn" onclick="dsToggleLockTv()">🔓 Unlock TV</button>
   </div>
   <div id="transition-veil"></div>
+  <!-- MOBILE PORTRAIT ROTATE OVERLAY -->
+  <div id="mobile-rotate-overlay" role="dialog" aria-live="polite">
+    <div class="mro-card">
+      <div class="mro-icon">📱↻</div>
+      <div class="mro-title">Rotate Your Phone</div>
+      <div class="mro-sub">Please turn your device to <strong>landscape</strong> for the best Tamil Bible Presenter experience.</div>
+      <button type="button" class="mro-btn" onclick="tryEnterLandscapeFullscreen()">Switch to Landscape</button>
+    </div>
+  </div>
+
   <div id="toast"></div>
   <div id="offline-hero-popup" role="status" aria-live="polite">
     <div class="offline-hero-card" title="Click to dismiss">
@@ -2162,7 +2200,7 @@
   <script src="ai_config.js?v=20261213d"></script>
   <script src="ai_handler.js?v=20261227"></script>
   <script src="song_content.js?v=1"></script>
-  <script src="app.js?v=20261229"></script>
+  <script src="app.js?v=20261229m"></script>
   <script src="auth.js?v=20261227"></script>
   <script src="bible_content.js?v=20261206"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
