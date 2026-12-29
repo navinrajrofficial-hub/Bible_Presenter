@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bp-offline-v1';
+const CACHE_NAME = 'bp-offline-v2';
 
 // Core files needed for full offline Bible, Songs, Dual Screen & local editing.
 // Large .mp4 videos and local DB files are intentionally excluded so caching stays fast.
@@ -12,6 +12,9 @@ const PRECACHE_APP_SHELL = [
   './ai_handler.js',
   './manifest.json',
   './church_logo.png',
+  './favicon-48x48.png',
+  './favicon-96x96.png',
+  './favicon-192x192.png',
   './favicon.png',
   './favicon.ico'
 ];
