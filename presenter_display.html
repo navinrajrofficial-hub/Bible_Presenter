@@ -31,6 +31,8 @@
       border: none;
       background: #000;
       transform-origin: center center;
+      transform: translateZ(0);
+      backface-visibility: hidden;
     }
     #tv-waiting {
       position: fixed;
@@ -220,11 +222,17 @@
       ];
       let lastHtml = '';
       let lastMsgTs = 0;
+      let stickyRainbow = false;
+
+      iframe.addEventListener('load', () => {
+        if (stickyRainbow) setRainbow(true);
+      });
 
       function applySlide(html, transition, dir) {
         if (!html || typeof html !== 'string') return;
         waiting.style.display = 'none';
         if (standby) standby.classList.remove('active');
+        if (html === lastHtml) return;
 
         const prevHtml = lastHtml;
         lastHtml = html;
@@ -331,6 +339,7 @@
         if (msg.ts) lastMsgTs = msg.ts;
 
         if (msg.type === 'show_slide') {
+          if (typeof msg.rainbow === 'boolean') stickyRainbow = msg.rainbow;
           applySlide(msg.html, msg.transition || 'fade', msg.dir || 1);
         } else if (msg.type === 'sync_flip') {
           try {
@@ -339,8 +348,10 @@
             if (card) card.classList.toggle('flipped', !!msg.flipped);
           } catch (_) {}
         } else if (msg.type === 'effect') {
+          if (msg.effect === 'rainbow') stickyRainbow = !!msg.payload;
           playFx(msg.effect, msg.payload);
         } else if (msg.type === 'stop') {
+          stickyRainbow = false;
           lastHtml = '';
           iframe.srcdoc = '';
           fxLayer.innerHTML = '';
@@ -360,6 +371,8 @@
           channel.postMessage({ type: 'tv_ready', ts: Date.now() });
         } catch (_) {}
       }
+
+      window.addEventListener('message', (e) => handleMsg(e.data));
 
       window.addEventListener('storage', (e) => {
         if (e.key !== STORAGE_KEY || !e.newValue) return;

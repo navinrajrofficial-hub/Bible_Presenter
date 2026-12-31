@@ -1745,13 +1745,98 @@ function getHtml(slide) {
   return hi !== -1 ? html.slice(0, hi) + override + html.slice(hi) : override + html;
 }
 
+// Pause/block video playback inside HTML for non-live frames (main preview while
+// dual-screen is active, draft preview, and thumbnails) so only the second screen
+// uses the GPU hardware video decoder.
+function _buildVideoBlockScript(hideElement) {
+  const css = hideElement
+    ? 'video{display:none!important;}'
+    : 'video{pointer-events:none!important;}';
+  return '<style>' + css + '</style>' +
+    '<script>(function(){' +
+    'try{' +
+    'var _noopPlay=function(){try{this.pause();}catch(e){}return Promise.resolve();};' +
+    'HTMLMediaElement.prototype.play=_noopPlay;' +
+    'function _stopAll(){' +
+    'document.querySelectorAll("video").forEach(function(v){' +
+    'try{v.autoplay=false;v.preload=' + (hideElement ? '"none"' : '"metadata"') + ';v.pause();}catch(e){}' +
+    '});' +
+    '}' +
+    'document.addEventListener("DOMContentLoaded",_stopAll);' +
+    'document.addEventListener("loadeddata",function(e){if(e.target&&e.target.tagName==="VIDEO"){try{e.target.pause();}catch(_){}}},true);' +
+    '}catch(e){}' +
+    '})();<\/script>';
+}
+
+function _stripVideoAutoplayAttrs(html, preloadMode, stripSrc) {
+  if (!html || !/<video\b/i.test(html)) return html;
+  let out = html.replace(/<video\b([^>]*)>/gi, function (match, attrs) {
+    let next = attrs.replace(/\s+autoplay(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, '');
+    if (stripSrc) {
+      next = next.replace(/\s+src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    }
+    if (/\spreload\s*=/i.test(next)) {
+      next = next.replace(/\spreload\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ' preload="' + preloadMode + '"');
+    } else {
+      next += ' preload="' + preloadMode + '"';
+    }
+    return '<video' + next + '>';
+  });
+  if (stripSrc) {
+    out = out.replace(/<source\b([^>]*)>/gi, function (match, attrs) {
+      if (/\stype\s*=\s*["']?video\//i.test(attrs) || /\.(mp4|webm|ogg|mov|m4v)(\?|"|'|\s|$)/i.test(attrs)) {
+        return '<!-- video source disabled outside TV display -->';
+      }
+      return match;
+    });
+  }
+  return out;
+}
+
+function _freezeVideosForDualPreview(html) {
+  if (!html || !/<video\b/i.test(html)) return html;
+  const patched = _stripVideoAutoplayAttrs(html, 'none', true);
+  const guard = _buildVideoBlockScript(false);
+  const hi = patched.indexOf('</head>');
+  return hi !== -1 ? patched.slice(0, hi) + guard + patched.slice(hi) : guard + patched;
+}
+
+function _optimizeVideoHtmlForTv(html) {
+  if (!html || !/<video\b/i.test(html)) return html;
+  const hint =
+    '<style>video{transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;}</style>';
+  const hi = html.indexOf('</head>');
+  return hi !== -1 ? html.slice(0, hi) + hint + html.slice(hi) : hint + html;
+}
+
+function _pauseLiveVideosInFrame(iframe) {
+  if (!iframe) return;
+  try {
+    const doc = iframe.contentDocument;
+    if (!doc) return;
+    doc.querySelectorAll('video').forEach(v => {
+      try {
+        v.autoplay = false;
+        v.pause();
+        v.removeAttribute('src');
+        v.querySelectorAll('source').forEach(s => s.remove());
+        v.load();
+      } catch (_) {}
+    });
+  } catch (_) {}
+}
+
 // Thumbnail variant: animations fast-forwarded to final state so visible content
 // shows instantly without CPU-burning canvas loops.
 // Result is cached directly on the slide object (slide._thumbHtml) so renderAll()
 // never recomputes it for slides that haven't changed.
 function getThumbHtml(slide) {
   if (slide._thumbHtml !== undefined) return slide._thumbHtml;
-  const html = getHtml(slide);
+  let html = getHtml(slide);
+  const hasVideo = /<video\b/i.test(html);
+  if (hasVideo) {
+    html = _stripVideoAutoplayAttrs(html, 'none', true);
+  }
   // Use a large negative delay so all animations immediately reach their
   // 100% (final) keyframe — combined with animation-fill-mode:forwards on
   // each slide's own styles, all elements instantly appear at their end state.
@@ -1768,7 +1853,8 @@ function getThumbHtml(slide) {
     // Stop requestAnimationFrame loops (canvas draw calls) silently
     '<script>window.requestAnimationFrame=function(){return 0;};' +
     'window.cancelAnimationFrame=function(){};' +
-    '<\/script>';
+    '<\/script>' +
+    (hasVideo ? _buildVideoBlockScript(true) : '');
   const hi = html.indexOf('</head>');
   const result = hi !== -1 ? html.slice(0, hi) + freeze + html.slice(hi) : freeze + html;
   slide._thumbHtml = result;
@@ -2608,7 +2694,12 @@ function renderPreview() {
     return;
   }
 
-  const newHtml = getHtml(slides[currentIdx]);
+  let newHtml = getHtml(slides[currentIdx]);
+  // While presenting on the second screen, pause videos in the operator preview
+  // so only the TV tab uses the hardware video decoder.
+  if (typeof _dualScreenActive !== 'undefined' && _dualScreenActive && !IS_TV_DISPLAY) {
+    newHtml = _freezeVideosForDualPreview(newHtml);
+  }
   // If the content hasn't changed (e.g. tab switch with no edits), skip the reload
   // entirely — this eliminates the blank flash when navigating to the same slide.
   if (pf._lastSrcdoc === newHtml) {
@@ -7395,8 +7486,10 @@ function _dsEnsureChannel() {
         const msg = e && e.data;
         if (!msg) return;
         if (msg.type === 'tv_ready') {
+          _dsTvConnected = true;
           _dsOnTvReady();
         } else if (msg.type === 'tv_closed') {
+          _dsTvConnected = false;
           _dsTvWindow = null;
         }
       };
@@ -7407,24 +7500,31 @@ function _dsEnsureChannel() {
 
 function _dsSend(payload) {
   const msg = Object.assign({}, payload, { ts: Date.now() + Math.random() });
+  let sentDirect = false;
   // postMessage works reliably across tabs even on file:// opaque origins
   try {
     if (_dsTvWindow && !_dsTvWindow.closed) {
       _dsTvWindow.postMessage(msg, '*');
+      sentDirect = true;
     }
   } catch (_) {}
   try {
-    if (_dsTvWindow && !_dsTvWindow.closed && typeof _dsTvWindow._tvHandleMsg === 'function') {
+    if (!sentDirect && _dsTvWindow && !_dsTvWindow.closed && typeof _dsTvWindow._tvHandleMsg === 'function') {
       _dsTvWindow._tvHandleMsg(msg);
+      sentDirect = true;
     }
   } catch (_) {}
+  let sentChannel = false;
   const ch = _dsEnsureChannel();
-  if (ch) {
-    try { ch.postMessage(msg); } catch (_) {}
+  if (ch && !sentDirect) {
+    try { ch.postMessage(msg); sentChannel = true; } catch (_) {}
   }
-  try {
-    localStorage.setItem(DS_STORAGE_MSG_KEY, JSON.stringify(msg));
-  } catch (_) {}
+  // Only fall back to synchronous localStorage when direct/channel messaging isn't available
+  if (!sentDirect && !sentChannel) {
+    try {
+      localStorage.setItem(DS_STORAGE_MSG_KEY, JSON.stringify(msg));
+    } catch (_) {}
+  }
 }
 
 window._dsOnTvReady = function () {
@@ -7554,7 +7654,7 @@ function dsRenderDraftPreview(idx) {
   const dl = document.getElementById('ds-draft-label');
   if (!df || !slides[idx]) return;
   const s = slides[idx];
-  const html = getPresentHtml(idx);
+  const html = _freezeVideosForDualPreview(getPresentHtml(idx));
   df.srcdoc = html;
   if (dl) {
     dl.textContent = `✎ DRAFT / PREVIEW: #${idx + 1} ${String(s.name || 'Slide')} (private — TV is locked)`;
@@ -7570,7 +7670,11 @@ function dsToggleLockTv() {
     // Freeze primary preview on the current live TV slide, and open draft preview for browsing/editing
     if (typeof _dsLiveIdx === 'number' && slides[_dsLiveIdx]) {
       const pf = document.getElementById('preview-frame');
-      if (pf) pf.srcdoc = getPresentHtml(_dsLiveIdx);
+      if (pf) {
+        const frozenHtml = _freezeVideosForDualPreview(getPresentHtml(_dsLiveIdx));
+        pf._lastSrcdoc = frozenHtml;
+        pf.srcdoc = frozenHtml;
+      }
     }
     dsRenderDraftPreview(currentIdx);
     showToast('🔒 TV Locked! Browse/edit privately in Draft preview.', 'info', 2500);
@@ -7596,6 +7700,10 @@ function dsStartPresent() {
   const bar = document.getElementById('dual-screen-bar');
   if (bar) bar.classList.add('active');
 
+  // Immediately pause any video in the main preview so only the TV tab decodes it
+  _pauseLiveVideosInFrame(document.getElementById('preview-frame'));
+  renderPreview();
+
   dsFocusTvTab();
   dsSendSlideToTv(_dsLiveIdx, 1, 'fade');
   dsRenderBar();
@@ -7606,11 +7714,22 @@ function dsStartPresent() {
   showToast('📺 TV tab opened! Drag it to your TV and press F11.', 'success', 3500);
 }
 
+let _dsTvConnected = false;
+
 function dsFocusTvTab() {
   try {
+    const isHttp = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol);
+    if (isHttp) {
+      // On http(s), open the lightweight presenter_display.html (no 42MB Bible/Song DB)
+      // with noopener so Brave/Chromium gives the TV tab its own dedicated Renderer
+      // process and JS thread — preventing dual-tab UI hangs with FHD videos.
+      if (!_dsTvConnected) {
+        window.open('presenter_display.html?v=20261231a', 'bp_tv_display', 'noopener');
+      }
+      return;
+    }
     if (!_dsTvWindow || _dsTvWindow.closed) {
-      // Open index.html?tv=1 as a new browser tab so it has ALL exact original graphics
-      _dsTvWindow = window.open('index.html?tv=1', 'bp_tv_display');
+      _dsTvWindow = window.open('presenter_display.html?v=20261231a', 'bp_tv_display');
     } else {
       _dsTvWindow.focus();
     }
@@ -7624,7 +7743,7 @@ function dsSendSlideToTv(idx, dir = 1, overrideTransition = null) {
   if (typeof idx !== 'number' || idx < 0 || idx >= slides.length) return;
   const prevIdx = _dsLiveIdx;
   _dsLiveIdx = idx;
-  const html = getPresentHtml(idx);
+  const html = _optimizeVideoHtmlForTv(getPresentHtml(idx));
   let trans = overrideTransition;
   if (!trans) {
     const mode = getSlideTransitionMode();
@@ -7716,6 +7835,12 @@ function dsStop() {
   document.querySelectorAll('#slide-list .thumb.tv-live').forEach(t => t.classList.remove('tv-live'));
   dsRenderSongSwitcher();
   if (typeof dsSyncBibleNavBar === 'function') dsSyncBibleNavBar();
+  // Resume main preview video playback now that dual-screen is closed
+  const pf = document.getElementById('preview-frame');
+  if (pf) {
+    pf._lastSrcdoc = '';
+    renderPreview();
+  }
   showToast('TV switched to Church Name standby.', 'info');
 }
 
@@ -8773,7 +8898,7 @@ function dsRenderBookmarks() {
         }
         const apply = () => {
           _rainbowActive = false;
-          setPresentFrameHtml(msg.html, true);
+          setPresentFrameHtml(msg.html, false);
         };
         if (msg.transition === 'page-view' && typeof runBookPageTurnTransition === 'function') {
           runBookPageTurnTransition(apply, msg.dir || 1);
@@ -9512,7 +9637,7 @@ function handlePresentHotkeys(e) {
   }
 
   function startRemotePolling() {
-    if (IS_ONLINE_HOSTED) return;
+    if (IS_ONLINE_HOSTED || (typeof IS_TV_DISPLAY !== 'undefined' && IS_TV_DISPLAY)) return;
     if (_remotePollTimer) return;
     _remotePollTimer = setInterval(pollRemoteOnce, 150);
     pollRemoteOnce();
@@ -9520,9 +9645,11 @@ function handlePresentHotkeys(e) {
 
   startRemotePolling();
 
-  setInterval(() => {
-    if (slides.length) markRemoteStateDirty();
-  }, 1500);
+  if (!(typeof IS_TV_DISPLAY !== 'undefined' && IS_TV_DISPLAY)) {
+    setInterval(() => {
+      if (slides.length) markRemoteStateDirty();
+    }, 1500);
+  }
 
   function buildRemoteState() {
     const htmlToText = (html) => {
